@@ -1,0 +1,216 @@
+# Guía de uso
+
+Esta guía recorre la aplicación de izquierda a derecha: la lista de servidores, la cabecera y cada página del servidor elegido.
+
+- [La ventana](#la-ventana)
+- [Lista de servidores](#lista-de-servidores)
+- [Crear un servidor](#crear-un-servidor)
+- [Cabecera](#cabecera)
+- [Consola](#consola)
+- [Mods y plugins](#mods-y-plugins)
+- [Descargar de Modrinth y CurseForge](#descargar-de-modrinth-y-curseforge)
+- [Pack para clientes](#pack-para-clientes)
+- [Datapacks](#datapacks)
+- [Mundos](#mundos)
+- [Configs](#configs)
+- [Miembros](#miembros)
+- [Ajustes](#ajustes)
+- [Atajos y gestos](#atajos-y-gestos)
+
+## La ventana
+
+```
+┌──────────────┬──────────────────────────────────────────────────────────────┐
+│ + Añadir  📁 │  [Icono] Nombre  [IP]      CPU ▁▂▅  RAM ▁▁▂  Reiniciar Encender │
+│              ├────────────┬─────────────────────────────────────────────────┤
+│  Servidor A  │  Consola   │                                                 │
+│  Servidor B  │  Mods      │            Página elegida                       │
+│              │  Datapacks │                                                 │
+│ + Nuevo      │  Mundos    │                                                 │
+│              │  Configs   │                                                 │
+│              │  Miembros  │                                                 │
+│              │  Ajustes   │                                                 │
+└──────────────┴────────────┴─────────────────────────────────────────────────┘
+```
+
+A la izquierda, tus servidores. Arriba, el servidor elegido con su estado. En el centro, la navegación entre páginas.
+
+## Lista de servidores
+
+| Control | Qué hace |
+|---|---|
+| **Añadir** | Añade un servidor que ya tienes en disco. Detecta el tipo (Vanilla, Paper, Fabric, Forge, NeoForge…) y la versión a partir de sus archivos. |
+| **Abrir ruta** | Abre la carpeta donde se crean los servidores nuevos. |
+| **Nuevo servidor** | Abre el asistente de creación. |
+| Clic en un servidor | Lo selecciona. |
+| Clic derecho en un servidor | Encender o apagar, reiniciar, cambiar el icono, renombrar, abrir la carpeta, copiar el servidor o borrarlo. |
+
+Cada fila muestra el icono, el nombre y el estado: apagado, encendiendo, encendido (con jugadores conectados) o apagando.
+
+## Crear un servidor
+
+El asistente pide, en orden:
+
+| Campo | Notas |
+|---|---|
+| **Nombre** y **Descripción** | La descripción es el MOTD que ven los jugadores en su lista de servidores. |
+| **Icono** | Opcional. Una imagen cualquiera, con el botón o arrastrándola; se recorta y se genera el `server-icon.png` de 64 px. Sin imagen, se usan las iniciales. |
+| **Carpeta** | Dónde se crea. Por defecto, dentro de la ubicación de servidores. |
+| **Tipo** | Vanilla, Calcite, Paper, Purpur, Fabric, Quilt, NeoForge o Forge. |
+| **Versión** | Solo las versiones que existen para ese tipo. |
+| **Java** | Se elige sola (ver abajo). Se puede cambiar. |
+| **RAM** | En GB. Se convierte en `-Xms`/`-Xmx`. |
+| **Recolector** | G1 con los flags de Aikar (recomendado) o ZGC generacional (Java 21+, para mucha RAM). |
+| **Cuentas** | Premium (`online-mode=true`) o no premium. |
+| **Host** | Cómo entrarán tus amigos. Ver [host y conexión](host.md). |
+| **Puerto** | 25565 por defecto. |
+
+Al pulsar **Crear servidor**, la aplicación:
+
+1. Descarga el servidor de su fuente oficial y comprueba el checksum cuando lo hay.
+2. Ejecuta el instalador si es Forge o NeoForge.
+3. Prepara Java, en este orden de preferencia:
+   1. GraalVM, si existe para esa versión de Java, por su compilador JIT.
+   2. Una Java ya instalada en el sistema con la versión correcta.
+   3. Eclipse Temurin o Azul Zulu, descargadas (Zulu cubre Java 8).
+
+   Las Java descargadas se guardan en `runtimes/` y se comparten entre servidores.
+4. Escribe la EULA aceptada, `server.properties`, los flags JVM y los scripts `start.sh` y `start.bat`, para poder arrancar el servidor sin la aplicación (por ejemplo, en una VPS).
+
+**Calcite** es un servidor vanilla escrito en Rust ([tinuxongit/calcite](https://github.com/tinuxongit/calcite)): no usa Java, gasta mucha menos RAM y admite datapacks, pero no mods y solo versiones modernas.
+
+## Cabecera
+
+| Elemento | Qué hace |
+|---|---|
+| **IP** | La dirección para compartir según el host elegido. Un clic la copia; el recuadro parpadea una vez para confirmarlo. |
+| **CPU** | Uso de CPU del servidor y temperatura del procesador (Linux), con su gráfica. |
+| **RAM** | Memoria usada sobre el máximo (`-Xmx`), con su gráfica. |
+| **Reiniciar** | Apaga y vuelve a encender. |
+| **Encender / Apagar** | Mientras arranca, el botón cancela. Si un apagado tarda más de 60 s, la aplicación pregunta si forzarlo. |
+| Carpeta | Abre la carpeta del servidor. |
+
+Las gráficas toman una muestra cada 5 segundos y enseñan los últimos 3 minutos.
+
+## Consola
+
+Muestra la salida del servidor en tiempo real (las últimas 5000 líneas).
+
+- **Colores:** avisos en amarillo, errores y sus trazas (`at …`, `Caused by:`) en rojo, mensajes de la aplicación en verde y tus comandos en azul.
+- **Comandos:** escríbelos sin `/` y pulsa Enter.
+- **Selección:** clic, Mayús+clic para un rango, Ctrl+clic para sueltas, o arrastrar. **Copiar** copia la selección o, sin selección, toda la consola.
+- **Limpiar** vacía la consola. **Guardar mundo** envía `save-all flush`.
+- **Abrir logs** abre el visor de logs: todos los archivos de `logs/` y `crash-reports/` ordenados por fecha, también los `.gz`, con su contenido al lado.
+
+### Análisis de crashes
+
+Si el servidor se cae, la última línea de la consola aparece en grande:
+
+```
+CRASH SUSPECT: Create (create)
+[mc-server-tool] Causa: Ticking entity — java.lang.NullPointerException: …
+[mc-server-tool] Entidad: create:carriage_contraption «Carriage Contraption» en 10.50, 64.00, -3.25
+[mc-server-tool] Jugador: Steve (issued server command: /summon create:train)
+[mc-server-tool] Informe completo: logs/mcst-crash-2026-12-20_22.00.00.txt (botón «Abrir logs»)
+```
+
+| Línea | De dónde sale |
+|---|---|
+| **CRASH SUSPECT** | Los mods que nombra el crash report (*Suspected Mods*), los jars que aparecen en la traza, los mixins de Fabric que la tocan y, si no hay nada de eso, el jar de `mods/` que contiene los paquetes de la traza. |
+| **Causa** | La descripción del crash report y la excepción de fondo (la última `Caused by`). |
+| **Entidad / Bloque** | Las secciones *Entity being ticked* y *Block entity being ticked* del report, con su posición. |
+| **Jugador** | El jugador de la entidad o, si no, el último que ejecutó un comando, escribió o entró antes del crash. |
+| Explicaciones | Casos conocidos con solución directa: sin memoria, puerto ocupado o dependencias que faltan. |
+
+El informe completo (resumen, crash report y las últimas 600 líneas de consola) se guarda en `logs/mcst-crash-<fecha>.txt`.
+
+## Mods y plugins
+
+La página se llama **Plugins** en Paper y Purpur, y **Mods** en el resto. También está en servidores Vanilla: al añadir un mod, el servidor se pasa a Fabric.
+
+| Control | Qué hace |
+|---|---|
+| **Añadir…** | Elige `.jar`, `.zip` con mods dentro, carpetas o modpacks (`.mrpack` de Modrinth o `.zip` de CurseForge). También se pueden arrastrar a la ventana. |
+| **Descargar…** | Abre el buscador de Modrinth y CurseForge. |
+| **Activar / Desactivar** | Un mod desactivado se renombra a `.jar.disabled` y el servidor lo ignora. |
+| **Borrar** | Lo elimina del disco. |
+| **Buscar** | Filtra la lista por nombre. |
+
+Cada fila muestra el icono, el nombre, la versión y el autor, leídos del propio `.jar`. Los mods de solo cliente llevan una marca:
+
+- **Detector de mods de cliente:** Sodium, Iris, OptiFine, minimapas y similares no hacen nada en un servidor y a veces lo rompen. Se detectan por `environment: client` (Fabric/Quilt), `clientSideOnly` o `displayTest` (Forge/NeoForge), los datos de Modrinth y una lista de mods conocidos. **Desactivar N de cliente** los desactiva todos de una vez.
+
+## Descargar de Modrinth y CurseForge
+
+El buscador funciona como el de un launcher: buscas, marcas varios y confirmas al final.
+
+- **Fuente:** Modrinth o CurseForge. CurseForge necesita una clave de API gratuita de [console.curseforge.com](https://console.curseforge.com) → *API keys*; se pide una vez y se guarda.
+- **Pestañas:** mods, modpacks, plugins o datapacks, según el servidor.
+- **Filtros:** los mismos que usa cada web, en la barra lateral:
+  - **Modrinth:** entorno (cliente/servidor), categorías y licencia de código abierto.
+  - **CurseForge:** árbol de categorías con sus subcategorías.
+- **Orden:** el de cada web (relevancia, descargas, seguidores, actualizados, más nuevos…).
+- **Clic derecho en un resultado:** *Abrir página* lo abre en el navegador; también se puede elegir o quitar de la selección.
+- **Confirmar e instalar:** descarga los elegidos en la versión compatible con el servidor y **añade solas las dependencias obligatorias**.
+
+Si un autor de CurseForge no permite descargas desde otras aplicaciones, se abre su página de descarga y la aplicación detecta el archivo en tu carpeta de Descargas para añadirlo.
+
+## Pack para clientes
+
+**Exportar pack para clientes** genera un `.zip` para tus jugadores con los mods que necesitan, sin los de solo servidor. Incluye [modSyncer](https://github.com/kemonogoat/modSyncer): un único jar para Forge, NeoForge, Fabric y Quilt (1.7.10 en adelante) que, al conectarse, descarga del servidor los mods y resourcepacks que faltan. Los cosméticos y los resourcepacks son opcionales para el jugador.
+
+## Datapacks
+
+Lista los datapacks del mundo activo (`<mundo>/datapacks`). Funciona como la página de mods: añadir, arrastrar, activar, desactivar y borrar. Los desactivados se mueven a `<mundo>/datapacks-disabled`.
+
+## Mundos
+
+| Control | Qué hace |
+|---|---|
+| **Nuevo mundo** | Nombre, semilla (vacía = al azar), tipo de mundo y estructuras. Los tipos incluyen los que añaden los mods instalados (`world_preset` en 1.19+, `generator.*` antes). |
+| **Copia de seguridad** | Comprime el mundo en `backups/<mundo>@<mes>-<día>-<hora>.zip`. |
+| **Importar / Exportar** | Desde o hacia una carpeta o un `.zip`. |
+| Clic derecho en un mundo | Usarlo como mundo activo (cambia `level-name`), hacer copia de seguridad, exportarlo, abrir su carpeta o borrarlo. |
+| Clic derecho en una copia | Restaurarla sobre su mundo, usarla como mundo activo con el nombre de la copia, mostrarla en la carpeta o borrarla. |
+| Clic derecho en un archivo del explorador | Abrirlo, abrir su carpeta, copiar la ruta, ver el inventario (archivos de `playerdata`) o borrarlo. |
+
+El explorador explica qué es cada carpeta del mundo: `region` (Overworld), `DIM-1` (Nether), `DIM1` (End), `playerdata`, `advancements`, `stats`, `data`…
+
+## Configs
+
+Editor de texto para `server.properties`, `config/`, `serverconfig/`, `defaultconfigs/` y las configuraciones de plugins. **Guardar** escribe el archivo, **Recargar** descarta los cambios y **Abrir fuera** lo abre con tu editor.
+
+## Miembros
+
+| Pestaña | Contenido |
+|---|---|
+| **Conectados** | Jugadores en línea, con su IP, el tiempo conectado y el ping. |
+| **Whitelist** | Lista blanca, y el interruptor **Whitelist activada**. |
+| **Operadores** | Jugadores con OP y su nivel. |
+| **Baneados** | Jugadores e IPs baneados, con motivo y autor. |
+
+Clic derecho en un jugador para ver su inventario, expulsar, banear (por nombre o por IP), dar o quitar OP y copiar su nombre, IP o UUID. **Doble clic** abre su inventario (armadura, inventario, barra rápida y mano secundaria): en vivo si está conectado, o el guardado en `playerdata` si no. Clic en un objeto para ver sus datos.
+
+Con el servidor encendido, los cambios se aplican con comandos; apagado, se editan los archivos JSON.
+
+## Ajustes
+
+| Grupo | Campos |
+|---|---|
+| **Servidor** | Icono, nombre, descripción (MOTD). |
+| **Recursos** | Java, RAM, recolector y flags JVM (editables; **Deshacer** vuelve a los recomendados). |
+| **Red** | Host, ID de red de ZeroTier y puerto. |
+| **Juego** | Cuentas (premium/no premium), modo de juego, dificultad, jugadores máximos, distancia de renderizado y de simulación, PvP, vuelo y bloques de comandos. |
+
+Los cambios se guardan en `server.properties` y en `mc-server-tool.properties`. Algunos necesitan reiniciar el servidor.
+
+## Atajos y gestos
+
+| Gesto | Dónde | Efecto |
+|---|---|---|
+| Arrastrar archivos | Mods, plugins, datapacks | Los añade. |
+| Arrastrar una imagen | Ajustes, asistente | Cambia el icono. |
+| Clic derecho | Servidores, mods, mundos, jugadores, resultados del buscador | Menú contextual. |
+| Doble clic | Jugador | Ver su inventario. |
+| Enter | Campo de comando, buscador | Enviar / buscar. |
+| Mayús / Ctrl + clic | Listas y consola | Selección por rango / suelta. |

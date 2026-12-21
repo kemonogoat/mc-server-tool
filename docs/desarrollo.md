@@ -1,0 +1,115 @@
+# Desarrollo
+
+## Requisitos
+
+- **Rust** estable (`rustup`).
+- **Linux:** cabeceras de fontconfig y xkbcommon.
+
+  | Distro | Paquetes |
+  |---|---|
+  | Debian / Ubuntu | `libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-dev` |
+  | Arch | `fontconfig libxkbcommon libxkbcommon-x11` |
+  | Fedora | `fontconfig-devel libxkbcommon-devel libxkbcommon-x11-devel` |
+
+- **Windows:** nada aparte de Rust (MSVC).
+
+## Compilar
+
+```sh
+cargo build            # desarrollo: optimizado a nivel 1, dependencias a nivel 2, sin depuración
+cargo build --release  # distribución: tamaño (opt-level "s"), LTO, panic=abort, strip
+```
+
+El binario queda en `target/<perfil>/mc-server-tool` (`.exe` en Windows). La primera compilación tarda unos minutos; `build.rs` vuelve a compilar la interfaz cuando cambian `ui/` o `i18n/strings.tsv`.
+
+## Probar
+
+```sh
+cargo test                          # tests unitarios
+cargo test crash -- --nocapture     # análisis de crashes, mostrando los resúmenes
+MCST_LIVE=/ruta/vacía cargo test create_start_stop -- --ignored --nocapture
+```
+
+| Test | Qué comprueba |
+|---|---|
+| `crash::tests::neoforge_report` | Crash report de NeoForge: mod sospechoso, causa, entidad, jugador e informe en `logs/`. |
+| `crash::tests::fabric_console` | Crash sin report (Fabric): mod por mixin, jugador, y que un apagado normal no cuenta como crash. |
+| `server::…::captures_stderr` | La consola recoge stdout y stderr del proceso. |
+| `mods::…::world_types_of_dir` | Tipos de mundo de un servidor real (`MCST_TEST_DIR`, `MCST_TEST_MC`). |
+| `server::live::create_start_stop` | Crea un servidor Vanilla real, lo enciende y lo apaga (ignorado por defecto; descarga ~50 MB). |
+
+### Variables de entorno
+
+| Variable | Efecto |
+|---|---|
+| `MCST_LANG` | Fuerza el idioma: `es`, `en`, `pt`, `de`, `ru`, `zh`, `ja`. |
+| `MCST_PAGE` | Abre una página al arrancar (0 consola … 6 ajustes). |
+| `MCST_OPEN` | Abre algo al arrancar: `wizard`, `world`, `browse` o `power` (enciende el servidor elegido). |
+| `XDG_DATA_HOME` | (Linux) Carpeta de datos alternativa: útil para probar con ajustes limpios. |
+
+### Servidor falso
+
+Para probar la consola, las gráficas o el análisis de crashes sin Minecraft, crea una carpeta con un `mc-server-tool.properties` que use `exe`:
+
+```properties
+exe=fake.sh
+loader=FABRIC
+mc=1.21.1
+name=Prueba
+```
+
+`fake.sh` puede imprimir líneas de log y salir con un código distinto de cero. Añade la carpeta con **Añadir** y enciéndela (o arranca con `MCST_OPEN=power`).
+
+## Estilo
+
+- Código y comentarios en español, como el texto original de la interfaz.
+- Sigue el estilo del archivo que tocas; la compilación no debe dar avisos.
+- Nada de bloquear el hilo de la interfaz: el trabajo lento va en `bg(work, done)`.
+- Textos visibles siempre con `@tr` (Slint), `tr` o `trf!` (Rust).
+
+## Traducciones
+
+Todos los textos están en `i18n/strings.tsv`: una fila por texto, columnas separadas por tabulador, en el orden `es en pt de ru zh ja`. La columna `es` es la clave y debe coincidir exactamente con el texto del código.
+
+### Añadir un texto
+
+1. Escríbelo en español en el código:
+   - Slint: `text: @tr("Abrir logs");` o con huecos `@tr("{} elegido(s): {}", a, b)`.
+   - Rust: `tr("Abrir logs")` o `trf!("Jugador: {}", nombre)`.
+2. Añade su fila a `i18n/strings.tsv` con las siete columnas.
+3. Comprueba que cada traducción tiene **los mismos huecos** `{}` / `{n}` y los mismos `\n` que el original.
+
+Un texto sin fila se muestra en español.
+
+### Qué no se traduce
+
+- Comandos que se envían al servidor (`save-all flush`, `whitelist add …`).
+- Contenido que se escribe en archivos del servidor y claves de configuración.
+- Cabeceras HTTP/SOAP, expresiones regulares y nombres propios (playit.gg, Tailscale, Premium…).
+
+### Añadir un idioma
+
+1. Añade la columna a `i18n/strings.tsv` y su código a `LANGS` en `src/i18n.rs`.
+2. Si sus palabras son más largas, ajusta `T.lw` / `T.lw2` para ese idioma en `main.rs`.
+3. Revisa la interfaz con `MCST_LANG=<código>`.
+
+## Publicar una versión
+
+1. Sube la versión en `Cargo.toml` y añade la entrada en `CHANGELOG.md`.
+2. Haz commit y sube la rama.
+3. Crea la etiqueta y súbela aparte:
+
+   ```sh
+   git tag vX.Y.Z
+   git push origin vX.Y.Z
+   ```
+
+El workflow [`build.yml`](../.github/workflows/build.yml) compila en Windows y Linux (Ubuntu 22.04, para que funcione en distros con glibc antiguo) y publica la release con:
+
+| Archivo | Contenido |
+|---|---|
+| `mc-server-tool-windows-x64.zip` | `mc-server-tool.exe` |
+| `mc-server-tool-linux-x64.tar.gz` | binario e icono |
+| `mc-server-tool-linux-x64.AppImage` | binario, icono, entrada de escritorio y libxkbcommon de respaldo |
+
+El workflow también se puede lanzar a mano desde *Actions* para compilar sin publicar.

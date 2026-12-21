@@ -1,0 +1,717 @@
+es	en	pt	de	ru	zh	ja
+Conectados	Online	Conectados	Online	В сети	在线	オンライン
+Whitelist	Whitelist	Whitelist	Whitelist	Белый список	白名单	ホワイトリスト
+Operadores	Operators	Operadores	Operatoren	Операторы	管理员	オペレーター
+Baneados	Banned	Banidos	Gebannt	Забаненные	封禁	BAN済み
+G1 (Aikar) · recomendado	G1 (Aikar) · recommended	G1 (Aikar) · recomendado	G1 (Aikar) · empfohlen	G1 (Aikar) · рекомендуется	G1 (Aikar) · 推荐	G1 (Aikar) · おすすめ
+Supervivencia	Survival	Sobrevivência	Überleben	Выживание	生存	サバイバル
+Creativo	Creative	Criativo	Kreativ	Творческий	创造	クリエイティブ
+Aventura	Adventure	Aventura	Abenteuer	Приключение	冒险	アドベンチャー
+Espectador	Spectator	Espectador	Zuschauer	Наблюдатель	旁观	スペクテイター
+Pacífico	Peaceful	Pacífico	Friedlich	Мирный	和平	ピースフル
+Fácil	Easy	Fácil	Einfach	Лёгкий	简单	イージー
+Normal	Normal	Normal	Normal	Обычный	普通	ノーマル
+Difícil	Hard	Difícil	Schwer	Сложный	困难	ハード
+recomendado: estable para casi todo	recommended: stable for almost everything	recomendado: estável para quase tudo	empfohlen: stabil für fast alles	рекомендуется: стабилен почти для всего	推荐：几乎适用于所有情况	おすすめ：ほぼ何でも安定
+pausas mínimas; para mucha RAM (Java 21+)	minimal pauses; for lots of RAM (Java 21+)	pausas mínimas; para muita RAM (Java 21+)	minimale Pausen; für viel RAM (Java 21+)	минимальные паузы; для большого объёма RAM (Java 21+)	停顿极短；适合大内存（Java 21+）	停止が最小限。大容量RAM向け（Java 21+）
+Añadir	Add	Adicionar	Hinzufügen	Добавить	添加	追加
+Abrir ruta	Open location	Abrir local	Ort öffnen	Открыть папку	打开位置	場所を開く
+Crea primero un servidor	Create a server first	Crie um servidor primeiro	Erstelle zuerst einen Server	Сначала создайте сервер	请先创建一个服务器	まずサーバーを作成してください
+Nuevo servidor	New server	Novo servidor	Neuer Server	Новый сервер	新建服务器	新規サーバー
+Ningún servidor seleccionado	No server selected	Nenhum servidor selecionado	Kein Server ausgewählt	Сервер не выбран	未选择服务器	サーバーが選択されていません
+preparando…	preparing…	preparando…	wird vorbereitet…	подготовка…	准备中…	準備中…
+sin dirección (clic para reintentar)	no address (click to retry)	sem endereço (clique para tentar de novo)	keine Adresse (zum Wiederholen klicken)	нет адреса (нажмите, чтобы повторить)	无地址（点击重试）	アドレスなし（クリックで再試行）
+Abrir enlace	Open link	Abrir link	Link öffnen	Открыть ссылку	打开链接	リンクを開く
+Elige uno de la lista o crea uno nuevo	Pick one from the list or create a new one	Escolha um da lista ou crie um novo	Wähle einen aus der Liste oder erstelle einen neuen	Выберите из списка или создайте новый	从列表中选择一个或新建一个	リストから選ぶか新しく作成してください
+Reiniciar	Restart	Reiniciar	Neustarten	Перезапустить	重启	再起動
+Encender	Start	Ligar	Starten	Запустить	启动	起動
+Cancelar…	Cancel…	Cancelar…	Abbrechen…	Отмена…	取消…	キャンセル…
+Apagar	Stop	Desligar	Stoppen	Остановить	停止	停止
+Apagando…	Stopping…	Desligando…	Wird gestoppt…	Остановка…	正在停止…	停止中…
+Consola	Console	Console	Konsole	Консоль	控制台	コンソール
+Plugins	Plugins	Plugins	Plugins	Плагины	插件	プラグイン
+Mods	Mods	Mods	Mods	Моды	模组	MOD
+Datapacks	Data packs	Pacotes de dados	Datenpakete	Датапаки	数据包	データパック
+Mundos	Worlds	Mundos	Welten	Миры	世界	ワールド
+Configs	Configs	Configs	Konfigs	Конфиги	配置	設定ファイル
+Miembros	Players	Jogadores	Spieler	Игроки	玩家	プレイヤー
+Ajustes	Settings	Ajustes	Einstellungen	Настройки	设置	設定
+Todavía no hay servidores.\nPulsa «Nuevo servidor» a la izquierda para crear uno.	There are no servers yet.\nClick “New server” on the left to create one.	Ainda não há servidores.\nClique em “Novo servidor” à esquerda para criar um.	Noch keine Server.\nKlicke links auf „Neuer Server“, um einen zu erstellen.	Серверов пока нет.\nНажмите «Новый сервер» слева, чтобы создать.	还没有服务器。\n点击左侧的“新建服务器”来创建一个。	まだサーバーがありません。\n左の「新規サーバー」で作成してください。
+Selecciona un servidor de la lista.	Select a server from the list.	Selecione um servidor da lista.	Wähle einen Server aus der Liste.	Выберите сервер из списка.	从列表中选择一个服务器。	リストからサーバーを選んでください。
+Copiar	Copy	Copiar	Kopieren	Копировать	复制	コピー
+Limpiar	Clear	Limpar	Leeren	Очистить	清空	クリア
+Abrir logs	Open logs	Abrir logs	Logs öffnen	Открыть логи	打开日志	ログを開く
+Guardar mundo	Save world	Salvar mundo	Welt speichern	Сохранить мир	保存世界	ワールドを保存
+El servidor está apagado	The server is stopped	O servidor está desligado	Der Server ist gestoppt	Сервер остановлен	服务器已停止	サーバーは停止中です
+Escribe un comando (sin /) y pulsa Enter	Type a command (without /) and press Enter	Digite um comando (sem /) e pressione Enter	Befehl eingeben (ohne /) und Enter drücken	Введите команду (без /) и нажмите Enter	输入命令（不带 /）并按回车	コマンドを入力（/ なし）して Enter
+Enviar	Send	Enviar	Senden	Отправить	发送	送信
+Añadir…	Add…	Adicionar…	Hinzufügen…	Добавить…	添加…	追加…
+Descargar…	Download…	Baixar…	Herunterladen…	Скачать…	下载…	ダウンロード…
+Activar	Enable	Ativar	Aktivieren	Включить	启用	有効化
+Desactivar	Disable	Desativar	Deaktivieren	Выключить	禁用	無効化
+Borrar	Delete	Excluir	Löschen	Удалить	删除	削除
+Buscar	Search	Buscar	Suchen	Поиск	搜索	検索
+Mod de cliente: no aporta nada al servidor y solo gasta recursos.	Client mod: it does nothing on the server and only uses resources.	Mod de cliente: não faz nada no servidor e só gasta recursos.	Client-Mod: bringt dem Server nichts und verbraucht nur Ressourcen.	Клиентский мод: серверу ничего не даёт и только тратит ресурсы.	客户端模组：对服务器没有作用，只会占用资源。	クライアント用MOD：サーバーでは何もせず、リソースを使うだけです。
+Puede seguir activo, es solo un aviso ({}).	It can stay enabled, this is just a warning ({}).	Pode continuar ativo, é só um aviso ({}).	Kann aktiv bleiben, ist nur ein Hinweis ({}).	Можно оставить включённым, это лишь предупреждение ({}).	可以继续启用，这只是提醒（{}）。	有効のままでも構いません。警告のみです（{}）。
+solo servidor	server only	só servidor	nur Server	только сервер	仅服务端	サーバーのみ
+No va en el pack para clientes ({}).	Not included in the client pack ({}).	Não vai no pacote para clientes ({}).	Nicht im Client-Paket ({}).	Не входит в пак для клиентов ({}).	不包含在客户端整合包中（{}）。	クライアント用パックには含まれません（{}）。
+Añade/descarga o arrastra archivos a esta ventana	Add/download or drag files into this window	Adicione/baixe ou arraste arquivos para esta janela	Hinzufügen/herunterladen oder Dateien in dieses Fenster ziehen	Добавьте/скачайте или перетащите файлы в это окно	添加/下载，或将文件拖到此窗口	追加/ダウンロード、またはこのウィンドウにファイルをドラッグ
+Clic derecho: activar/desactivar  ·  arrastra o Ctrl/Shift para elegir varios  ·  suelta jars, zips, modpacks o carpetas	Right-click: enable/disable  ·  drag or Ctrl/Shift to select several  ·  drop jars, zips, modpacks or folders	Clique direito: ativar/desativar  ·  arraste ou Ctrl/Shift para escolher vários  ·  solte jars, zips, modpacks ou pastas	Rechtsklick: aktivieren/deaktivieren  ·  ziehen oder Strg/Umschalt für mehrere  ·  Jars, Zips, Modpacks oder Ordner ablegen	ПКМ: включить/выключить  ·  тяните или Ctrl/Shift для выбора нескольких  ·  бросайте jar, zip, модпаки или папки	右键：启用/禁用  ·  拖动或 Ctrl/Shift 多选  ·  拖入 jar、zip、整合包或文件夹	右クリック：有効/無効  ·  ドラッグか Ctrl/Shift で複数選択  ·  jar・zip・MODパック・フォルダーをドロップ
+Desactivar {} de cliente	Disable {} client mods	Desativar {} de cliente	{} Client-Mods deaktivieren	Выключить клиентские ({})	禁用 {} 个客户端模组	クライアント用 {} 個を無効化
+Exportar pack para clientes	Export client pack	Exportar pacote para clientes	Client-Paket exportieren	Экспорт пака для клиентов	导出客户端整合包	クライアント用パックを書き出す
+Nuevo mundo	New world	Novo mundo	Neue Welt	Новый мир	新建世界	新しいワールド
+Copia de seguridad	Backup	Backup	Backup	Резервная копия	备份	バックアップ
+Importar	Import	Importar	Importieren	Импорт	导入	インポート
+Exportar	Export	Exportar	Exportieren	Экспорт	导出	エクスポート
+Copias	Backups	Backups	Backups	Копии	备份	バックアップ
+ACTIVO	ACTIVE	ATIVO	AKTIV	АКТИВНЫЙ	当前	使用中
+Guardar	Save	Salvar	Speichern	Сохранить	保存	保存
+Recargar	Reload	Recarregar	Neu laden	Перезагрузить	重新加载	再読み込み
+Abrir fuera	Open externally	Abrir fora	Extern öffnen	Открыть снаружи	在外部打开	外部で開く
+Jugador o IP	Player or IP	Jogador ou IP	Spieler oder IP	Игрок или IP	玩家或 IP	プレイヤーまたはIP
+Nombre del jugador	Player name	Nome do jogador	Spielername	Имя игрока	玩家名	プレイヤー名
+Dar OP	Give OP	Dar OP	OP geben	Выдать OP	给予 OP	OPを付与
+Banear	Ban	Banir	Bannen	Забанить	封禁	BAN
+Whitelist activada	Whitelist enabled	Whitelist ativada	Whitelist aktiviert	Белый список включён	启用白名单	ホワイトリスト有効
+Clic derecho para más opciones  ·  doble clic: inventario	Right-click for more options  ·  double-click: inventory	Clique direito para mais opções  ·  clique duplo: inventário	Rechtsklick für mehr Optionen  ·  Doppelklick: Inventar	ПКМ — больше действий  ·  двойной клик: инвентарь	右键查看更多选项  ·  双击：物品栏	右クリックでその他の操作  ·  ダブルクリック：インベントリ
+Flags JVM	JVM flags	Flags da JVM	JVM-Flags	Флаги JVM	JVM 参数	JVMフラグ
+Deshacer	Undo	Desfazer	Rückgängig	Отменить	撤销	元に戻す
+Icono	Icon	Ícone	Symbol	Значок	图标	アイコン
+Elegir imagen	Choose image	Escolher imagem	Bild wählen	Выбрать изображение	选择图片	画像を選択
+o arrastra una imagen aquí	or drag an image here	ou arraste uma imagem aqui	oder ein Bild hierher ziehen	или перетащите изображение сюда	或将图片拖到这里	または画像をここにドラッグ
+Nombre	Name	Nome	Name	Название	名称	名前
+Descripción	Description	Descrição	Beschreibung	Описание	描述	説明
+Lo que se ve en la lista de servidores de Minecraft	What shows in Minecraft's server list	O que aparece na lista de servidores do Minecraft	Was in der Serverliste von Minecraft steht	То, что видно в списке серверов Minecraft	在 Minecraft 服务器列表中显示的内容	Minecraftのサーバーリストに表示される内容
+RAM (GB)	RAM (GB)	RAM (GB)	RAM (GB)	ОЗУ (ГБ)	内存 (GB)	RAM (GB)
+Recolector	Garbage collector	Coletor	Garbage Collector	Сборщик мусора	垃圾回收器	GC
+Puerto	Port	Porta	Port	Порт	端口	ポート
+ID de red	Network ID	ID da rede	Netzwerk-ID	ID сети	网络 ID	ネットワークID
+16 caracteres, de my.zerotier.com	16 characters, from my.zerotier.com	16 caracteres, de my.zerotier.com	16 Zeichen, von my.zerotier.com	16 символов, с my.zerotier.com	16 个字符，来自 my.zerotier.com	16文字、my.zerotier.com から
+Cuentas	Accounts	Contas	Konten	Аккаунты	账号	アカウント
+No premium	Non-premium	Não premium	Nicht-Premium	Не премиум	非正版	非プレミアム
+Modo de juego	Game mode	Modo de jogo	Spielmodus	Режим игры	游戏模式	ゲームモード
+Dificultad	Difficulty	Dificuldade	Schwierigkeit	Сложность	难度	難易度
+Jugadores máx.	Max players	Jogadores máx.	Max. Spieler	Макс. игроков	最大玩家数	最大人数
+Dist. render	View dist.	Dist. visão	Sichtweite	Дальн. прорисовки	视距	描画距離
+Dist. simul.	Sim. dist.	Dist. simul.	Sim.-Distanz	Дальн. симуляции	模拟距离	シミュ距離
+Permitir volar	Allow flight	Permitir voar	Fliegen erlauben	Разрешить полёт	允许飞行	飛行を許可
+Bloques de comandos	Command blocks	Blocos de comando	Befehlsblöcke	Командные блоки	命令方块	コマンドブロック
+Servidor nuevo	New server	Novo servidor	Neuer Server	Новый сервер	新建服务器	新規サーバー
+Clic o arrastra una imagen al icono · clic derecho para quitarlo	Click or drag an image onto the icon · right-click to remove it	Clique ou arraste uma imagem para o ícone · clique direito para removê-lo	Klicken oder ein Bild auf das Symbol ziehen · Rechtsklick zum Entfernen	Нажмите или перетащите изображение на значок · ПКМ, чтобы убрать	点击或将图片拖到图标上 · 右键移除	クリックまたはアイコンに画像をドラッグ · 右クリックで削除
+Mi servidor	My server	Meu servidor	Mein Server	Мой сервер	我的服务器	マイサーバー
+Carpeta	Folder	Pasta	Ordner	Папка	文件夹	フォルダー
+Tipo	Type	Tipo	Typ	Тип	类型	種類
+Versión	Version	Versão	Version	Версия	版本	バージョン
+Clic para desplegar	Click to open	Clique para abrir	Zum Öffnen klicken	Нажмите, чтобы раскрыть	点击展开	クリックで開く
+Elige una versión primero	Choose a version first	Escolha uma versão primeiro	Wähle zuerst eine Version	Сначала выберите версию	请先选择版本	先にバージョンを選んでください
+Calcite no usa Java ni RAM fija.	Calcite uses no Java and no fixed RAM.	Calcite não usa Java nem RAM fixa.	Calcite braucht weder Java noch festen RAM.	Calcite не использует Java и фиксированную RAM.	Calcite 不使用 Java，也不需要固定内存。	CalciteはJavaも固定RAMも使いません。
+Cómo entran tus amigos. MC Server Tool instala y conecta el servicio y te da la IP.	How your friends join. MC Server Tool installs and connects the service and gives you the IP.	Como seus amigos entram. O MC Server Tool instala e conecta o serviço e te dá o IP.	Wie deine Freunde beitreten. MC Server Tool installiert und verbindet den Dienst und gibt dir die IP.	Как заходят друзья. MC Server Tool установит и подключит сервис и даст вам IP.	朋友如何加入。MC Server Tool 会安装并连接服务，然后给你 IP。	友達の参加方法。MC Server Tool がサービスをインストール・接続し、IPを表示します。
+Cancelar	Cancel	Cancelar	Abbrechen	Отмена	取消	キャンセル
+Crear servidor	Create server	Criar servidor	Server erstellen	Создать сервер	创建服务器	サーバーを作成
+Modpacks	Modpacks	Modpacks	Modpacks	Модпаки	整合包	MODパック
+Buscar (Enter)	Search (Enter)	Buscar (Enter)	Suchen (Enter)	Поиск (Enter)	搜索（回车）	検索（Enter）
+Clave de API de CurseForge	CurseForge API key	Chave de API do CurseForge	CurseForge-API-Schlüssel	API-ключ CurseForge	CurseForge API 密钥	CurseForge APIキー
+Gratis en console.curseforge.com → API keys	Free at console.curseforge.com → API keys	Grátis em console.curseforge.com → API keys	Kostenlos auf console.curseforge.com → API keys	Бесплатно на console.curseforge.com → API keys	在 console.curseforge.com → API keys 免费获取	console.curseforge.com → API keys で無料
+Marca los que quieras (clic en la fila); las dependencias obligatorias se añaden solas.	Tick the ones you want (click the row); required dependencies are added automatically.	Marque os que quiser (clique na linha); as dependências obrigatórias entram sozinhas.	Markiere, was du willst (Zeile anklicken); Pflicht-Abhängigkeiten kommen automatisch dazu.	Отметьте нужные (клик по строке); обязательные зависимости добавятся сами.	勾选你想要的（点击该行）；必需的依赖会自动添加。	欲しいものにチェック（行をクリック）。必須の前提MODは自動で追加されます。
+{} elegido(s): {}	{} selected: {}	{} escolhido(s): {}	{} ausgewählt: {}	Выбрано {}: {}	已选 {} 个：{}	{} 件選択：{}
+Confirmar e instalar	Confirm and install	Confirmar e instalar	Bestätigen und installieren	Подтвердить и установить	确认并安装	確定してインストール
+Logs	Logs	Logs	Logs	Логи	日志	ログ
+Abrir carpeta	Open folder	Abrir pasta	Ordner öffnen	Открыть папку	打开文件夹	フォルダーを開く
+Cerrar	Close	Fechar	Schließen	Закрыть	关闭	閉じる
+No hay logs todavía.	No logs yet.	Ainda não há logs.	Noch keine Logs.	Логов пока нет.	还没有日志。	まだログがありません。
+Mundo nuevo	New world	Novo mundo	Neue Welt	Новый мир	新建世界	新しいワールド
+Semilla	Seed	Semente	Seed	Сид	种子	シード
+Vacío = al azar	Empty = random	Vazio = aleatório	Leer = zufällig	Пусто = случайный	留空 = 随机	空欄 = ランダム
+Tipo de mundo	World type	Tipo de mundo	Welttyp	Тип мира	世界类型	ワールドタイプ
+p. ej. minecraft:normal o terraforged	e.g. minecraft:normal or terraforged	ex.: minecraft:normal ou terraforged	z. B. minecraft:normal oder terraforged	напр. minecraft:normal или terraforged	例如 minecraft:normal 或 terraforged	例：minecraft:normal や terraforged
+Generar estructuras (aldeas, templos...)	Generate structures (villages, temples...)	Gerar estruturas (vilas, templos...)	Bauwerke generieren (Dörfer, Tempel...)	Генерировать постройки (деревни, храмы...)	生成结构（村庄、神殿…）	構造物を生成（村、寺院…）
+Crear	Create	Criar	Erstellen	Создать	创建	作成
+Clic en un objeto para ver sus datos.	Click an item to see its data.	Clique em um item para ver os dados.	Klicke auf einen Gegenstand, um seine Daten zu sehen.	Нажмите на предмет, чтобы увидеть данные.	点击物品查看其数据。	アイテムをクリックするとデータを表示します。
+Trabajando…	Working…	Trabalhando…	Wird ausgeführt…	Выполняется…	处理中…	処理中…
+Mods de Calcite: todavía no hay dónde descargarlos porque el soporte para mods de Calcite aún no está disponible (Calcite solo carga datapacks por ahora). Cuando salga, aparecerán aquí.	Calcite mods: there's nowhere to download them yet because Calcite mod support isn't available (Calcite only loads data packs for now). When it arrives, they'll show up here.	Mods do Calcite: ainda não há onde baixá-los porque o suporte a mods do Calcite ainda não existe (por enquanto o Calcite só carrega pacotes de dados). Quando sair, aparecerão aqui.	Calcite-Mods: Es gibt noch keine Download-Quelle, weil Calcite noch keine Mods unterstützt (Calcite lädt vorerst nur Datenpakete). Sobald es so weit ist, erscheinen sie hier.	Моды Calcite: скачать их пока негде, потому что поддержки модов в Calcite ещё нет (пока Calcite загружает только датапаки). Когда появится, они будут здесь.	Calcite 模组：目前还无处下载，因为 Calcite 尚不支持模组（暂时只加载数据包）。支持推出后会显示在这里。	Calcite用MOD：CalciteはまだMODに対応していないため、ダウンロード先がありません（現在はデータパックのみ）。対応したらここに表示されます。
+Descargar {}  ·  {} {}	Download {}  ·  {} {}	Baixar {}  ·  {} {}	{} herunterladen  ·  {} {}	Скачать {}  ·  {} {}	下载{}  ·  {} {}	{}をダウンロード  ·  {} {}
+Entorno	Environment	Ambiente	Umgebung	Окружение	运行环境	環境
+Cliente	Client	Cliente	Client	Клиент	客户端	クライアント
+Servidor	Server	Servidor	Server	Сервер	服务端	サーバー
+Categorías	Categories	Categorias	Kategorien	Категории	分类	カテゴリー
+Cargando…	Loading…	Carregando…	Wird geladen…	Загрузка…	加载中…	読み込み中…
+Licencia	License	Licença	Lizenz	Лицензия	许可证	ライセンス
+Código abierto	Open source	Código aberto	Open Source	Открытый код	开源	オープンソース
+CurseForge pide una clave gratuita: créala en console.curseforge.com (API keys), pégala abajo y pulsa Guardar.	CurseForge requires a free key: create it at console.curseforge.com (API keys), paste it below and click Save.	O CurseForge pede uma chave gratuita: crie em console.curseforge.com (API keys), cole abaixo e clique em Salvar.	CurseForge verlangt einen kostenlosen Schlüssel: erstelle ihn auf console.curseforge.com (API keys), füge ihn unten ein und klicke auf Speichern.	CurseForge требует бесплатный ключ: создайте его на console.curseforge.com (API keys), вставьте ниже и нажмите «Сохранить».	CurseForge 需要一个免费密钥：在 console.curseforge.com（API keys）创建，粘贴到下方并点击“保存”。	CurseForge には無料のキーが必要です：console.curseforge.com（API keys）で作成し、下に貼り付けて「保存」を押してください。
+Buscando…	Searching…	Buscando…	Suche läuft…	Поиск…	搜索中…	検索中…
+Sin resultados para esta versión.	No results for this version.	Sem resultados para esta versão.	Keine Ergebnisse für diese Version.	Для этой версии ничего не найдено.	此版本没有结果。	このバージョンの結果はありません。
+Error: {}	Error: {}	Erro: {}	Fehler: {}	Ошибка: {}	错误：{}	エラー：{}
+por {}	by {}	por {}	von {}	от {}	作者 {}	作者 {}
+{} descargas	{} downloads	{} downloads	{} Downloads	{} скачиваний	{} 次下载	{} ダウンロード
+solo cliente	client only	só cliente	nur Client	только клиент	仅客户端	クライアントのみ
+servidor	server	servidor	Server	сервер	服务端	サーバー
+Abrir página	Open page	Abrir página	Seite öffnen	Открыть страницу	打开页面	ページを開く
+Quitar de la selección	Remove from selection	Tirar da seleção	Aus Auswahl entfernen	Убрать из выбора	取消选择	選択から外す
+Elegir	Select	Escolher	Auswählen	Выбрать	选择	選択
+no hay versión para {} {}	no version for {} {}	não há versão para {} {}	keine Version für {} {}	нет версии для {} {}	没有适用于 {} {} 的版本	{} {} 用のバージョンがありません
+la versión no tiene archivos	the version has no files	a versão não tem arquivos	die Version hat keine Dateien	у версии нет файлов	该版本没有文件	このバージョンにはファイルがありません
+la clave de CurseForge no es válida	the CurseForge key is not valid	a chave do CurseForge não é válida	der CurseForge-Schlüssel ist ungültig	ключ CurseForge недействителен	CurseForge 密钥无效	CurseForge のキーが無効です
+no hay archivo para {} {}	no file for {} {}	não há arquivo para {} {}	keine Datei für {} {}	нет файла для {} {}	没有适用于 {} {} 的文件	{} {} 用のファイルがありません
+Descargando {} elemento(s)	Downloading {} item(s)	Baixando {} item(ns)	{} Element(e) werden heruntergeladen	Скачивание: {} шт.	正在下载 {} 项	{} 件をダウンロード中
+Buscando {}	Looking up {}	Buscando {}	Suche {}	Ищу {}	正在查找 {}	{} を検索中
+dependencia de {}	dependency of {}	dependência de {}	Abhängigkeit von {}	зависимость {}	{} 的依赖	{} の前提MOD
+{} de CurseForge no dejan descargar desde otras apps: ahora se abren sus enlaces de descarga; en cuanto el archivo llegue a tu carpeta de Descargas, la app lo añade sola.	{} from CurseForge don't allow downloads from other apps: their download links will open now; as soon as the file lands in your Downloads folder, the app adds it by itself.	{} do CurseForge não deixam baixar por outros apps: os links de download vão abrir agora; assim que o arquivo chegar à sua pasta Downloads, o app o adiciona sozinho.	{} von CurseForge erlauben keine Downloads aus anderen Apps: Ihre Download-Links werden jetzt geöffnet; sobald die Datei in deinem Download-Ordner ist, fügt die App sie selbst hinzu.	{} с CurseForge не разрешают скачивание из других программ: сейчас откроются ссылки; как только файл появится в папке «Загрузки», программа добавит его сама.	CurseForge 上有 {} 个不允许从其他应用下载：现在会打开它们的下载链接；文件一到“下载”文件夹，应用就会自动添加。	CurseForge の {} 件は他のアプリからのダウンロードが禁止されています。ダウンロードリンクを開きます。ファイルがダウンロードフォルダーに届くと自動で追加します。
+Añadiendo lo descargado	Adding the downloads	Adicionando o que foi baixado	Heruntergeladenes wird hinzugefügt	Добавляю скачанное	正在添加已下载的文件	ダウンロードしたものを追加中
+No llegaron a Descargas en 20 minutos: {}	These didn't reach Downloads within 20 minutes: {}	Não chegaram aos Downloads em 20 minutos: {}	Nicht innerhalb von 20 Minuten im Download-Ordner angekommen: {}	За 20 минут не появились в «Загрузках»: {}	20 分钟内未出现在“下载”中：{}	20分以内にダウンロードフォルダーに届きませんでした：{}
+Maldito	Cursed	Amaldiçoado	Verflucht	Проклятое	诅咒	呪われた
+Decoración	Decoration	Decoração	Dekoration	Декорации	装饰	装飾
+Economía	Economy	Economia	Wirtschaft	Экономика	经济	経済
+Equipamiento	Equipment	Equipamento	Ausrüstung	Снаряжение	装备	装備
+Comida	Food	Comida	Nahrung	Еда	食物	食べ物
+Mecánicas	Game mechanics	Mecânicas	Spielmechanik	Механики	游戏机制	ゲームメカニクス
+Librerías	Library	Bibliotecas	Bibliothek	Библиотеки	前置库	ライブラリ
+Magia	Magic	Magia	Magie	Магия	魔法	魔法
+Administración	Management	Administração	Verwaltung	Управление	管理	管理
+Minijuegos	Minigames	Minijogos	Minispiele	Мини-игры	小游戏	ミニゲーム
+Mobs	Mobs	Mobs	Mobs	Мобы	生物	モブ
+Optimización	Optimization	Otimização	Optimierung	Оптимизация	优化	最適化
+Social	Social	Social	Sozial	Общение	社交	ソーシャル
+Almacenamiento	Storage	Armazenamento	Lagerung	Хранение	存储	ストレージ
+Tecnología	Technology	Tecnologia	Technik	Технологии	科技	テクノロジー
+Transporte	Transportation	Transporte	Transport	Транспорт	运输	輸送
+Utilidades	Utility	Utilitários	Werkzeuge	Утилиты	实用	ユーティリティ
+Generación de mundo	World generation	Geração de mundo	Weltgenerierung	Генерация мира	世界生成	ワールド生成
+Desafío	Challenging	Desafiador	Herausfordernd	Сложные	挑战	高難度
+Combate	Combat	Combate	Kampf	Бой	战斗	戦闘
+Kitchen sink	Kitchen sink	Kitchen sink	Kitchen Sink	Сборная солянка	大杂烩	全部入り
+Ligeros	Lightweight	Leves	Leichtgewichtig	Лёгкие	轻量	軽量
+Multijugador	Multiplayer	Multijogador	Mehrspieler	Мультиплеер	多人	マルチプレイ
+Misiones	Quests	Missões	Quests	Квесты	任务	クエスト
+Alto	High	Alto	Hoch	Высокое	高	高
+Medio	Medium	Médio	Mittel	Среднее	中	中
+Bajo	Low	Baixo	Niedrig	Низкое	低	低
+Patata	Potato	Batata	Kartoffel	Картошка	土豆	ポテト
+Captura	Screenshot	Captura	Screenshot	Скриншот	截图	スクリーンショット
+Aventura y RPG	Adventure and RPG	Aventura e RPG	Abenteuer und RPG	Приключения и RPG	冒险与 RPG	アドベンチャー・RPG
+Correcciones	Bug fixes	Correções	Fehlerbehebungen	Исправления	错误修复	バグ修正
+Educación	Education	Educação	Bildung	Обучение	教育	教育
+Mapa e información	Map and information	Mapa e informação	Karte und Info	Карта и информация	地图与信息	マップ・情報
+Varios	Miscellaneous	Diversos	Sonstiges	Разное	杂项	その他
+Redstone	Redstone	Redstone	Redstone	Редстоун	红石	レッドストーン
+Utilidades de servidor	Server utility	Utilitários de servidor	Server-Werkzeuge	Серверные утилиты	服务器工具	サーバーユーティリティ
+Biomas	Biomes	Biomas	Biome	Биомы	生物群系	バイオーム
+Dimensiones	Dimensions	Dimensões	Dimensionen	Измерения	维度	ディメンション
+Minerales y recursos	Ores and resources	Minérios e recursos	Erze und Ressourcen	Руды и ресурсы	矿石与资源	鉱石・資源
+Estructuras	Structures	Estruturas	Bauwerke	Постройки	结构	構造物
+Procesado	Processing	Processamento	Verarbeitung	Обработка	加工	加工
+Genética	Genetics	Genética	Genetik	Генетика	遗传	遺伝
+Automatización	Automation	Automação	Automatisierung	Автоматизация	自动化	自動化
+Granjas	Farming	Fazendas	Landwirtschaft	Фермерство	农业	農業
+Complementos	Addons	Complementos	Addons	Дополнения	附属	アドオン
+Herramientas de administración	Admin tools	Ferramentas de administração	Admin-Werkzeuge	Инструменты администратора	管理工具	管理ツール
+Anti-griefing	Anti-griefing	Anti-griefing	Anti-Griefing	Анти-грифинг	反破坏	荒らし対策
+Chat	Chat	Chat	Chat	Чат	聊天	チャット
+Herramientas de desarrollo	Developer tools	Ferramentas de desenvolvimento	Entwicklerwerkzeuge	Инструменты разработчика	开发工具	開発ツール
+Arreglos	Fixes	Correções	Fixes	Исправления	修复	修正
+General	General	Geral	Allgemein	Общее	通用	一般
+Información	Informational	Informação	Information	Информация	信息	情報
+Rol	Role playing	RPG	Rollenspiel	Ролевые	角色扮演	ロールプレイ
+Teletransporte	Teleportation	Teletransporte	Teleportation	Телепортация	传送	テレポート
+Administración web	Website administration	Administração web	Website-Verwaltung	Веб-администрирование	网站管理	Web管理
+Edición de mundos	World editing and management	Edição de mundos	Weltbearbeitung	Редактирование миров	世界编辑	ワールド編集
+Generadores de mundo	World generators	Geradores de mundo	Weltgeneratoren	Генераторы миров	世界生成器	ワールドジェネレーター
+Exploración	Exploration	Exploração	Erkundung	Исследование	探索	探索
+Hardcore	Hardcore	Hardcore	Hardcore	Хардкор	极限	ハードコア
+Basados en mapa	Map based	Baseados em mapa	Kartenbasiert	На основе карты	基于地图	マップ型
+Minijuego	Mini game	Minijogo	Minispiel	Мини-игра	小游戏	ミニゲーム
+Ciencia ficción	Sci-fi	Ficção científica	Science-Fiction	Научная фантастика	科幻	SF
+Skyblock	Skyblock	Skyblock	Skyblock	Скайблок	空岛	スカイブロック
+Vanilla+	Vanilla+	Vanilla+	Vanilla+	Vanilla+	原版+	バニラ+
+Fabric	Fabric	Fabric	Fabric	Fabric	Fabric	Fabric
+Forge	Forge	Forge	Forge	Forge	Forge	Forge
+Relevancia	Relevance	Relevância	Relevanz	Релевантность	相关性	関連度
+Más descargados	Most downloaded	Mais baixados	Meiste Downloads	Больше скачиваний	下载最多	ダウンロード数順
+Más seguidos	Most followed	Mais seguidos	Meiste Follower	Больше подписчиков	关注最多	フォロー数順
+Más nuevos	Newest	Mais novos	Neueste	Новые	最新	新しい順
+Actualizados	Recently updated	Atualizados	Zuletzt aktualisiert	Обновлённые	最近更新	更新順
+Popularidad	Popularity	Popularidade	Beliebtheit	Популярность	热度	人気順
+Valoración	Rating	Avaliação	Bewertung	Рейтинг	评分	評価順
+el oficial · datapacks	the official one · data packs	o oficial · pacotes de dados	der offizielle · Datenpakete	официальный · датапаки	官方 · 数据包	公式 · データパック
+recomendado para vanilla y datapacks · sin Java, menos RAM · solo versiones modernas	recommended for vanilla and data packs · no Java, less RAM · modern versions only	recomendado para vanilla e pacotes de dados · sem Java, menos RAM · só versões modernas	empfohlen für Vanilla und Datenpakete · ohne Java, weniger RAM · nur neue Versionen	рекомендуется для ванили и датапаков · без Java, меньше RAM · только новые версии	推荐用于原版和数据包 · 无需 Java，内存更少 · 仅限新版本	バニラとデータパックにおすすめ · Java不要、RAM少なめ · 新しいバージョンのみ
+plugins · más rendimiento	plugins · better performance	plugins · mais desempenho	Plugins · mehr Leistung	плагины · выше производительность	插件 · 性能更好	プラグイン · 高パフォーマンス
+plugins · Paper con más opciones	plugins · Paper with more options	plugins · Paper com mais opções	Plugins · Paper mit mehr Optionen	плагины · Paper с доп. настройками	插件 · 选项更多的 Paper	プラグイン · 設定が多いPaper
+mods ligeros y de optimización	lightweight and optimization mods	mods leves e de otimização	leichte und Optimierungs-Mods	лёгкие моды и оптимизация	轻量与优化模组	軽量MODと最適化MOD
+mods de Fabric y Quilt	Fabric and Quilt mods	mods de Fabric e Quilt	Fabric- und Quilt-Mods	моды Fabric и Quilt	Fabric 与 Quilt 模组	FabricとQuiltのMOD
+mods y modpacks modernos (1.20.2+)	modern mods and modpacks (1.20.2+)	mods e modpacks modernos (1.20.2+)	moderne Mods und Modpacks (1.20.2+)	современные моды и модпаки (1.20.2+)	新版模组与整合包（1.20.2+）	新しいMODとMODパック（1.20.2+）
+mods y modpacks clásicos	classic mods and modpacks	mods e modpacks clássicos	klassische Mods und Modpacks	классические моды и модпаки	经典模组与整合包	定番のMODとMODパック
+Mojang no ofrece servidor para {}	Mojang offers no server for {}	A Mojang não oferece servidor para {}	Mojang bietet keinen Server für {}	Mojang не выпускает сервер для {}	Mojang 没有提供 {} 的服务端	Mojang は {} のサーバーを提供していません
+Paper no tiene builds para {}	Paper has no builds for {}	O Paper não tem builds para {}	Paper hat keine Builds für {}	У Paper нет сборок для {}	Paper 没有 {} 的构建	Paper には {} のビルドがありません
+Aviso: el build de Paper para {} es {} (no estable).	Warning: the Paper build for {} is {} (not stable).	Aviso: o build do Paper para {} é {} (não estável).	Hinweis: Der Paper-Build für {} ist {} (nicht stabil).	Внимание: сборка Paper для {} — {} (нестабильная).	注意：{} 的 Paper 构建为 {}（不稳定）。	注意：{} 用の Paper ビルドは {} です（安定版ではありません）。
+Fabric {} para {}	Fabric {} for {}	Fabric {} para {}	Fabric {} für {}	Fabric {} для {}	适用于 {1} 的 Fabric {0}	{1} 用 Fabric {0}
+Quilt no publica instalador	Quilt doesn't publish an installer	O Quilt não publica instalador	Quilt veröffentlicht keinen Installer	Quilt не публикует установщик	Quilt 未发布安装器	Quilt はインストーラーを公開していません
+Quilt (instalador)	Quilt (installer)	Quilt (instalador)	Quilt (Installer)	Quilt (установщик)	Quilt（安装器）	Quilt（インストーラー）
+Instalando Quilt para {}	Installing Quilt for {}	Instalando Quilt para {}	Quilt für {} wird installiert	Установка Quilt для {}	正在为 {} 安装 Quilt	{} 用 Quilt をインストール中
+no pude ejecutar Java	couldn't run Java	não consegui executar o Java	Java konnte nicht gestartet werden	не удалось запустить Java	无法运行 Java	Java を実行できませんでした
+el instalador de Quilt falló ({})	the Quilt installer failed ({})	o instalador do Quilt falhou ({})	der Quilt-Installer ist fehlgeschlagen ({})	установщик Quilt завершился с ошибкой ({})	Quilt 安装器失败（{}）	Quilt インストーラーが失敗しました（{}）
+✔ Quilt para {} instalado	✔ Quilt for {} installed	✔ Quilt para {} instalado	✔ Quilt für {} installiert	✔ Quilt для {} установлен	✔ 已安装适用于 {} 的 Quilt	✔ {} 用 Quilt をインストールしました
+Forge no tiene esa versión	Forge doesn't have that version	O Forge não tem essa versão	Forge hat diese Version nicht	У Forge нет такой версии	Forge 没有这个版本	Forge にそのバージョンはありません
+Calcite no tiene build para {}	Calcite has no build for {}	O Calcite não tem build para {}	Calcite hat keinen Build für {}	У Calcite нет сборки для {}	Calcite 没有 {} 的构建	Calcite には {} のビルドがありません
+Calcite no publica binario para este sistema	Calcite doesn't publish a binary for this system	O Calcite não publica binário para este sistema	Calcite bietet kein Programm für dieses System	Calcite не выпускает сборку для этой системы	Calcite 没有为此系统发布程序	Calcite はこのシステム用のバイナリを公開していません
+NeoForge no tiene esa versión	NeoForge doesn't have that version	O NeoForge não tem essa versão	NeoForge hat diese Version nicht	У NeoForge нет такой версии	NeoForge 没有这个版本	NeoForge にそのバージョンはありません
+{} (instalador)	{} (installer)	{} (instalador)	{} (Installer)	{} (установщик)	{}（安装器）	{}（インストーラー）
+Instalando {} (puede tardar un par de minutos)...	Installing {} (may take a couple of minutes)...	Instalando {} (pode levar alguns minutos)...	{} wird installiert (kann ein paar Minuten dauern)...	Установка {} (может занять пару минут)...	正在安装 {}（可能需要几分钟）...	{} をインストール中（数分かかることがあります）...
+Instalando {}	Installing {}	Instalando {}	{} wird installiert	Установка {}	正在安装 {}	{} をインストール中
+no pude crear el log	couldn't create the log	não consegui criar o log	Log konnte nicht erstellt werden	не удалось создать лог	无法创建日志	ログを作成できませんでした
+el instalador falló ({}). Revisa {}	the installer failed ({}). Check {}	o instalador falhou ({}). Veja {}	der Installer ist fehlgeschlagen ({}). Sieh dir {} an	установщик завершился с ошибкой ({}). Смотрите {}	安装器失败（{}）。请查看 {}	インストーラーが失敗しました（{}）。{} を確認してください
+✔ {} instalado	✔ {} installed	✔ {} instalado	✔ {} installiert	✔ {} установлен	✔ 已安装 {}	✔ {} をインストールしました
+no pude leer la carpeta	couldn't read the folder	não consegui ler a pasta	Ordner konnte nicht gelesen werden	не удалось прочитать папку	无法读取文件夹	フォルダーを読み込めませんでした
+no encontré cómo arrancar el servidor instalado en {}	couldn't find how to start the server installed in {}	não encontrei como iniciar o servidor instalado em {}	konnte nicht herausfinden, wie der Server in {} gestartet wird	не нашёл, как запустить сервер, установленный в {}	找不到如何启动安装在 {} 中的服务器	{} にインストールしたサーバーの起動方法が見つかりません
+Mojang no conoce la versión {}	Mojang doesn't know version {}	A Mojang não conhece a versão {}	Mojang kennt Version {} nicht	Mojang не знает версию {}	Mojang 不认识版本 {}	Mojang はバージョン {} を知りません
+Mojang respondió HTTP {}	Mojang replied HTTP {}	A Mojang respondeu HTTP {}	Mojang antwortete mit HTTP {}	Mojang ответил HTTP {}	Mojang 返回 HTTP {}	Mojang の応答：HTTP {}
+respuesta no válida	invalid response	resposta inválida	ungültige Antwort	неверный ответ	响应无效	無効な応答
+el más rápido	the fastest	o mais rápido	der schnellste	самая быстрая	最快	最速
+estable, compatible con todo	stable, works with everything	estável, compatível com tudo	stabil, mit allem kompatibel	стабильная, совместима со всем	稳定，兼容一切	安定・何とでも互換
+todas las versiones, también Java 8	all versions, including Java 8	todas as versões, também Java 8	alle Versionen, auch Java 8	все версии, включая Java 8	所有版本，包括 Java 8	全バージョン（Java 8 も）
+Azul no tiene Zulu {} para este sistema	Azul has no Zulu {} for this system	A Azul não tem Zulu {} para este sistema	Azul hat kein Zulu {} für dieses System	У Azul нет Zulu {} для этой системы	Azul 没有适用于此系统的 Zulu {}	Azul にはこのシステム用の Zulu {} がありません
+Descargar {} {}	Download {} {}	Baixar {} {}	{} {} herunterladen	Скачать {} {}	下载 {} {}	{} {} をダウンロード
+Minecraft {} usa Java {}	Minecraft {} uses Java {}	O Minecraft {} usa Java {}	Minecraft {} nutzt Java {}	Minecraft {} использует Java {}	Minecraft {} 使用 Java {}	Minecraft {} は Java {} を使います
+ · recomendado GraalVM	 · GraalVM recommended	 · recomendado GraalVM	 · GraalVM empfohlen	 · рекомендуется GraalVM	 · 推荐 GraalVM	 · GraalVM がおすすめ
+ · recomendado la que ya tienes	 · the one you already have is recommended	 · recomendado o que você já tem	 · die vorhandene wird empfohlen	 · рекомендуется уже установленная	 · 推荐使用已安装的	 · 既にあるものがおすすめ
+ · recomendado {}	 · {} recommended	 · recomendado {}	 · {} empfohlen	 · рекомендуется {}	 · 推荐 {}	 · {} がおすすめ
+no pude crear la carpeta de Javas	couldn't create the Java folder	não consegui criar a pasta de Javas	Java-Ordner konnte nicht erstellt werden	не удалось создать папку для Java	无法创建 Java 文件夹	Java 用フォルダーを作成できませんでした
+no pude descargar {} {}: {}	couldn't download {} {}: {}	não consegui baixar {} {}: {}	{} {} konnte nicht heruntergeladen werden: {}	не удалось скачать {} {}: {}	无法下载 {} {}：{}	{} {} をダウンロードできませんでした：{}
+Descomprimiendo {} {}	Extracting {} {}	Descompactando {} {}	{} {} wird entpackt	Распаковка {} {}	正在解压 {} {}	{} {} を展開中
+no pude crear carpeta	couldn't create folder	não consegui criar a pasta	Ordner konnte nicht erstellt werden	не удалось создать папку	无法创建文件夹	フォルダーを作成できませんでした
+el archivo de Java descargado no contiene bin/java	the downloaded Java archive doesn't contain bin/java	o arquivo de Java baixado não contém bin/java	das heruntergeladene Java-Archiv enthält kein bin/java	в скачанном архиве Java нет bin/java	下载的 Java 压缩包中没有 bin/java	ダウンロードした Java に bin/java がありません
+no pude mover la Java	couldn't move the Java folder	não consegui mover o Java	Java konnte nicht verschoben werden	не удалось переместить Java	无法移动 Java	Java を移動できませんでした
+✔ {} {} lista en {}	✔ {} {} ready in {}	✔ {} {} pronto em {}	✔ {} {} bereit in {}	✔ {} {} готова в {}	✔ {} {} 已就绪：{}	✔ {} {} の準備完了：{}
+Aviso: Java no aceptó los flags:\n{}	Warning: Java rejected the flags:\n{}	Aviso: o Java não aceitou as flags:\n{}	Hinweis: Java hat die Flags abgelehnt:\n{}	Внимание: Java не приняла флаги:\n{}	注意：Java 不接受这些参数：\n{}	注意：Java がフラグを受け付けませんでした：\n{}
+(quitado -XX:{}: esta versión de Java ya no lo usa)	(removed -XX:{}: this Java version no longer uses it)	(removido -XX:{}: esta versão do Java não usa mais)	(-XX:{} entfernt: diese Java-Version nutzt es nicht mehr)	(убран -XX:{}: эта версия Java его больше не использует)	（已移除 -XX:{}：此 Java 版本不再使用）	（-XX:{} を削除：この Java では使われません）
+no pude escribir start.sh	couldn't write start.sh	não consegui escrever start.sh	start.sh konnte nicht geschrieben werden	не удалось записать start.sh	无法写入 start.sh	start.sh を書き込めませんでした
+no pude escribir start.bat	couldn't write start.bat	não consegui escrever start.bat	start.bat konnte nicht geschrieben werden	не удалось записать start.bat	无法写入 start.bat	start.bat を書き込めませんでした
+no pude escribir jvm-flags.txt	couldn't write jvm-flags.txt	não consegui escrever jvm-flags.txt	jvm-flags.txt konnte nicht geschrieben werden	не удалось записать jvm-flags.txt	无法写入 jvm-flags.txt	jvm-flags.txt を書き込めませんでした
+no sé la versión de Minecraft de este servidor	I don't know this server's Minecraft version	não sei a versão do Minecraft deste servidor	die Minecraft-Version dieses Servers ist unbekannt	неизвестна версия Minecraft этого сервера	不知道此服务器的 Minecraft 版本	このサーバーの Minecraft バージョンが不明です
+no pude crear mods/	couldn't create mods/	não consegui criar mods/	mods/ konnte nicht erstellt werden	не удалось создать mods/	无法创建 mods/	mods/ を作成できませんでした
+✔ Ahora es Fabric {}	✔ It's now Fabric {}	✔ Agora é Fabric {}	✔ Jetzt Fabric {}	✔ Теперь это Fabric {}	✔ 已切换为 Fabric {}	✔ Fabric {} になりました
+no pude crear la carpeta	couldn't create the folder	não consegui criar a pasta	der Ordner konnte nicht erstellt werden	не удалось создать папку	无法创建文件夹	フォルダーを作成できませんでした
+Carpeta: {}	Folder: {}	Pasta: {}	Ordner: {}	Папка: {}	文件夹：{}	フォルダー：{}
+Optimizando flags JVM	Optimizing JVM flags	Otimizando flags da JVM	JVM-Flags werden optimiert	Оптимизация флагов JVM	正在优化 JVM 参数	JVMフラグを最適化中
+Aviso: no pude usar el icono ({})	Warning: couldn't use the icon ({})	Aviso: não consegui usar o ícone ({})	Hinweis: Symbol konnte nicht verwendet werden ({})	Внимание: не удалось использовать значок ({})	注意：无法使用图标（{}）	注意：アイコンを使えませんでした（{}）
+✔ EULA aceptada, server.properties ({}), start.sh y start.bat listos	✔ EULA accepted, server.properties ({}), start.sh and start.bat ready	✔ EULA aceita, server.properties ({}), start.sh e start.bat prontos	✔ EULA akzeptiert, server.properties ({}), start.sh und start.bat bereit	✔ EULA принята, server.properties ({}), start.sh и start.bat готовы	✔ 已接受 EULA，server.properties（{}）、start.sh 和 start.bat 已就绪	✔ EULA に同意、server.properties（{}）、start.sh と start.bat の準備完了
+el mundo "{}" todavía no existe (arranca el servidor una vez)	the world "{}" doesn't exist yet (start the server once)	o mundo "{}" ainda não existe (ligue o servidor uma vez)	die Welt "{}" gibt es noch nicht (starte den Server einmal)	мир "{}" ещё не существует (запустите сервер один раз)	世界 "{}" 还不存在（请先启动一次服务器）	ワールド "{}" はまだありません（一度サーバーを起動してください）
+no pude crear backups	couldn't create backups	não consegui criar backups	backups konnte nicht erstellt werden	не удалось создать backups	无法创建 backups	backups を作成できませんでした
+no pude crear carpeta temporal	couldn't create a temp folder	não consegui criar a pasta temporária	temporärer Ordner konnte nicht erstellt werden	не удалось создать временную папку	无法创建临时文件夹	一時フォルダーを作成できませんでした
+no pude restaurar	couldn't restore	não consegui restaurar	Wiederherstellen fehlgeschlagen	не удалось восстановить	无法恢复	復元できませんでした
+ahí no hay ningún mundo de Minecraft (falta level.dat)	there's no Minecraft world there (level.dat is missing)	não há nenhum mundo de Minecraft ali (falta level.dat)	dort ist keine Minecraft-Welt (level.dat fehlt)	здесь нет мира Minecraft (нет level.dat)	这里没有 Minecraft 世界（缺少 level.dat）	そこに Minecraft のワールドはありません（level.dat がありません）
+no pude guardar	couldn't save	não consegui salvar	Speichern fehlgeschlagen	не удалось сохранить	无法保存	保存できませんでした
+no existe la cuenta premium «{}»	the premium account “{}” doesn't exist	a conta premium “{}” não existe	das Premium-Konto „{}“ existiert nicht	премиум-аккаунта «{}» не существует	正版账号“{}”不存在	プレミアムアカウント「{}」は存在しません
+Causa: {} — {}	Cause: {} — {}	Causa: {} — {}	Ursache: {} — {}	Причина: {} — {}	原因：{} — {}	原因: {} — {}
+Causa: {}	Cause: {}	Causa: {}	Ursache: {}	Причина: {}	原因：{}	原因: {}
+Se quedó sin memoria: sube la RAM en Ajustes o quita mods pesados.	Out of memory: raise the RAM in Settings or remove heavy mods.	Ficou sem memória: aumente a RAM nas Configurações ou remova mods pesados.	Kein Speicher mehr: Erhöhe den RAM in den Einstellungen oder entferne schwere Mods.	Не хватило памяти: увеличьте RAM в настройках или уберите тяжёлые моды.	内存不足：在设置中调高内存，或移除占用大的模组。	メモリ不足です。設定でRAMを増やすか、重いMODを外してください。
+El puerto ya está en uso: otro servidor o programa lo tiene abierto. Cámbialo en Ajustes.	The port is already in use by another server or program. Change it in Settings.	A porta já está em uso por outro servidor ou programa. Mude-a nas Configurações.	Der Port wird bereits von einem anderen Server oder Programm benutzt. Ändere ihn in den Einstellungen.	Порт уже занят другим сервером или программой. Измените его в настройках.	端口已被其他服务器或程序占用。请在设置中更改。	ポートは別のサーバーやプログラムが使用中です。設定で変更してください。
+Dependencia: {}	Dependency: {}	Dependência: {}	Abhängigkeit: {}	Зависимость: {}	依赖：{}	依存関係: {}
+Entidad: {} «{}» en {}	Entity: {} "{}" at {}	Entidade: {} "{}" em {}	Entität: {} „{}“ bei {}	Сущность: {} «{}» в {}	实体：{}“{}”，位于 {}	エンティティ: {}「{}」位置 {}
+Bloque: {} en {}	Block: {} at {}	Bloco: {} em {}	Block: {} bei {}	Блок: {} в {}	方块：{}，位于 {}	ブロック: {} 位置 {}
+Jugador: {}	Player: {}	Jogador: {}	Spieler: {}	Игрок: {}	玩家：{}	プレイヤー: {}
+ningún mod identificado	no mod identified	nenhum mod identificado	kein Mod erkannt	мод не определён	未识别到模组	MODを特定できません
+Informe completo: logs/{} (botón «Abrir logs»)	Full report: logs/{} ("Open logs" button)	Relatório completo: logs/{} (botão "Abrir logs")	Vollständiger Bericht: logs/{} (Schaltfläche „Logs öffnen“)	Полный отчёт: logs/{} (кнопка «Открыть логи»)	完整报告：logs/{}（“打开日志”按钮）	詳細レポート: logs/{}（「ログを開く」ボタン）
+No se puede abrir como texto.	Can't be opened as text.	Não dá para abrir como texto.	Kann nicht als Text geöffnet werden.	Нельзя открыть как текст.	无法以文本方式打开。	テキストとして開けません。
+(solo el final del archivo)	(end of the file only)	(apenas o final do arquivo)	(nur das Dateiende)	(только конец файла)	（仅文件末尾）	（ファイルの末尾のみ）
+Solo red local	Local network only	Só rede local	Nur lokales Netzwerk	Только локальная сеть	仅局域网	ローカルネットワークのみ
+IP propia (abrir puertos)	Own IP (open ports)	IP própria (abrir portas)	Eigene IP (Ports öffnen)	Свой IP (открыть порты)	自己的 IP（开放端口）	自分のIP（ポート開放）
+Solo entra quien esté en tu misma red. Comparte la IP de arriba.	Only people on your same network can join. Share the IP above.	Só entra quem estiver na sua mesma rede. Compartilhe o IP acima.	Nur wer im selben Netzwerk ist, kommt rein. Teile die IP oben.	Зайти смогут только те, кто в вашей сети. Поделитесь IP сверху.	只有同一网络内的人可以加入。分享上方的 IP。	同じネットワークの人だけ参加できます。上のIPを共有してください。
+MC Server Tool instalará playit. La primera vez acepta el agente en playit.gg (vale como invitado). Tus amigos no instalan nada.	MC Server Tool will install playit. The first time, accept the agent on playit.gg (guest is fine). Your friends install nothing.	O MC Server Tool vai instalar o playit. Na primeira vez, aceite o agente em playit.gg (pode ser como convidado). Seus amigos não instalam nada.	MC Server Tool installiert playit. Beim ersten Mal den Agenten auf playit.gg bestätigen (als Gast reicht). Deine Freunde installieren nichts.	MC Server Tool установит playit. В первый раз примите агента на playit.gg (можно как гость). Друзьям ничего ставить не нужно.	MC Server Tool 会安装 playit。首次需在 playit.gg 上接受代理（游客身份即可）。朋友无需安装任何东西。	MC Server Tool が playit をインストールします。初回は playit.gg でエージェントを承認してください（ゲストでOK）。友達は何もインストール不要です。
+MC Server Tool instalará ZeroTier. Crea una red en my.zerotier.com, pega su ID y marca «Auth» a cada equipo. Tus amigos se unen con el mismo ID.	MC Server Tool will install ZeroTier. Create a network at my.zerotier.com, paste its ID and tick “Auth” for each device. Your friends join with the same ID.	O MC Server Tool vai instalar o ZeroTier. Crie uma rede em my.zerotier.com, cole o ID e marque “Auth” em cada computador. Seus amigos entram com o mesmo ID.	MC Server Tool installiert ZeroTier. Erstelle ein Netzwerk auf my.zerotier.com, füge die ID ein und hake „Auth“ bei jedem Gerät an. Deine Freunde treten mit derselben ID bei.	MC Server Tool установит ZeroTier. Создайте сеть на my.zerotier.com, вставьте её ID и отметьте «Auth» у каждого устройства. Друзья подключаются по тому же ID.	MC Server Tool 会安装 ZeroTier。在 my.zerotier.com 创建网络，粘贴其 ID，并为每台设备勾选“Auth”。朋友用同一 ID 加入。	MC Server Tool が ZeroTier をインストールします。my.zerotier.com でネットワークを作り、IDを貼り付けて各端末の「Auth」にチェック。友達は同じIDで参加します。
+MC Server Tool instalará Tailscale y abrirá el inicio de sesión. Tus amigos instalan Tailscale y tú los invitas en login.tailscale.com.	MC Server Tool will install Tailscale and open the sign-in. Your friends install Tailscale and you invite them at login.tailscale.com.	O MC Server Tool vai instalar o Tailscale e abrir o login. Seus amigos instalam o Tailscale e você os convida em login.tailscale.com.	MC Server Tool installiert Tailscale und öffnet die Anmeldung. Deine Freunde installieren Tailscale und du lädst sie auf login.tailscale.com ein.	MC Server Tool установит Tailscale и откроет вход. Друзья ставят Tailscale, а вы приглашаете их на login.tailscale.com.	MC Server Tool 会安装 Tailscale 并打开登录页面。朋友安装 Tailscale，你在 login.tailscale.com 邀请他们。	MC Server Tool が Tailscale をインストールしてログインを開きます。友達は Tailscale を入れ、あなたが login.tailscale.com で招待します。
+MC Server Tool abrirá el puerto por UPnP. Si el router no deja, ábrelo a mano (TCP). Con CGNAT no sirve: usa playit.	MC Server Tool will open the port via UPnP. If the router won't allow it, open it manually (TCP). Doesn't work behind CGNAT: use playit.	O MC Server Tool vai abrir a porta por UPnP. Se o roteador não deixar, abra manualmente (TCP). Com CGNAT não funciona: use o playit.	MC Server Tool öffnet den Port per UPnP. Wenn der Router das nicht erlaubt, öffne ihn manuell (TCP). Hinter CGNAT klappt es nicht: nutze playit.	MC Server Tool откроет порт через UPnP. Если роутер не даёт, откройте вручную (TCP). За CGNAT не работает: используйте playit.	MC Server Tool 会通过 UPnP 开放端口。如果路由器不允许，请手动开放（TCP）。CGNAT 下无效：请用 playit。	MC Server Tool が UPnP でポートを開けます。ルーターが許可しない場合は手動で開けてください（TCP）。CGNAT では使えません：playit を使ってください。
+solo tu red local	your local network only	só sua rede local	nur dein lokales Netzwerk	только ваша локальная сеть	仅你的局域网	ローカルネットワークのみ
+recomendado · tus amigos no instalan nada	recommended · your friends install nothing	recomendado · seus amigos não instalam nada	empfohlen · deine Freunde installieren nichts	рекомендуется · друзьям ничего не нужно ставить	推荐 · 朋友无需安装	おすすめ · 友達はインストール不要
+red virtual · tus amigos instalan ZeroTier	virtual network · your friends install ZeroTier	rede virtual · seus amigos instalam ZeroTier	virtuelles Netzwerk · deine Freunde installieren ZeroTier	виртуальная сеть · друзья ставят ZeroTier	虚拟网络 · 朋友需安装 ZeroTier	仮想ネットワーク · 友達は ZeroTier を入れる
+red privada · tus amigos instalan Tailscale	private network · your friends install Tailscale	rede privada · seus amigos instalam Tailscale	privates Netzwerk · deine Freunde installieren Tailscale	частная сеть · друзья ставят Tailscale	私有网络 · 朋友需安装 Tailscale	プライベートネットワーク · 友達は Tailscale を入れる
+tu IP pública · abre el puerto	your public IP · open the port	seu IP público · abra a porta	deine öffentliche IP · Port öffnen	ваш внешний IP · откройте порт	你的公网 IP · 开放端口	グローバルIP · ポートを開ける
+Preparando {}…	Setting up {}…	Preparando {}…	{} wird vorbereitet…	Подготовка {}…	正在准备 {}…	{} を準備中…
+playit.gg: abre el enlace, entra (vale como invitado) y acepta el agente «mc-server-tool». Se abrió en tu navegador.	playit.gg: open the link, sign in (guest is fine) and accept the “mc-server-tool” agent. It opened in your browser.	playit.gg: abra o link, entre (pode ser como convidado) e aceite o agente “mc-server-tool”. Ele abriu no seu navegador.	playit.gg: Öffne den Link, melde dich an (als Gast reicht) und bestätige den Agenten „mc-server-tool“. Er wurde in deinem Browser geöffnet.	playit.gg: откройте ссылку, войдите (можно как гость) и примите агента «mc-server-tool». Она открылась в браузере.	playit.gg：打开链接并登录（游客即可），然后接受“mc-server-tool”代理。已在浏览器中打开。	playit.gg：リンクを開いてログイン（ゲストでOK）し、「mc-server-tool」エージェントを承認してください。ブラウザで開きました。
+playit.gg: no se aceptó el agente a tiempo. Vuelve a elegir playit.gg para reintentar.	playit.gg: the agent wasn't accepted in time. Choose playit.gg again to retry.	playit.gg: o agente não foi aceito a tempo. Escolha playit.gg de novo para tentar outra vez.	playit.gg: Der Agent wurde nicht rechtzeitig bestätigt. Wähle playit.gg erneut, um es nochmal zu versuchen.	playit.gg: агент не был принят вовремя. Выберите playit.gg снова, чтобы повторить.	playit.gg：未及时接受代理。请再次选择 playit.gg 重试。	playit.gg：時間内にエージェントが承認されませんでした。もう一度 playit.gg を選んで再試行してください。
+playit.gg: rechazaste el agente.	playit.gg: you rejected the agent.	playit.gg: você recusou o agente.	playit.gg: Du hast den Agenten abgelehnt.	playit.gg: вы отклонили агента.	playit.gg：你拒绝了该代理。	playit.gg：エージェントを拒否しました。
+playit.gg: no pude obtener la clave del agente.	playit.gg: couldn't get the agent key.	playit.gg: não consegui obter a chave do agente.	playit.gg: Agenten-Schlüssel konnte nicht abgerufen werden.	playit.gg: не удалось получить ключ агента.	playit.gg：无法获取代理密钥。	playit.gg：エージェントキーを取得できませんでした。
+playit.gg no publica el agente para este sistema	playit.gg doesn't publish the agent for this system	o playit.gg não publica o agente para este sistema	playit.gg bietet den Agenten nicht für dieses System an	playit.gg не выпускает агента для этой системы	playit.gg 没有为此系统发布代理	playit.gg はこのシステム用のエージェントを公開していません
+agente de playit.gg	playit.gg agent	agente do playit.gg	playit.gg-Agent	агент playit.gg	playit.gg 代理	playit.gg エージェント
+no pude iniciar el agente de playit.gg	couldn't start the playit.gg agent	não consegui iniciar o agente do playit.gg	playit.gg-Agent konnte nicht gestartet werden	не удалось запустить агента playit.gg	无法启动 playit.gg 代理	playit.gg エージェントを起動できませんでした
+no pude guardar la clave de playit.gg	couldn't save the playit.gg key	não consegui salvar a chave do playit.gg	playit.gg-Schlüssel konnte nicht gespeichert werden	не удалось сохранить ключ playit.gg	无法保存 playit.gg 密钥	playit.gg のキーを保存できませんでした
+playit.gg: conectando el agente…	playit.gg: connecting the agent…	playit.gg: conectando o agente…	playit.gg: Agent wird verbunden…	playit.gg: подключение агента…	playit.gg：正在连接代理…	playit.gg：エージェントに接続中…
+playit.gg no dejó crear el túnel solo ({}). Entra en playit.gg → Tunnels → Add tunnel → «Minecraft Java», local 127.0.0.1:{}, y elige este agente. La dirección aparecerá aquí sola.	playit.gg didn't let the tunnel be created automatically ({}). Go to playit.gg → Tunnels → Add tunnel → “Minecraft Java”, local 127.0.0.1:{}, and pick this agent. The address will appear here by itself.	o playit.gg não deixou criar o túnel sozinho ({}). Entre em playit.gg → Tunnels → Add tunnel → “Minecraft Java”, local 127.0.0.1:{}, e escolha este agente. O endereço aparecerá aqui sozinho.	playit.gg hat das automatische Erstellen des Tunnels nicht erlaubt ({}). Gehe zu playit.gg → Tunnels → Add tunnel → „Minecraft Java“, lokal 127.0.0.1:{}, und wähle diesen Agenten. Die Adresse erscheint dann hier.	playit.gg не дал создать туннель автоматически ({}). Зайдите в playit.gg → Tunnels → Add tunnel → «Minecraft Java», локально 127.0.0.1:{}, и выберите этого агента. Адрес появится здесь сам.	playit.gg 不允许自动创建隧道（{}）。请进入 playit.gg → Tunnels → Add tunnel → “Minecraft Java”，本地 127.0.0.1:{}，并选择此代理。地址会自动显示在这里。	playit.gg でトンネルを自動作成できませんでした（{}）。playit.gg → Tunnels → Add tunnel →「Minecraft Java」、ローカル 127.0.0.1:{} でこのエージェントを選んでください。アドレスは自動でここに表示されます。
+playit.gg: creando el túnel…	playit.gg: creating the tunnel…	playit.gg: criando o túnel…	playit.gg: Tunnel wird erstellt…	playit.gg: создание туннеля…	playit.gg：正在创建隧道…	playit.gg：トンネルを作成中…
+playit.gg: el túnel no apareció. Revisa playit.gg → Tunnels.	playit.gg: the tunnel didn't show up. Check playit.gg → Tunnels.	playit.gg: o túnel não apareceu. Veja playit.gg → Tunnels.	playit.gg: Der Tunnel ist nicht erschienen. Prüfe playit.gg → Tunnels.	playit.gg: туннель не появился. Проверьте playit.gg → Tunnels.	playit.gg：隧道未出现。请检查 playit.gg → Tunnels。	playit.gg：トンネルが表示されません。playit.gg → Tunnels を確認してください。
+Tailscale: acepta el aviso de Windows para instalarlo.	Tailscale: accept the Windows prompt to install it.	Tailscale: aceite o aviso do Windows para instalar.	Tailscale: Bestätige die Windows-Abfrage zur Installation.	Tailscale: подтвердите запрос Windows на установку.	Tailscale：请在 Windows 提示中确认安装。	Tailscale：Windows の確認でインストールを許可してください。
+no pude abrir el instalador	couldn't open the installer	não consegui abrir o instalador	Installer konnte nicht geöffnet werden	не удалось открыть установщик	无法打开安装器	インストーラーを開けませんでした
+Tailscale no se instaló. Instálalo desde tailscale.com/download y vuelve a elegirlo.	Tailscale wasn't installed. Install it from tailscale.com/download and choose it again.	O Tailscale não foi instalado. Instale em tailscale.com/download e escolha de novo.	Tailscale wurde nicht installiert. Installiere es von tailscale.com/download und wähle es erneut.	Tailscale не установился. Установите с tailscale.com/download и выберите снова.	Tailscale 未安装。请从 tailscale.com/download 安装后重新选择。	Tailscale がインストールされませんでした。tailscale.com/download からインストールして、もう一度選んでください。
+Tailscale no tiene descarga para este sistema	Tailscale has no download for this system	O Tailscale não tem download para este sistema	Tailscale bietet keinen Download für dieses System	У Tailscale нет загрузки для этой системы	Tailscale 没有适用于此系统的下载	Tailscale にはこのシステム用のダウンロードがありません
+no pude iniciar tailscaled	couldn't start tailscaled	não consegui iniciar o tailscaled	tailscaled konnte nicht gestartet werden	не удалось запустить tailscaled	无法启动 tailscaled	tailscaled を起動できませんでした
+Tailscale: iniciando sesión…	Tailscale: signing in…	Tailscale: fazendo login…	Tailscale: Anmeldung läuft…	Tailscale: вход…	Tailscale：正在登录…	Tailscale：ログイン中…
+no pude ejecutar tailscale	couldn't run tailscale	não consegui executar o tailscale	tailscale konnte nicht ausgeführt werden	не удалось запустить tailscale	无法运行 tailscale	tailscale を実行できませんでした
+Tailscale: inicia sesión en el enlace (se abrió en tu navegador). Luego invita a tus amigos desde login.tailscale.com → Users, o comparte esta máquina (Machines → Share).	Tailscale: sign in at the link (it opened in your browser). Then invite your friends from login.tailscale.com → Users, or share this machine (Machines → Share).	Tailscale: faça login no link (abriu no seu navegador). Depois convide seus amigos em login.tailscale.com → Users, ou compartilhe esta máquina (Machines → Share).	Tailscale: Melde dich über den Link an (im Browser geöffnet). Lade dann deine Freunde unter login.tailscale.com → Users ein oder teile dieses Gerät (Machines → Share).	Tailscale: войдите по ссылке (открылась в браузере). Затем пригласите друзей на login.tailscale.com → Users или поделитесь этой машиной (Machines → Share).	Tailscale：请在链接中登录（已在浏览器打开）。然后在 login.tailscale.com → Users 邀请朋友，或共享这台机器（Machines → Share）。	Tailscale：リンクからログインしてください（ブラウザで開きました）。その後 login.tailscale.com → Users で友達を招待するか、このマシンを共有します（Machines → Share）。
+Tailscale: no se completó el inicio de sesión. Vuelve a elegir Tailscale para reintentar.	Tailscale: sign-in wasn't completed. Choose Tailscale again to retry.	Tailscale: o login não foi concluído. Escolha Tailscale de novo para tentar outra vez.	Tailscale: Die Anmeldung wurde nicht abgeschlossen. Wähle Tailscale erneut, um es nochmal zu versuchen.	Tailscale: вход не завершён. Выберите Tailscale снова, чтобы повторить.	Tailscale：登录未完成。请再次选择 Tailscale 重试。	Tailscale：ログインが完了しませんでした。もう一度 Tailscale を選んで再試行してください。
+ZeroTier: crea una red gratis en my.zerotier.com, copia su ID (16 caracteres) y pégalo en Ajustes → ID de red.	ZeroTier: create a free network at my.zerotier.com, copy its ID (16 characters) and paste it in Settings → Network ID.	ZeroTier: crie uma rede grátis em my.zerotier.com, copie o ID (16 caracteres) e cole em Ajustes → ID da rede.	ZeroTier: Erstelle ein kostenloses Netzwerk auf my.zerotier.com, kopiere die ID (16 Zeichen) und füge sie unter Einstellungen → Netzwerk-ID ein.	ZeroTier: создайте бесплатную сеть на my.zerotier.com, скопируйте её ID (16 символов) и вставьте в Настройки → ID сети.	ZeroTier：在 my.zerotier.com 免费创建网络，复制其 ID（16 个字符）并粘贴到 设置 → 网络 ID。	ZeroTier：my.zerotier.com で無料のネットワークを作り、ID（16文字）をコピーして 設定 → ネットワークID に貼り付けてください。
+ZeroTier: falta el ID de red (Ajustes). Créala gratis en my.zerotier.com.	ZeroTier: the network ID is missing (Settings). Create one free at my.zerotier.com.	ZeroTier: falta o ID da rede (Ajustes). Crie grátis em my.zerotier.com.	ZeroTier: Die Netzwerk-ID fehlt (Einstellungen). Erstelle kostenlos eine auf my.zerotier.com.	ZeroTier: не указан ID сети (Настройки). Создайте бесплатно на my.zerotier.com.	ZeroTier：缺少网络 ID（设置）。可在 my.zerotier.com 免费创建。	ZeroTier：ネットワークIDがありません（設定）。my.zerotier.com で無料で作成できます。
+ZeroTier: instalando y uniéndose a la red (acepta la contraseña de administrador)…	ZeroTier: installing and joining the network (accept the administrator password prompt)…	ZeroTier: instalando e entrando na rede (aceite a senha de administrador)…	ZeroTier: Installation und Netzwerkbeitritt (Administrator-Passwort bestätigen)…	ZeroTier: установка и подключение к сети (введите пароль администратора)…	ZeroTier：正在安装并加入网络（请输入管理员密码）…	ZeroTier：インストールしてネットワークに参加中（管理者パスワードを入力してください）…
+no pude pedir permisos de administrador	couldn't ask for administrator rights	não consegui pedir permissões de administrador	Administratorrechte konnten nicht angefordert werden	не удалось запросить права администратора	无法请求管理员权限	管理者権限を要求できませんでした
+no pude pedir permisos (pkexec)	couldn't ask for permissions (pkexec)	não consegui pedir permissões (pkexec)	Rechte konnten nicht angefordert werden (pkexec)	не удалось запросить права (pkexec)	无法请求权限（pkexec）	権限を要求できませんでした（pkexec）
+ZeroTier: la instalación se canceló o falló. Instálalo con tu gestor de paquetes (zerotier-one) y vuelve a elegirlo.	ZeroTier: the installation was cancelled or failed. Install it with your package manager (zerotier-one) and choose it again.	ZeroTier: a instalação foi cancelada ou falhou. Instale pelo seu gerenciador de pacotes (zerotier-one) e escolha de novo.	ZeroTier: Die Installation wurde abgebrochen oder ist fehlgeschlagen. Installiere es mit deinem Paketmanager (zerotier-one) und wähle es erneut.	ZeroTier: установка отменена или не удалась. Установите через менеджер пакетов (zerotier-one) и выберите снова.	ZeroTier：安装已取消或失败。请用包管理器安装（zerotier-one）后重新选择。	ZeroTier：インストールがキャンセルされたか失敗しました。パッケージマネージャーでインストール（zerotier-one）して、もう一度選んでください。
+ZeroTier: en my.zerotier.com → tu red → Members, marca «Auth» en este equipo (y luego en el de cada amigo). Tus amigos instalan ZeroTier y se unen con el mismo ID de red.	ZeroTier: at my.zerotier.com → your network → Members, tick “Auth” for this device (and then for each friend's). Your friends install ZeroTier and join with the same network ID.	ZeroTier: em my.zerotier.com → sua rede → Members, marque “Auth” neste computador (e depois no de cada amigo). Seus amigos instalam o ZeroTier e entram com o mesmo ID de rede.	ZeroTier: Hake auf my.zerotier.com → dein Netzwerk → Members „Auth“ bei diesem Gerät an (und dann bei jedem Freund). Deine Freunde installieren ZeroTier und treten mit derselben Netzwerk-ID bei.	ZeroTier: на my.zerotier.com → ваша сеть → Members отметьте «Auth» у этого устройства (а потом у каждого друга). Друзья ставят ZeroTier и подключаются по тому же ID сети.	ZeroTier：在 my.zerotier.com → 你的网络 → Members 中为这台设备勾选“Auth”（之后为每位朋友的设备勾选）。朋友安装 ZeroTier 并用同一网络 ID 加入。	ZeroTier：my.zerotier.com → あなたのネットワーク → Members で、この端末の「Auth」にチェック（その後、友達の端末も）。友達は ZeroTier を入れて同じネットワークIDで参加します。
+ZeroTier: este equipo no fue autorizado en la red a tiempo.	ZeroTier: this device wasn't authorized on the network in time.	ZeroTier: este computador não foi autorizado na rede a tempo.	ZeroTier: Dieses Gerät wurde nicht rechtzeitig im Netzwerk autorisiert.	ZeroTier: это устройство не было авторизовано в сети вовремя.	ZeroTier：此设备未及时在网络中获得授权。	ZeroTier：この端末は時間内にネットワークで承認されませんでした。
+IP propia: intentando abrir el puerto en el router (UPnP)…	Own IP: trying to open the port on the router (UPnP)…	IP própria: tentando abrir a porta no roteador (UPnP)…	Eigene IP: Port wird am Router geöffnet (UPnP)…	Свой IP: пробую открыть порт на роутере (UPnP)…	自己的 IP：正在尝试在路由器上开放端口（UPnP）…	自分のIP：ルーターでポートを開けています（UPnP）…
+No pude averiguar tu IP pública (¿sin internet?).	Couldn't find your public IP (no internet?).	Não consegui descobrir seu IP público (sem internet?).	Deine öffentliche IP konnte nicht ermittelt werden (kein Internet?).	Не удалось узнать ваш внешний IP (нет интернета?).	无法获取你的公网 IP（没有网络？）。	グローバルIPを取得できませんでした（インターネット未接続？）。
+Abre el puerto a mano: entra al router (normalmente http://192.168.1.1 o http://192.168.0.1), busca «Reenvío de puertos / Port forwarding» y añade TCP {} → {}:{}. Tu IP pública puede cambiar al reiniciar el router.	Open the port manually: log into the router (usually http://192.168.1.1 or http://192.168.0.1), find “Port forwarding” and add TCP {} → {}:{}. Your public IP may change when the router restarts.	Abra a porta manualmente: entre no roteador (normalmente http://192.168.1.1 ou http://192.168.0.1), procure “Redirecionamento de portas / Port forwarding” e adicione TCP {} → {}:{}. Seu IP público pode mudar ao reiniciar o roteador.	Öffne den Port manuell: Melde dich am Router an (meist http://192.168.1.1 oder http://192.168.0.1), suche „Portweiterleitung / Port forwarding“ und füge TCP {} → {}:{} hinzu. Deine öffentliche IP kann sich beim Router-Neustart ändern.	Откройте порт вручную: зайдите в роутер (обычно http://192.168.1.1 или http://192.168.0.1), найдите «Проброс портов / Port forwarding» и добавьте TCP {} → {}:{}. Внешний IP может смениться после перезагрузки роутера.	手动开放端口：登录路由器（通常是 http://192.168.1.1 或 http://192.168.0.1），找到“端口转发 / Port forwarding”，添加 TCP {} → {}:{}。重启路由器后公网 IP 可能会变。	手動でポートを開けてください：ルーターにログイン（通常 http://192.168.1.1 か http://192.168.0.1）し、「ポート転送 / Port forwarding」で TCP {} → {}:{} を追加します。ルーターを再起動するとグローバルIPが変わることがあります。
+Tu proveedor usa CGNAT (el router tiene la IP {}): abrir puertos no sirve. Usa playit.gg.	Your provider uses CGNAT (the router has IP {}): opening ports won't work. Use playit.gg.	Seu provedor usa CGNAT (o roteador tem o IP {}): abrir portas não funciona. Use o playit.gg.	Dein Anbieter nutzt CGNAT (der Router hat die IP {}): Ports öffnen bringt nichts. Nutze playit.gg.	Ваш провайдер использует CGNAT (у роутера IP {}): открывать порты бесполезно. Используйте playit.gg.	你的运营商使用 CGNAT（路由器 IP 为 {}）：开放端口无效。请使用 playit.gg。	プロバイダーが CGNAT を使っています（ルーターのIPは {}）：ポート開放は効きません。playit.gg を使ってください。
+Puerto {} abierto solo con UPnP. Si tus amigos no entran, revisa el firewall del equipo.	Port {} opened via UPnP. If your friends can't join, check this computer's firewall.	Porta {} aberta via UPnP. Se seus amigos não entrarem, verifique o firewall do computador.	Port {} per UPnP geöffnet. Wenn deine Freunde nicht reinkommen, prüfe die Firewall des Rechners.	Порт {} открыт через UPnP. Если друзья не могут зайти, проверьте брандмауэр компьютера.	端口 {} 已通过 UPnP 开放。如果朋友无法加入，请检查本机防火墙。	ポート {} を UPnP で開けました。友達が入れない場合はこのPCのファイアウォールを確認してください。
+Descargando {} de {}	Downloading {} of {}	Baixando {} de {}	Lade {} von {} herunter	Скачивание {} из {}	正在下载 {}/{}	{}/{} をダウンロード中
+formato de imagen no soportado	unsupported image format	formato de imagem não suportado	Bildformat nicht unterstützt	формат изображения не поддерживается	不支持的图片格式	対応していない画像形式です
+no pude guardar el icono	couldn't save the icon	não consegui salvar o ícone	Symbol konnte nicht gespeichert werden	не удалось сохранить значок	无法保存图标	アイコンを保存できませんでした
+no pude guardar server-icon.png	couldn't save server-icon.png	não consegui salvar server-icon.png	server-icon.png konnte nicht gespeichert werden	не удалось сохранить server-icon.png	无法保存 server-icon.png	server-icon.png を保存できませんでした
+Aviso	Notice	Aviso	Hinweis	Уведомление	提示	お知らせ
+Vale	OK	OK	OK	ОК	好的	OK
+Confirmar	Confirm	Confirmar	Bestätigen	Подтверждение	确认	確認
+Aceptar	OK	OK	OK	ОК	确定	OK
+Apagado	Stopped	Desligado	Gestoppt	Остановлен	已停止	停止中
+Arrancando…	Starting…	Iniciando…	Startet…	Запуск…	启动中…	起動中…
+Encendido	Running	Ligado	Läuft	Запущен	运行中	稼働中
+Encendido · 1 jugador	Running · 1 player	Ligado · 1 jogador	Läuft · 1 Spieler	Запущен · 1 игрок	运行中 · 1 名玩家	稼働中 · 1人
+Encendido · {} jugadores	Running · {} players	Ligado · {} jogadores	Läuft · {} Spieler	Запущен · игроков: {}	运行中 · {} 名玩家	稼働中 · {}人
+IP local	Local IP	IP local	Lokale IP	Локальный IP	本地 IP	ローカルIP
+se conecta al encender	connects when started	conecta ao ligar	verbindet sich beim Start	подключится при запуске	启动时连接	起動時に接続
+1 conectado	1 online	1 conectado	1 online	1 в сети	1 人在线	1人オンライン
+{} conectados	{} online	{} conectados	{} online	в сети: {}	{} 人在线	{}人オンライン
+Cambiar icono…	Change icon…	Mudar ícone…	Symbol ändern…	Сменить значок…	更换图标…	アイコンを変更…
+Renombrar	Rename	Renomear	Umbenennen	Переименовать	重命名	名前を変更
+Copiar servidor	Duplicate server	Duplicar servidor	Server duplizieren	Копировать сервер	复制服务器	サーバーを複製
+Borrar…	Delete…	Excluir…	Löschen…	Удалить…	删除…	削除…
+Icono del servidor	Server icon	Ícone do servidor	Server-Symbol	Значок сервера	服务器图标	サーバーアイコン
+Imágenes	Images	Imagens	Bilder	Изображения	图片	画像
+No pude usar esa imagen: {}	Couldn't use that image: {}	Não consegui usar essa imagem: {}	Das Bild konnte nicht verwendet werden: {}	Не удалось использовать изображение: {}	无法使用该图片：{}	その画像は使えませんでした：{}
+{} (copia)	{} (copy)	{} (cópia)	{} (Kopie)	{} (копия)	{}（副本）	{}（コピー）
+Copiando {}	Copying {}	Copiando {}	{} wird kopiert	Копирование {}	正在复制 {}	{} をコピー中
+Copiando a {}	Copying to {}	Copiando para {}	Kopiere nach {}	Копирование в {}	正在复制到 {}	{} へコピー中
+Copiando archivos	Copying files	Copiando arquivos	Dateien werden kopiert	Копирование файлов	正在复制文件	ファイルをコピー中
+Copia lista: «{}» en el puerto {}	Copy ready: “{}” on port {}	Cópia pronta: “{}” na porta {}	Kopie fertig: „{}“ auf Port {}	Копия готова: «{}» на порту {}	副本已就绪：“{}”，端口 {}	コピー完了：「{}」ポート {}
+Apaga el servidor antes de quitarlo.	Stop the server before removing it.	Desligue o servidor antes de removê-lo.	Stoppe den Server, bevor du ihn entfernst.	Остановите сервер перед удалением.	请先停止服务器再移除。	削除する前にサーバーを停止してください。
+Borrar servidor	Delete server	Excluir servidor	Server löschen	Удалить сервер	删除服务器	サーバーを削除
+¿Qué hago con «{}»?\n{}	What should I do with “{}”?\n{}	O que faço com “{}”?\n{}	Was soll mit „{}“ passieren?\n{}	Что сделать с «{}»?\n{}	如何处理“{}”？\n{}	「{}」をどうしますか？\n{}
+Solo quitar de la lista	Just remove from the list	Só tirar da lista	Nur aus der Liste entfernen	Только убрать из списка	仅从列表移除	リストから外すだけ
+Borrar sus archivos	Delete its files	Excluir os arquivos	Dateien löschen	Удалить файлы	删除其文件	ファイルも削除
+No pude borrar la carpeta: {}	Couldn't delete the folder: {}	Não consegui excluir a pasta: {}	Ordner konnte nicht gelöscht werden: {}	Не удалось удалить папку: {}	无法删除文件夹：{}	フォルダーを削除できませんでした：{}
+Carpeta de un servidor	A server's folder	Pasta de um servidor	Ordner eines Servers	Папка сервера	服务器文件夹	サーバーのフォルダー
+Esa carpeta no parece un servidor de Minecraft (no tiene server.properties ni ningún .jar).	That folder doesn't look like a Minecraft server (no server.properties and no .jar).	Essa pasta não parece um servidor de Minecraft (não tem server.properties nem nenhum .jar).	Dieser Ordner sieht nicht nach einem Minecraft-Server aus (keine server.properties und keine .jar).	Эта папка не похожа на сервер Minecraft (нет server.properties и .jar).	该文件夹不像 Minecraft 服务器（没有 server.properties 也没有 .jar）。	このフォルダーは Minecraft サーバーではないようです（server.properties も .jar もありません）。
+«{}» no lo creó mc-server-tool. ¿Añadirlo igual? Revisa luego Java y RAM en Ajustes.	“{}” wasn't created by mc-server-tool. Add it anyway? Check Java and RAM in Settings afterwards.	“{}” não foi criado pelo mc-server-tool. Adicionar mesmo assim? Depois confira Java e RAM em Ajustes.	„{}“ wurde nicht mit mc-server-tool erstellt. Trotzdem hinzufügen? Prüfe danach Java und RAM in den Einstellungen.	«{}» создан не в mc-server-tool. Всё равно добавить? Потом проверьте Java и RAM в настройках.	“{}”不是由 mc-server-tool 创建的。仍要添加吗？之后请在设置中检查 Java 和内存。	「{}」は mc-server-tool で作成されたものではありません。追加しますか？後で設定の Java と RAM を確認してください。
+no encontré el .jar del servidor	couldn't find the server .jar	não encontrei o .jar do servidor	Server-.jar nicht gefunden	не найден .jar сервера	找不到服务器 .jar	サーバーの .jar が見つかりません
+El servidor se está apagando. ¿Forzar el cierre ya?\n(Se puede perder lo último que no se guardó.)	The server is stopping. Force it to close now?\n(Anything not yet saved may be lost.)	O servidor está desligando. Forçar o fechamento agora?\n(O que não foi salvo pode se perder.)	Der Server wird gestoppt. Jetzt zwangsweise beenden?\n(Nicht Gespeichertes kann verloren gehen.)	Сервер останавливается. Принудительно закрыть сейчас?\n(Несохранённое может пропасть.)	服务器正在停止。现在强制关闭吗？\n（未保存的内容可能会丢失。）	サーバーを停止中です。今すぐ強制終了しますか？\n（未保存の内容が失われる場合があります。）
+Forzar cierre	Force close	Forçar fechamento	Zwangsweise beenden	Закрыть принудительно	强制关闭	強制終了
+25565 (el normal de Minecraft)	25565 (Minecraft's default)	25565 (o padrão do Minecraft)	25565 (Minecraft-Standard)	25565 (стандартный для Minecraft)	25565（Minecraft 默认）	25565（Minecraft の標準）
+  ·  recomendado	  ·  recommended	  ·  recomendado	  ·  empfohlen	  ·  рекомендуется	  ·  推荐	  ·  おすすめ
+Elige el tipo primero	Choose the type first	Escolha o tipo primeiro	Wähle zuerst den Typ	Сначала выберите тип	请先选择类型	先に種類を選んでください
+Cargando versiones…	Loading versions…	Carregando versões…	Versionen werden geladen…	Загрузка версий…	正在加载版本…	バージョンを読み込み中…
+la más reciente	the latest	a mais recente	die neueste	самая новая	最新	最新
+No hay versiones	No versions	Sem versões	Keine Versionen	Нет версий	没有版本	バージョンがありません
+Sin conexión: {}	Offline: {}	Sem conexão: {}	Keine Verbindung: {}	Нет подключения: {}	无连接：{}	接続なし：{}
+recomendado	recommended	recomendado	empfohlen	рекомендуется	推荐	おすすめ
+se descarga · {}	will be downloaded · {}	será baixado · {}	wird heruntergeladen · {}	будет скачана · {}	将下载 · {}	ダウンロードします · {}
+instalado · {}	installed · {}	instalado · {}	installiert · {}	установлена · {}	已安装 · {}	インストール済み · {}
+Buscando Java…	Looking for Java…	Buscando Java…	Suche nach Java…	Поиск Java…	正在查找 Java…	Java を検索中…
+Elige el tipo de servidor.	Choose the server type.	Escolha o tipo de servidor.	Wähle den Servertyp.	Выберите тип сервера.	请选择服务器类型。	サーバーの種類を選んでください。
+Ponle un nombre.	Give it a name.	Dê um nome.	Gib ihm einen Namen.	Дайте ему название.	请起个名字。	名前を付けてください。
+Ya existe la carpeta {}	The folder {} already exists	A pasta {} já existe	Der Ordner {} existiert bereits	Папка {} уже существует	文件夹 {} 已存在	フォルダー {} は既にあります
+Escribe la RAM en GB, por ejemplo 4.0 o 4.5.	Enter the RAM in GB, for example 4.0 or 4.5.	Digite a RAM em GB, por exemplo 4.0 ou 4.5.	Gib den RAM in GB an, zum Beispiel 4.0 oder 4.5.	Укажите RAM в ГБ, например 4.0 или 4.5.	请以 GB 为单位输入内存，例如 4.0 或 4.5。	RAM を GB で入力してください（例：4.0 や 4.5）。
+Elige el recolector.	Choose the garbage collector.	Escolha o coletor.	Wähle den Garbage Collector.	Выберите сборщик мусора.	请选择垃圾回收器。	GC を選んでください。
+Elige cómo van a entrar (Host).	Choose how people will join (Host).	Escolha como vão entrar (Host).	Wähle, wie man beitritt (Host).	Выберите, как будут заходить (Хост).	请选择加入方式（Host）。	参加方法を選んでください（Host）。
+Pega el ID de red de ZeroTier (16 caracteres). Créala gratis en my.zerotier.com.	Paste the ZeroTier network ID (16 characters). Create one free at my.zerotier.com.	Cole o ID da rede ZeroTier (16 caracteres). Crie grátis em my.zerotier.com.	Füge die ZeroTier-Netzwerk-ID ein (16 Zeichen). Kostenlos erstellen auf my.zerotier.com.	Вставьте ID сети ZeroTier (16 символов). Создайте бесплатно на my.zerotier.com.	粘贴 ZeroTier 网络 ID（16 个字符）。可在 my.zerotier.com 免费创建。	ZeroTier のネットワークID（16文字）を貼り付けてください。my.zerotier.com で無料で作成できます。
+Puerto no válido (1-65535).	Invalid port (1-65535).	Porta inválida (1-65535).	Ungültiger Port (1-65535).	Неверный порт (1-65535).	端口无效（1-65535）。	無効なポートです（1-65535）。
+Elige la versión de Java.	Choose the Java version.	Escolha a versão do Java.	Wähle die Java-Version.	Выберите версию Java.	请选择 Java 版本。	Java のバージョンを選んでください。
+Creando «{}»	Creating “{}”	Criando “{}”	„{}“ wird erstellt	Создание «{}»	正在创建“{}”	「{}」を作成中
+Servidor listo en {}	Server ready in {}	Servidor pronto em {}	Server bereit in {}	Сервер готов в {}	服务器已就绪：{}	サーバーの準備完了：{}
+«{}» no se ha apagado tras 60 s. ¿Forzar el cierre?	“{}” hasn't stopped after 60 s. Force it to close?	“{}” não desligou após 60 s. Forçar o fechamento?	„{}“ ist nach 60 s nicht gestoppt. Zwangsweise beenden?	«{}» не остановился за 60 с. Закрыть принудительно?	“{}”60 秒后仍未停止。强制关闭吗？	「{}」が60秒経っても停止しません。強制終了しますか？
+no pude abrir la ventana	couldn't open the window	não consegui abrir a janela	Fenster konnte nicht geöffnet werden	не удалось открыть окно	无法打开窗口	ウィンドウを開けませんでした
+Carpeta donde crear el servidor	Folder to create the server in	Pasta onde criar o servidor	Ordner für den neuen Server	Папка для нового сервера	创建服务器的文件夹	サーバーを作成するフォルダー
+Formato de imagen no soportado.	Unsupported image format.	Formato de imagem não suportado.	Bildformat nicht unterstützt.	Формат изображения не поддерживается.	不支持的图片格式。	対応していない画像形式です。
+Reemplazar…	Replace…	Substituir…	Ersetzen…	Заменить…	替换…	置き換え…
+Quitar (letras por defecto)	Remove (default letters)	Remover (letras padrão)	Entfernen (Standard-Buchstaben)	Убрать (буквы по умолчанию)	移除（使用默认字母）	削除（標準の文字に戻す）
+Servidores encendidos	Servers running	Servidores ligados	Laufende Server	Запущенные серверы	服务器正在运行	稼働中のサーバー
+Hay {} servidor(es) encendido(s). Si cierras se apagarán (guardando el mundo).	{} server(s) running. If you close, they'll be stopped (saving the world).	Há {} servidor(es) ligado(s). Se fechar, eles serão desligados (salvando o mundo).	{} Server laufen. Beim Schließen werden sie gestoppt (die Welt wird gespeichert).	Запущено серверов: {}. При закрытии они остановятся (с сохранением мира).	有 {} 个服务器正在运行。关闭后它们会停止（并保存世界）。	{} 台のサーバーが稼働中です。閉じると停止します（ワールドは保存されます）。
+Apagar y salir	Stop and quit	Desligar e sair	Stoppen und beenden	Остановить и выйти	停止并退出	停止して終了
+Apagando servidores	Stopping servers	Desligando servidores	Server werden gestoppt	Остановка серверов	正在停止服务器	サーバーを停止中
+Apagando {}…	Stopping {}…	Desligando {}…	{} wird gestoppt…	Остановка {}…	正在停止 {}…	{} を停止中…
+Todo apagado	All stopped	Tudo desligado	Alles gestoppt	Всё остановлено	全部已停止	すべて停止しました
+error en la ventana	window error	erro na janela	Fensterfehler	ошибка окна	窗口错误	ウィンドウのエラー
+el mod se declara «clientSideOnly»	the mod declares itself “clientSideOnly”	o mod se declara “clientSideOnly”	der Mod erklärt sich als „clientSideOnly“	мод объявлен как «clientSideOnly»	该模组声明为“clientSideOnly”	MOD が「clientSideOnly」と宣言しています
+el mod dice que el servidor no lo necesita (displayTest)	the mod says the server doesn't need it (displayTest)	o mod diz que o servidor não precisa dele (displayTest)	der Mod sagt, dass der Server ihn nicht braucht (displayTest)	мод сообщает, что серверу он не нужен (displayTest)	该模组称服务器不需要它（displayTest）	MOD によるとサーバーには不要です（displayTest）
+el mod dice que el cliente no lo necesita (displayTest)	the mod says the client doesn't need it (displayTest)	o mod diz que o cliente não precisa dele (displayTest)	der Mod sagt, dass der Client ihn nicht braucht (displayTest)	мод сообщает, что клиенту он не нужен (displayTest)	该模组称客户端不需要它（displayTest）	MOD によるとクライアントには不要です（displayTest）
+todas sus dependencias son de cliente	all its dependencies are client mods	todas as dependências são de cliente	alle Abhängigkeiten sind Client-Mods	все его зависимости клиентские	其所有依赖都是客户端模组	前提MODがすべてクライアント用です
+el mod se declara solo de cliente (environment: client)	the mod declares itself client-only (environment: client)	o mod se declara só de cliente (environment: client)	der Mod erklärt sich als nur Client (environment: client)	мод объявлен только клиентским (environment: client)	该模组声明仅用于客户端（environment: client）	MOD がクライアント専用と宣言しています（environment: client）
+el mod se declara solo de servidor (environment: server)	the mod declares itself server-only (environment: server)	o mod se declara só de servidor (environment: server)	der Mod erklärt sich als nur Server (environment: server)	мод объявлен только серверным (environment: server)	该模组声明仅用于服务端（environment: server）	MOD がサーバー専用と宣言しています（environment: server）
+«{}» es un mod conocido solo de servidor	“{}” is a known server-only mod	“{}” é um mod conhecido só de servidor	„{}“ ist ein bekannter reiner Server-Mod	«{}» — известный чисто серверный мод	“{}”是已知的仅服务端模组	「{}」はサーバー専用として知られる MOD です
+OptiFine solo cambia gráficos	OptiFine only changes graphics	OptiFine só muda gráficos	OptiFine ändert nur die Grafik	OptiFine меняет только графику	OptiFine 只改变画面	OptiFine はグラフィックしか変えません
+«{}» es un mod conocido solo de cliente	“{}” is a known client-only mod	“{}” é um mod conhecido só de cliente	„{}“ ist ein bekannter reiner Client-Mod	«{}» — известный чисто клиентский мод	“{}”是已知的仅客户端模组	「{}」はクライアント専用として知られる MOD です
+Plano	Flat	Plano	Flachland	Плоский	超平坦	スーパーフラット
+Biomas grandes	Large biomes	Biomas grandes	Große Biome	Большие биомы	巨型生物群系	大きなバイオーム
+Amplificado	Amplified	Amplificado	Zerklüftet	Расширенный	放大化	アンプリファイド
+Un solo bioma	Single biome	Um só bioma	Einzelbiom	Один биом	单一生物群系	シングルバイオーム
+Personalizado	Customized	Personalizado	Angepasst	Настраиваемый	自定义	カスタマイズ
+no es NBT	not NBT	não é NBT	kein NBT	не NBT	不是 NBT	NBT ではありません
+NBT truncado	truncated NBT	NBT truncado	abgeschnittenes NBT	обрезанный NBT	NBT 被截断	NBT が途中で切れています
+NBT demasiado profundo	NBT nested too deep	NBT profundo demais	NBT zu tief verschachtelt	слишком глубокий NBT	NBT 嵌套过深	NBT の階層が深すぎます
+tipo NBT desconocido {}	unknown NBT type {}	tipo NBT desconhecido {}	unbekannter NBT-Typ {}	неизвестный тип NBT {}	未知的 NBT 类型 {}	不明な NBT 型 {}
+marcado en el modpack o por ti	marked in the modpack or by you	marcado no modpack ou por você	im Modpack oder von dir markiert	отмечено в модпаке или вами	由整合包或你标记	MODパックまたはあなたが指定
+Modrinth: solo cliente	Modrinth: client only	Modrinth: só cliente	Modrinth: nur Client	Modrinth: только клиент	Modrinth：仅客户端	Modrinth：クライアントのみ
+Modrinth: solo servidor	Modrinth: server only	Modrinth: só servidor	Modrinth: nur Server	Modrinth: только сервер	Modrinth：仅服务端	Modrinth：サーバーのみ
+Modrinth: el cliente no lo necesita	Modrinth: the client doesn't need it	Modrinth: o cliente não precisa	Modrinth: der Client braucht ihn nicht	Modrinth: клиенту не нужен	Modrinth：客户端不需要	Modrinth：クライアントには不要
+no pude crear client-pack	couldn't create client-pack	não consegui criar client-pack	client-pack konnte nicht erstellt werden	не удалось создать client-pack	无法创建 client-pack	client-pack を作成できませんでした
+no pude crear el zip	couldn't create the zip	não consegui criar o zip	Zip konnte nicht erstellt werden	не удалось создать zip	无法创建 zip	zip を作成できませんでした
+Empaquetando mods	Packing mods	Empacotando mods	Mods werden gepackt	Упаковка модов	正在打包模组	MOD をパック中
+no pude leer un mod	couldn't read a mod	não consegui ler um mod	ein Mod konnte nicht gelesen werden	не удалось прочитать мод	无法读取模组	MOD を読み込めませんでした
+no pude leer	couldn't read	não consegui ler	Lesen fehlgeschlagen	не удалось прочитать	无法读取	読み込めませんでした
+no pude cerrar el zip	couldn't close the zip	não consegui fechar o zip	Zip konnte nicht abgeschlossen werden	не удалось закрыть zip	无法关闭 zip	zip を閉じられませんでした
+Añadido 1 plugin.	Added 1 plugin.	Adicionado 1 plugin.	1 Plugin hinzugefügt.	Добавлен 1 плагин.	已添加 1 个插件。	プラグインを1個追加しました。
+Añadidos {} plugins.	Added {} plugins.	Adicionados {} plugins.	{} Plugins hinzugefügt.	Добавлено плагинов: {}.	已添加 {} 个插件。	プラグインを{}個追加しました。
+Añadido 1 mod.	Added 1 mod.	Adicionado 1 mod.	1 Mod hinzugefügt.	Добавлен 1 мод.	已添加 1 个模组。	MOD を1個追加しました。
+Añadidos {} mods.	Added {} mods.	Adicionados {} mods.	{} Mods hinzugefügt.	Добавлено модов: {}.	已添加 {} 个模组。	MOD を{}個追加しました。
+{} de cliente quedaron desactivados en el servidor (siguen en el pack para clientes): {}.	{} client mods were disabled on the server (they stay in the client pack): {}.	{} de cliente ficaram desativados no servidor (continuam no pacote para clientes): {}.	{} Client-Mods wurden auf dem Server deaktiviert (bleiben im Client-Paket): {}.	Клиентских модов отключено на сервере: {} (остаются в паке для клиентов): {}.	{} 个客户端模组已在服务器上禁用（仍保留在客户端整合包中）：{}。	クライアント用 {} 個をサーバーで無効にしました（クライアント用パックには残ります）：{}。
+También: {}.	Also: {}.	Também: {}.	Außerdem: {}.	Также: {}.	另外：{}。	その他：{}。
+No se pudieron añadir {}: {}	Couldn't add {}: {}	Não foi possível adicionar {}: {}	{} konnten nicht hinzugefügt werden: {}	Не удалось добавить {}: {}	无法添加 {} 个：{}	{} 件を追加できませんでした：{}
+{} y {} más	{} and {} more	{} e mais {}	{} und {} weitere	{} и ещё {}	{} 等另外 {} 个	{} ほか {} 件
+{} (no es .jar, .zip ni carpeta)	{} (not a .jar, .zip or folder)	{} (não é .jar, .zip nem pasta)	{} (keine .jar, .zip oder Ordner)	{} (не .jar, .zip и не папка)	{}（不是 .jar、.zip 或文件夹）	{}（.jar・.zip・フォルダーではありません）
+{} ({})	{} ({})	{} ({})	{} ({})	{} ({})	{}（{}）	{}（{}）
+Detectando mods de cliente	Detecting client mods	Detectando mods de cliente	Client-Mods werden erkannt	Поиск клиентских модов	正在检测客户端模组	クライアント用 MOD を検出中
+no pude copiar	couldn't copy	não consegui copiar	Kopieren fehlgeschlagen	не удалось скопировать	无法复制	コピーできませんでした
+zip dañado	damaged zip	zip danificado	beschädigtes Zip	повреждённый zip	zip 已损坏	zip が壊れています
+no pude escribir	couldn't write	não consegui escrever	Schreiben fehlgeschlagen	не удалось записать	无法写入	書き込めませんでした
+no pude descomprimir	couldn't extract	não consegui descompactar	Entpacken fehlgeschlagen	не удалось распаковать	无法解压	展開できませんでした
+no pude abrir el zip	couldn't open the zip	não consegui abrir o zip	Zip konnte nicht geöffnet werden	не удалось открыть zip	无法打开 zip	zip を開けませんでした
+zip no válido	invalid zip	zip inválido	ungültiges Zip	неверный zip	zip 无效	無効な zip
+modrinth.index.json no válido	invalid modrinth.index.json	modrinth.index.json inválido	ungültige modrinth.index.json	неверный modrinth.index.json	modrinth.index.json 无效	無効な modrinth.index.json
+Ojo: el modpack es para Minecraft {} y el servidor es {}.	Heads up: the modpack is for Minecraft {} and the server is {}.	Atenção: o modpack é para Minecraft {} e o servidor é {}.	Achtung: Das Modpack ist für Minecraft {}, der Server ist {}.	Внимание: модпак для Minecraft {}, а сервер — {}.	注意：整合包适用于 Minecraft {}，而服务器是 {}。	注意：MODパックは Minecraft {} 用で、サーバーは {} です。
+Modpack: {}	Modpack: {}	Modpack: {}	Modpack: {}	Модпак: {}	整合包：{}	MODパック：{}
+{} (descarga corrupta)	{} (corrupt download)	{} (download corrompido)	{} (Download beschädigt)	{} (повреждённая загрузка)	{}（下载已损坏）	{}（ダウンロードが壊れています）
+{} archivos de configuración del modpack	{} config files from the modpack	{} arquivos de configuração do modpack	{} Konfigurationsdateien aus dem Modpack	файлов конфигурации модпака: {}	整合包的 {} 个配置文件	MODパックの設定ファイル {} 個
+Modpack de CurseForge	CurseForge modpack	Modpack do CurseForge	CurseForge-Modpack	Модпак CurseForge	CurseForge 整合包	CurseForge の MODパック
+proyecto {} ({})	project {} ({})	projeto {} ({})	Projekt {} ({})	проект {} ({})	项目 {}（{}）	プロジェクト {}（{}）
+{} (no tiene .jar dentro)	{} (has no .jar inside)	{} (não tem .jar dentro)	{} (enthält keine .jar)	{} (внутри нет .jar)	{}（里面没有 .jar）	{}（中に .jar がありません）
+CurseForge no dio un .jar	CurseForge didn't provide a .jar	O CurseForge não deu um .jar	CurseForge hat keine .jar geliefert	CurseForge не отдал .jar	CurseForge 没有提供 .jar	CurseForge が .jar を返しませんでした
+descarga interrumpida	download interrupted	download interrompido	Download unterbrochen	загрузка прервана	下载中断	ダウンロードが中断されました
+{} (no es un datapack)	{} (not a data pack)	{} (não é um pacote de dados)	{} (kein Datenpaket)	{} (не датапак)	{}（不是数据包）	{}（データパックではありません）
+{} (no es .zip ni carpeta)	{} (not a .zip or folder)	{} (não é .zip nem pasta)	{} (keine .zip und kein Ordner)	{} (не .zip и не папка)	{}（不是 .zip 或文件夹）	{}（.zip でもフォルダーでもありません）
+Cambios sin guardar	Unsaved changes	Alterações não salvas	Ungespeicherte Änderungen	Несохранённые изменения	未保存的更改	未保存の変更
+Hay cambios sin guardar en la config abierta.	The open config has unsaved changes.	Há alterações não salvas na config aberta.	Die geöffnete Konfig hat ungespeicherte Änderungen.	В открытом конфиге есть несохранённые изменения.	当前打开的配置有未保存的更改。	開いている設定ファイルに未保存の変更があります。
+Descartar	Discard	Descartar	Verwerfen	Отменить изменения	放弃	破棄
+¿Pasar el servidor a Fabric {}? El mundo no cambia.	Switch the server to Fabric {}? The world doesn't change.	Mudar o servidor para Fabric {}? O mundo não muda.	Server auf Fabric {} umstellen? Die Welt bleibt gleich.	Перевести сервер на Fabric {}? Мир не изменится.	将服务器切换为 Fabric {}？世界不会改变。	サーバーを Fabric {} に切り替えますか？ワールドは変わりません。
+Pasar a Fabric	Switch to Fabric	Mudar para Fabric	Auf Fabric umstellen	Перейти на Fabric	切换到 Fabric	Fabric に切り替え
+Pasando a Fabric	Switching to Fabric	Mudando para Fabric	Umstellung auf Fabric	Переход на Fabric	正在切换到 Fabric	Fabric に切り替え中
+Listo: ya puedes añadir mods de servidor	Done: you can now add server mods	Pronto: agora você pode adicionar mods de servidor	Fertig: Du kannst jetzt Server-Mods hinzufügen	Готово: теперь можно добавлять серверные моды	完成：现在可以添加服务端模组了	完了：サーバー用 MOD を追加できます
+Pack para clientes	Client pack	Pacote para clientes	Client-Paket	Пак для клиентов	客户端整合包	クライアント用パック
+Listo: {}	Done: {}	Pronto: {}	Fertig: {}	Готово: {}	完成：{}	完了：{}
+Selecciona uno o varios (clic y arrastrar, o Ctrl/Shift + clic).	Select one or more (click and drag, or Ctrl/Shift + click).	Selecione um ou vários (clique e arraste, ou Ctrl/Shift + clique).	Wähle einen oder mehrere aus (klicken und ziehen oder Strg/Umschalt + Klick).	Выберите один или несколько (клик с перетаскиванием или Ctrl/Shift + клик).	选择一个或多个（点击并拖动，或 Ctrl/Shift + 点击）。	1つ以上選んでください（クリックしてドラッグ、または Ctrl/Shift + クリック）。
+El servidor está apagado: los datapacks se cargan al encenderlo.	The server is stopped: data packs load when it starts.	O servidor está desligado: os pacotes de dados carregam ao ligar.	Der Server ist gestoppt: Datenpakete werden beim Start geladen.	Сервер остановлен: датапаки загрузятся при запуске.	服务器已停止：数据包会在启动时加载。	サーバーは停止中です：データパックは起動時に読み込まれます。
+De: {}	From: {}	De: {}	Von: {}	Из: {}	来自：{}	提供元：{}
+{}\n\nSe guardan en jvm-flags.txt (cambian solos al tocar Java, RAM o recolector).	{}\n\nThey're saved in jvm-flags.txt (they update by themselves when you change Java, RAM or the garbage collector).	{}\n\nFicam salvas em jvm-flags.txt (mudam sozinhas ao alterar Java, RAM ou coletor).	{}\n\nSie stehen in jvm-flags.txt (sie passen sich automatisch an, wenn du Java, RAM oder Garbage Collector änderst).	{}\n\nОни хранятся в jvm-flags.txt (меняются сами при смене Java, RAM или сборщика).	{}\n\n保存在 jvm-flags.txt 中（更改 Java、内存或垃圾回收器时会自动更新）。	{}\n\njvm-flags.txt に保存されます（Java・RAM・GC を変えると自動で更新されます）。
+Abrir jvm-flags.txt	Open jvm-flags.txt	Abrir jvm-flags.txt	jvm-flags.txt öffnen	Открыть jvm-flags.txt	打开 jvm-flags.txt	jvm-flags.txt を開く
+¿Usar esta imagen como icono de «{}»?	Use this image as the icon for “{}”?	Usar esta imagem como ícone de “{}”?	Dieses Bild als Symbol für „{}“ verwenden?	Использовать это изображение как значок «{}»?	将此图片用作“{}”的图标？	この画像を「{}」のアイコンにしますか？
+Usar como icono	Use as icon	Usar como ícone	Als Symbol verwenden	Сделать значком	用作图标	アイコンにする
+Suelta los archivos en Mods, Datapacks o Mundos (o una imagen sobre un servidor para cambiar su icono).	Drop the files on Mods, Data packs or Worlds (or an image on a server to change its icon).	Solte os arquivos em Mods, Pacotes de dados ou Mundos (ou uma imagem sobre um servidor para mudar o ícone).	Lege die Dateien in Mods, Datenpakete oder Welten ab (oder ein Bild auf einen Server, um sein Symbol zu ändern).	Перетащите файлы в Моды, Датапаки или Миры (или изображение на сервер, чтобы сменить значок).	把文件拖到模组、数据包或世界页面（或把图片拖到服务器上更换图标）。	ファイルは MOD・データパック・ワールドにドロップしてください（サーバーに画像をドロップするとアイコンを変更）。
+Datapacks  ·  {}	Data packs  ·  {}	Pacotes de dados  ·  {}	Datenpakete  ·  {}	Датапаки  ·  {}	数据包  ·  {}	データパック  ·  {}
+Vanilla no carga mods. Si añades mods de servidor (Lithium, C2ME, Terralith, Chunky...), la app lo pasa a Fabric {}: tus amigos siguen entrando sin instalar nada.	Vanilla doesn't load mods. If you add server mods (Lithium, C2ME, Terralith, Chunky...), the app switches it to Fabric {}: your friends still join without installing anything.	O Vanilla não carrega mods. Se você adicionar mods de servidor (Lithium, C2ME, Terralith, Chunky...), o app muda para Fabric {}: seus amigos continuam entrando sem instalar nada.	Vanilla lädt keine Mods. Wenn du Server-Mods hinzufügst (Lithium, C2ME, Terralith, Chunky...), stellt die App auf Fabric {} um: Deine Freunde kommen weiter ohne Installation rein.	Ваниль не загружает моды. Если добавить серверные моды (Lithium, C2ME, Terralith, Chunky...), программа переведёт сервер на Fabric {}: друзья по-прежнему заходят без установки.	原版不加载模组。如果添加服务端模组（Lithium、C2ME、Terralith、Chunky…），应用会切换到 Fabric {}：朋友仍然无需安装任何东西即可加入。	バニラは MOD を読み込みません。サーバー用 MOD（Lithium、C2ME、Terralith、Chunky…）を追加すると Fabric {} に切り替えます。友達は何もインストールせずに参加できます。
+Aquí van los mods porteados a Calcite (carpeta mods), no los de Fabric/Forge. Calcite todavía no tiene soporte para mods: por ahora usa datapacks (Terralith, Tectonic... tienen versión datapack).	This is for mods ported to Calcite (mods folder), not Fabric/Forge ones. Calcite doesn't support mods yet: use data packs for now (Terralith, Tectonic... have data pack versions).	Aqui vão os mods portados para o Calcite (pasta mods), não os de Fabric/Forge. O Calcite ainda não suporta mods: por enquanto use pacotes de dados (Terralith, Tectonic... têm versão em pacote de dados).	Hier kommen auf Calcite portierte Mods hin (Ordner mods), keine Fabric-/Forge-Mods. Calcite unterstützt noch keine Mods: Nutze vorerst Datenpakete (Terralith, Tectonic... gibt es als Datenpaket).	Здесь моды, портированные на Calcite (папка mods), а не моды Fabric/Forge. Calcite пока не поддерживает моды: используйте датапаки (у Terralith, Tectonic... есть версии-датапаки).	这里放移植到 Calcite 的模组（mods 文件夹），不是 Fabric/Forge 模组。Calcite 目前还不支持模组：暂时请使用数据包（Terralith、Tectonic… 有数据包版本）。	ここは Calcite 用に移植された MOD（mods フォルダー）用で、Fabric/Forge の MOD ではありません。Calcite はまだ MOD に対応していません。当面はデータパックを使ってください（Terralith、Tectonic… にはデータパック版があります）。
+Activos  ·  {}	Enabled  ·  {}	Ativos  ·  {}	Aktiv  ·  {}	Включены  ·  {}	已启用  ·  {}	有効  ·  {}
+Solo cliente  ·  {}  ·  desactivados en el servidor, van en el pack para clientes	Client only  ·  {}  ·  disabled on the server, included in the client pack	Só cliente  ·  {}  ·  desativados no servidor, vão no pacote para clientes	Nur Client  ·  {}  ·  auf dem Server deaktiviert, im Client-Paket enthalten	Только клиент  ·  {}  ·  выключены на сервере, входят в пак для клиентов	仅客户端  ·  {}  ·  在服务器上禁用，包含在客户端整合包中	クライアントのみ  ·  {}  ·  サーバーでは無効、クライアント用パックに含まれます
+Desactivados  ·  {}	Disabled  ·  {}	Desativados  ·  {}	Deaktiviert  ·  {}	Выключены  ·  {}	已禁用  ·  {}	無効  ·  {}
+{} / {} activos	{} / {} enabled	{} / {} ativos	{} / {} aktiv	{} / {} включено	已启用 {} / {}	{} / {} 有効
+1 mod de cliente activo: no aporta nada al servidor	1 client mod enabled: it does nothing for the server	1 mod de cliente ativo: não faz nada no servidor	1 Client-Mod aktiv: bringt dem Server nichts	1 клиентский мод включён: серверу он ничего не даёт	1 个客户端模组已启用：对服务器没有作用	クライアント用 MOD が1個有効：サーバーでは役に立ちません
+{} mods de cliente activos: no aportan nada al servidor	{} client mods enabled: they do nothing for the server	{} mods de cliente ativos: não fazem nada no servidor	{} Client-Mods aktiv: bringen dem Server nichts	Включено клиентских модов: {} — серверу они ничего не дают	{} 个客户端模组已启用：对服务器没有作用	クライアント用 MOD が{}個有効：サーバーでは役に立ちません
+Pack para clientes: {} mods (sin los de servidor){}	Client pack: {} mods (without server-only ones){}	Pacote para clientes: {} mods (sem os de servidor){}	Client-Paket: {} Mods (ohne Server-Mods){}	Пак для клиентов: модов {} (без серверных){}	客户端整合包：{} 个模组（不含服务端模组）{}	クライアント用パック：MOD {}個（サーバー専用を除く）{}
+ · con modSyncer: quien lo tenga recibe los mods solo	 · with modSyncer: anyone who has it gets the mods automatically	 · com modSyncer: quem tiver recebe os mods sozinho	 · mit modSyncer: Wer es hat, bekommt die Mods automatisch	 · с modSyncer: у кого он есть, моды придут сами	 · 使用 modSyncer：安装了它的人会自动收到模组	 · modSyncer：導入済みなら MOD が自動で届きます
+ya existe {}	{} already exists	{} já existe	{} existiert bereits	{} уже существует	{} 已存在	{} は既にあります
+No pude cambiar todos:\n{}	Couldn't change all of them:\n{}	Não consegui alterar todos:\n{}	Nicht alle konnten geändert werden:\n{}	Не удалось изменить все:\n{}	无法全部更改：\n{}	すべては変更できませんでした：\n{}
+Selecciona lo que quieras borrar.	Select what you want to delete.	Selecione o que quer excluir.	Wähle aus, was du löschen willst.	Выберите, что удалить.	请选择要删除的内容。	削除するものを選んでください。
+{} elementos	{} items	{} itens	{} Elemente	элементов: {}	{} 项	{} 件
+¿Borrar {}? No se puede deshacer.	Delete {}? This can't be undone.	Excluir {}? Não dá para desfazer.	{} löschen? Das kann nicht rückgängig gemacht werden.	Удалить {}? Это нельзя отменить.	删除 {}？此操作无法撤销。	{} を削除しますか？元に戻せません。
+No pude borrar {}: {}	Couldn't delete {}: {}	Não consegui excluir {}: {}	{} konnte nicht gelöscht werden: {}	Не удалось удалить {}: {}	无法删除 {}：{}	{} を削除できませんでした：{}
+Añadir datapacks	Add data packs	Adicionar pacotes de dados	Datenpakete hinzufügen	Добавить датапаки	添加数据包	データパックを追加
+Datapacks (.zip)	Data packs (.zip)	Pacotes de dados (.zip)	Datenpakete (.zip)	Датапаки (.zip)	数据包 (.zip)	データパック (.zip)
+Añadir mods o modpacks	Add mods or modpacks	Adicionar mods ou modpacks	Mods oder Modpacks hinzufügen	Добавить моды или модпаки	添加模组或整合包	MOD または MODパックを追加
+Mods, zips y modpacks	Mods, zips and modpacks	Mods, zips e modpacks	Mods, Zips und Modpacks	Моды, zip и модпаки	模组、zip 和整合包	MOD・zip・MODパック
+Archivos…	Files…	Arquivos…	Dateien…	Файлы…	文件…	ファイル…
+Carpeta…	Folder…	Pasta…	Ordner…	Папка…	文件夹…	フォルダー…
+Añadir una carpeta	Add a folder	Adicionar uma pasta	Einen Ordner hinzufügen	Добавить папку	添加文件夹	フォルダーを追加
+Añadiendo datapacks	Adding data packs	Adicionando pacotes de dados	Datenpakete werden hinzugefügt	Добавление датапаков	正在添加数据包	データパックを追加中
+El soporte para mods de Calcite aún no está disponible. Cuando exista, aquí irán los mods porteados a Calcite; los de Fabric/Forge no funcionan. Por ahora usa datapacks.	Calcite mod support isn't available yet. When it is, mods ported to Calcite will go here; Fabric/Forge mods don't work. Use data packs for now.	O suporte a mods do Calcite ainda não está disponível. Quando existir, aqui irão os mods portados para o Calcite; os de Fabric/Forge não funcionam. Por enquanto use pacotes de dados.	Calcite unterstützt noch keine Mods. Sobald es so weit ist, kommen hier auf Calcite portierte Mods hin; Fabric-/Forge-Mods funktionieren nicht. Nutze vorerst Datenpakete.	Поддержки модов в Calcite пока нет. Когда появится, здесь будут моды, портированные на Calcite; моды Fabric/Forge не работают. Пока используйте датапаки.	Calcite 暂不支持模组。支持后，这里将放置移植到 Calcite 的模组；Fabric/Forge 模组无法使用。暂时请使用数据包。	Calcite の MOD 対応はまだです。対応したら Calcite 用に移植された MOD をここに入れます。Fabric/Forge の MOD は動きません。当面はデータパックを使ってください。
+Añadiendo a «{}»	Adding to “{}”	Adicionando a “{}”	Wird zu „{}“ hinzugefügt	Добавление в «{}»	正在添加到“{}”	「{}」に追加中
+Vanilla no carga mods. ¿Pasar el servidor a Fabric {}?\n\nEl mundo no cambia y los jugadores siguen entrando sin mods si los mods son solo de servidor (Lithium, C2ME, Terralith, Chunky...).	Vanilla doesn't load mods. Switch the server to Fabric {}?\n\nThe world doesn't change and players still join without mods if the mods are server-only (Lithium, C2ME, Terralith, Chunky...).	O Vanilla não carrega mods. Mudar o servidor para Fabric {}?\n\nO mundo não muda e os jogadores continuam entrando sem mods se os mods forem só de servidor (Lithium, C2ME, Terralith, Chunky...).	Vanilla lädt keine Mods. Server auf Fabric {} umstellen?\n\nDie Welt bleibt gleich, und Spieler kommen weiter ohne Mods rein, wenn es reine Server-Mods sind (Lithium, C2ME, Terralith, Chunky...).	Ваниль не загружает моды. Перевести сервер на Fabric {}?\n\nМир не изменится, а игроки по-прежнему заходят без модов, если моды чисто серверные (Lithium, C2ME, Terralith, Chunky...).	原版不加载模组。将服务器切换为 Fabric {}？\n\n世界不会改变；如果是仅服务端模组（Lithium、C2ME、Terralith、Chunky…），玩家无需模组也能加入。	バニラは MOD を読み込みません。サーバーを Fabric {} に切り替えますか？\n\nワールドは変わらず、サーバー専用 MOD（Lithium、C2ME、Terralith、Chunky…）ならプレイヤーは MOD なしで参加できます。
+Pasar a Fabric y añadir	Switch to Fabric and add	Mudar para Fabric e adicionar	Auf Fabric umstellen und hinzufügen	Перейти на Fabric и добавить	切换到 Fabric 并添加	Fabric に切り替えて追加
+sin generar: se crea al encender	not generated: created when started	não gerado: é criado ao ligar	nicht generiert: wird beim Start erstellt	не создан: появится при запуске	尚未生成：启动时创建	未生成：起動時に作成されます
+Copias de seguridad  ·  {}	Backups  ·  {}	Backups  ·  {}	Backups  ·  {}	Резервные копии  ·  {}	备份  ·  {}	バックアップ  ·  {}
+Clic derecho en un mundo, copia o archivo para más opciones.	Right-click a world, backup or file for more options.	Clique direito em um mundo, backup ou arquivo para mais opções.	Rechtsklick auf eine Welt, ein Backup oder eine Datei für mehr Optionen.	ПКМ по миру, копии или файлу — больше действий.	右键点击世界、备份或文件查看更多选项。	ワールド・バックアップ・ファイルを右クリックするとその他の操作。
+  ·  mundo activo	  ·  active world	  ·  mundo ativo	  ·  aktive Welt	  ·  активный мир	  ·  当前世界	  ·  使用中のワールド
+Mundo principal (Overworld)	Main world (Overworld)	Mundo principal (Overworld)	Hauptwelt (Oberwelt)	Основной мир (Верхний мир)	主世界	メインワールド（オーバーワールド）
+Nether (Paper/Spigot lo guarda aparte)	Nether (Paper/Spigot stores it separately)	Nether (Paper/Spigot salva à parte)	Nether (Paper/Spigot speichert ihn separat)	Незер (Paper/Spigot хранит отдельно)	下界（Paper/Spigot 单独保存）	ネザー（Paper/Spigot は別に保存）
+End (Paper/Spigot lo guarda aparte)	End (Paper/Spigot stores it separately)	End (Paper/Spigot salva à parte)	End (Paper/Spigot speichert es separat)	Энд (Paper/Spigot хранит отдельно)	末地（Paper/Spigot 单独保存）	エンド（Paper/Spigot は別に保存）
+chunks {}…{}, {}…{}  (bloques X {} a {}, Z {} a {})	chunks {}…{}, {}…{}  (blocks X {} to {}, Z {} to {})	chunks {}…{}, {}…{}  (blocos X {} a {}, Z {} a {})	Chunks {}…{}, {}…{}  (Blöcke X {} bis {}, Z {} bis {})	чанки {}…{}, {}…{}  (блоки X {}–{}, Z {}–{})	区块 {}…{}，{}…{}（方块 X {} 至 {}，Z {} 至 {}）	チャンク {}…{}, {}…{}（ブロック X {}〜{}、Z {}〜{}）
+jugador desconocido	unknown player	jogador desconhecido	unbekannter Spieler	неизвестный игрок	未知玩家	不明なプレイヤー
+inventario, posición y vida	inventory, position and health	inventário, posição e vida	Inventar, Position und Gesundheit	инвентарь, позиция и здоровье	物品栏、位置和生命值	インベントリ・位置・体力
+estadísticas	statistics	estatísticas	Statistiken	статистика	统计	統計
+logros	advancements	conquistas	Fortschritte	достижения	进度	進捗
+Terreno del Nether	Nether terrain	Terreno do Nether	Nether-Gelände	Ландшафт Незера	下界地形	ネザーの地形
+Terreno del End	End terrain	Terreno do End	End-Gelände	Ландшафт Энда	末地地形	エンドの地形
+Terreno (chunks)	Terrain (chunks)	Terreno (chunks)	Gelände (Chunks)	Ландшафт (чанки)	地形（区块）	地形（チャンク）
+Mobs, animales y entidades	Mobs, animals and entities	Mobs, animais e entidades	Mobs, Tiere und Objekte	Мобы, животные и сущности	生物、动物和实体	モブ・動物・エンティティ
+Puntos de interés: camas, aldeanos, portales	Points of interest: beds, villagers, portals	Pontos de interesse: camas, aldeões, portais	Interessenpunkte: Betten, Dorfbewohner, Portale	Точки интереса: кровати, жители, порталы	兴趣点：床、村民、传送门	地点情報：ベッド・村人・ポータル
+Inventario y posición de cada jugador	Each player's inventory and position	Inventário e posição de cada jogador	Inventar und Position jedes Spielers	Инвентарь и позиция каждого игрока	每个玩家的物品栏和位置	各プレイヤーのインベントリと位置
+Logros de cada jugador	Each player's advancements	Conquistas de cada jogador	Fortschritte jedes Spielers	Достижения каждого игрока	每个玩家的进度	各プレイヤーの進捗
+Estadísticas de cada jugador	Each player's statistics	Estatísticas de cada jogador	Statistiken jedes Spielers	Статистика каждого игрока	每个玩家的统计	各プレイヤーの統計
+Mapas, raids, scoreboards y datos de mods	Maps, raids, scoreboards and mod data	Mapas, raids, placares e dados de mods	Karten, Überfälle, Scoreboards und Mod-Daten	Карты, рейды, табло и данные модов	地图、袭击、记分板和模组数据	地図・襲撃・スコアボード・MOD データ
+Datapacks activos del mundo	The world's enabled data packs	Pacotes de dados ativos do mundo	Aktive Datenpakete der Welt	Включённые датапаки мира	世界中已启用的数据包	ワールドで有効なデータパック
+Datapacks desactivados (mc-server-tool)	Disabled data packs (mc-server-tool)	Pacotes de dados desativados (mc-server-tool)	Deaktivierte Datenpakete (mc-server-tool)	Выключенные датапаки (mc-server-tool)	已禁用的数据包（mc-server-tool）	無効なデータパック（mc-server-tool）
+Dimensiones extra (mods o datapacks)	Extra dimensions (mods or data packs)	Dimensões extras (mods ou pacotes de dados)	Zusätzliche Dimensionen (Mods oder Datenpakete)	Доп. измерения (моды или датапаки)	额外维度（模组或数据包）	追加ディメンション（MOD またはデータパック）
+Config del servidor de cada mod (Forge/NeoForge)	Each mod's server config (Forge/NeoForge)	Config do servidor de cada mod (Forge/NeoForge)	Server-Konfig jedes Mods (Forge/NeoForge)	Серверный конфиг каждого мода (Forge/NeoForge)	每个模组的服务端配置（Forge/NeoForge）	各 MOD のサーバー設定（Forge/NeoForge）
+Datos del mundo: semilla, hora, reglas, spawn	World data: seed, time, rules, spawn	Dados do mundo: semente, hora, regras, spawn	Weltdaten: Seed, Uhrzeit, Regeln, Spawn	Данные мира: сид, время, правила, спавн	世界数据：种子、时间、规则、出生点	ワールドデータ：シード・時刻・ルール・スポーン
+Copia anterior de level.dat	Previous copy of level.dat	Cópia anterior do level.dat	Vorherige Kopie von level.dat	Предыдущая копия level.dat	level.dat 的上一份副本	level.dat の以前のコピー
+Bloqueo mientras el servidor usa el mundo	Lock while the server uses the world	Bloqueio enquanto o servidor usa o mundo	Sperre, solange der Server die Welt nutzt	Блокировка, пока сервер использует мир	服务器使用世界时的锁	サーバーがワールドを使用中のロック
+Identificador del mundo (Paper/Spigot)	World identifier (Paper/Spigot)	Identificador do mundo (Paper/Spigot)	Welt-ID (Paper/Spigot)	Идентификатор мира (Paper/Spigot)	世界标识（Paper/Spigot）	ワールドID（Paper/Spigot）
+Icono del mundo	World icon	Ícone do mundo	Welt-Symbol	Значок мира	世界图标	ワールドアイコン
+Config de Paper para este mundo	Paper config for this world	Config do Paper para este mundo	Paper-Konfig für diese Welt	Конфиг Paper для этого мира	此世界的 Paper 配置	このワールドの Paper 設定
+Raids en curso	Ongoing raids	Raids em andamento	Laufende Überfälle	Текущие рейды	进行中的袭击	進行中の襲撃
+Contador de mapas	Map counter	Contador de mapas	Kartenzähler	Счётчик карт	地图计数器	地図カウンター
+Scoreboards y equipos	Scoreboards and teams	Placares e times	Scoreboards und Teams	Табло и команды	记分板和队伍	スコアボードとチーム
+Chunks forzados (/forceload)	Forced chunks (/forceload)	Chunks forçados (/forceload)	Erzwungene Chunks (/forceload)	Принудительные чанки (/forceload)	强制加载区块（/forceload）	強制読み込みチャンク（/forceload）
+Semillas de botín	Loot seeds	Sementes de saque	Beute-Seeds	Сиды добычи	战利品种子	ルートのシード
+Mapa #{}	Map #{}	Mapa #{}	Karte #{}	Карта #{}	地图 #{}	地図 #{}
+  ·  doble clic: ver inventario	  ·  double-click: view inventory	  ·  clique duplo: ver inventário	  ·  Doppelklick: Inventar ansehen	  ·  двойной клик: инвентарь	  ·  双击：查看物品栏	  ·  ダブルクリック：インベントリを表示
+Usar este mundo	Use this world	Usar este mundo	Diese Welt verwenden	Использовать этот мир	使用此世界	このワールドを使う
+Exportar…	Export…	Exportar…	Exportieren…	Экспорт…	导出…	エクスポート…
+Borrar mundo…	Delete world…	Excluir mundo…	Welt löschen…	Удалить мир…	删除世界…	ワールドを削除…
+Restaurar (volver a esta copia)	Restore (go back to this backup)	Restaurar (voltar a esta cópia)	Wiederherstellen (zu diesem Backup zurück)	Восстановить (вернуться к этой копии)	恢复（回到此备份）	復元（このバックアップに戻す）
+Usar como mundo activo (con el nombre de la copia)	Use as the active world (with the backup's name)	Usar como mundo ativo (com o nome da cópia)	Als aktive Welt verwenden (mit dem Namen des Backups)	Сделать активным миром (с именем копии)	用作当前世界（使用备份的名称）	使用中のワールドにする（バックアップ名で）
+Mostrar en la carpeta	Show in folder	Mostrar na pasta	Im Ordner zeigen	Показать в папке	在文件夹中显示	フォルダーで表示
+Borrar copia	Delete backup	Excluir cópia	Backup löschen	Удалить копию	删除备份	バックアップを削除
+¿Borrar la copia {}?	Delete the backup {}?	Excluir a cópia {}?	Backup {} löschen?	Удалить копию {}?	删除备份 {}？	バックアップ {} を削除しますか？
+Ver inventario	View inventory	Ver inventário	Inventar ansehen	Посмотреть инвентарь	查看物品栏	インベントリを表示
+Abrir	Open	Abrir	Öffnen	Открыть	打开	開く
+Copiar ruta	Copy path	Copiar caminho	Pfad kopieren	Копировать путь	复制路径	パスをコピー
+¿Borrar «{}»? No se puede deshacer.	Delete “{}”? This can't be undone.	Excluir “{}”? Não dá para desfazer.	„{}“ löschen? Das kann nicht rückgängig gemacht werden.	Удалить «{}»? Это нельзя отменить.	删除“{}”？此操作无法撤销。	「{}」を削除しますか？元に戻せません。
+No pude borrar: {}	Couldn't delete: {}	Não consegui excluir: {}	Löschen fehlgeschlagen: {}	Не удалось удалить: {}	无法删除：{}	削除できませんでした：{}
+Apaga el servidor antes de tocar el mundo activo.	Stop the server before touching the active world.	Desligue o servidor antes de mexer no mundo ativo.	Stoppe den Server, bevor du die aktive Welt änderst.	Остановите сервер, прежде чем трогать активный мир.	请先停止服务器再操作当前世界。	使用中のワールドを触る前にサーバーを停止してください。
+Ahora el mundo activo es «{}». Reinicia el servidor para cargarlo.	The active world is now “{}”. Restart the server to load it.	Agora o mundo ativo é “{}”. Reinicie o servidor para carregá-lo.	Die aktive Welt ist jetzt „{}“. Starte den Server neu, um sie zu laden.	Теперь активный мир — «{}». Перезапустите сервер, чтобы загрузить его.	当前世界已改为“{}”。重启服务器以加载。	使用中のワールドを「{}」にしました。読み込むにはサーバーを再起動してください。
+Copia de seguridad de {}	Backup of {}	Backup de {}	Backup von {}	Резервная копия {}	{} 的备份	{} のバックアップ
+Comprimiendo {}…	Compressing {}…	Compactando {}…	{} wird komprimiert…	Сжатие {}…	正在压缩 {}…	{} を圧縮中…
+Copia guardada: {} ({})	Backup saved: {} ({})	Cópia salva: {} ({})	Backup gespeichert: {} ({})	Копия сохранена: {} ({})	备份已保存：{}（{}）	バックアップを保存：{}（{}）
+Restaurar copia	Restore backup	Restaurar cópia	Backup wiederherstellen	Восстановить копию	恢复备份	バックアップを復元
+Se reemplazará el mundo «{}» por la copia\n{}  ({}).\n\nSi el mundo actual sigue sirviendo, guárdalo antes por si acaso.	The world “{}” will be replaced by the backup\n{}  ({}).\n\nIf the current world is still useful, save it first just in case.	O mundo “{}” será substituído pela cópia\n{}  ({}).\n\nSe o mundo atual ainda servir, salve antes por via das dúvidas.	Die Welt „{}“ wird durch das Backup ersetzt\n{}  ({}).\n\nFalls die aktuelle Welt noch gebraucht wird, sichere sie vorher.	Мир «{}» будет заменён копией\n{}  ({}).\n\nЕсли текущий мир ещё нужен, сначала сохраните его на всякий случай.	世界“{}”将被备份替换\n{}（{}）。\n\n如果当前世界还有用，请先保存以防万一。	ワールド「{}」をバックアップで置き換えます\n{}（{}）。\n\n今のワールドがまだ必要なら、念のため先に保存してください。
+Restaurar y guardar el actual	Restore and keep the current one	Restaurar e salvar o atual	Wiederherstellen und aktuelle sichern	Восстановить и сохранить текущий	恢复并保存当前世界	復元して現在のものを保存
+Restaurar sin guardar	Restore without saving	Restaurar sem salvar	Ohne Sichern wiederherstellen	Восстановить без сохранения	恢复但不保存	保存せずに復元
+Restaurando {}	Restoring {}	Restaurando {}	{} wird wiederhergestellt	Восстановление {}	正在恢复 {}	{} を復元中
+Guardando el mundo actual…	Saving the current world…	Salvando o mundo atual…	Aktuelle Welt wird gesichert…	Сохранение текущего мира…	正在保存当前世界…	現在のワールドを保存中…
+Restaurando {}…	Restoring {}…	Restaurando {}…	{} wird wiederhergestellt…	Восстановление {}…	正在恢复 {}…	{} を復元中…
+Mundo «{}» restaurado	World “{}” restored	Mundo “{}” restaurado	Welt „{}“ wiederhergestellt	Мир «{}» восстановлен	世界“{}”已恢复	ワールド「{}」を復元しました
+Apaga el servidor antes de cambiar de mundo.	Stop the server before switching worlds.	Desligue o servidor antes de trocar de mundo.	Stoppe den Server, bevor du die Welt wechselst.	Остановите сервер перед сменой мира.	请先停止服务器再切换世界。	ワールドを切り替える前にサーバーを停止してください。
+Usando la copia como mundo	Using the backup as the world	Usando a cópia como mundo	Backup wird als Welt verwendet	Копия становится миром	正在将备份用作世界	バックアップをワールドとして使用中
+«{}» es ahora el mundo activo	“{}” is now the active world	“{}” agora é o mundo ativo	„{}“ ist jetzt die aktive Welt	«{}» теперь активный мир	“{}”现在是当前世界	「{}」が使用中のワールドになりました
+Importar mundo	Import world	Importar mundo	Welt importieren	Импорт мира	导入世界	ワールドをインポート
+¿Desde dónde?	From where?	De onde?	Woher?	Откуда?	从哪里？	どこから？
+Mundo a importar (.zip)	World to import (.zip)	Mundo a importar (.zip)	Zu importierende Welt (.zip)	Мир для импорта (.zip)	要导入的世界 (.zip)	インポートするワールド (.zip)
+Mundos (.zip)	Worlds (.zip)	Mundos (.zip)	Welten (.zip)	Миры (.zip)	世界 (.zip)	ワールド (.zip)
+Carpeta del mundo (con level.dat)	World folder (with level.dat)	Pasta do mundo (com level.dat)	Weltordner (mit level.dat)	Папка мира (с level.dat)	世界文件夹（含 level.dat）	ワールドフォルダー（level.dat を含む）
+Importando mundo	Importing world	Importando mundo	Welt wird importiert	Импорт мира	正在导入世界	ワールドをインポート中
+Copiando {}…	Copying {}…	Copiando {}…	{} wird kopiert…	Копирование {}…	正在复制 {}…	{} をコピー中…
+Mundo importado como «{}». Clic derecho → «Usar este mundo» para activarlo.	World imported as “{}”. Right-click → “Use this world” to activate it.	Mundo importado como “{}”. Clique direito → “Usar este mundo” para ativá-lo.	Welt als „{}“ importiert. Rechtsklick → „Diese Welt verwenden“, um sie zu aktivieren.	Мир импортирован как «{}». ПКМ → «Использовать этот мир», чтобы включить.	世界已导入为“{}”。右键 →“使用此世界”即可启用。	ワールドを「{}」としてインポートしました。右クリック →「このワールドを使う」で有効にします。
+Exportar «{}» como .zip	Export “{}” as .zip	Exportar “{}” como .zip	„{}“ als .zip exportieren	Экспорт «{}» в .zip	将“{}”导出为 .zip	「{}」を .zip でエクスポート
+Exportando {}	Exporting {}	Exportando {}	{} wird exportiert	Экспорт {}	正在导出 {}	{} をエクスポート中
+Exportado a {}	Exported to {}	Exportado para {}	Exportiert nach {}	Экспортировано в {}	已导出到 {}	{} にエクスポートしました
+¿Borrar el mundo «{}» entero? No se puede deshacer.\n(Haz antes una copia de seguridad si dudas.)	Delete the whole world “{}”? This can't be undone.\n(Make a backup first if in doubt.)	Excluir o mundo “{}” inteiro? Não dá para desfazer.\n(Faça um backup antes se tiver dúvida.)	Die ganze Welt „{}“ löschen? Das kann nicht rückgängig gemacht werden.\n(Im Zweifel vorher ein Backup machen.)	Удалить мир «{}» целиком? Это нельзя отменить.\n(Если сомневаетесь, сначала сделайте копию.)	删除整个世界“{}”？此操作无法撤销。\n（如有疑虑，请先备份。）	ワールド「{}」を丸ごと削除しますか？元に戻せません。\n（迷ったら先にバックアップを取ってください。）
+Borrar mundo	Delete world	Excluir mundo	Welt löschen	Удалить мир	删除世界	ワールドを削除
+Buscando tipos de mundo…	Looking for world types…	Buscando tipos de mundo…	Welttypen werden gesucht…	Поиск типов мира…	正在查找世界类型…	ワールドタイプを検索中…
+Se generará al reiniciar el servidor. El mundo actual no se borra: sigue en la lista.	It'll be generated when the server restarts. The current world isn't deleted: it stays in the list.	Será gerado ao reiniciar o servidor. O mundo atual não é excluído: continua na lista.	Wird beim Neustart des Servers generiert. Die aktuelle Welt wird nicht gelöscht: Sie bleibt in der Liste.	Создастся при перезапуске сервера. Текущий мир не удаляется: он остаётся в списке.	将在服务器重启时生成。当前世界不会被删除，仍保留在列表中。	サーバーの再起動時に生成されます。今のワールドは削除されず、リストに残ります。
+Se generará la próxima vez que enciendas el servidor. El mundo actual no se borra: sigue en la lista.	It'll be generated the next time you start the server. The current world isn't deleted: it stays in the list.	Será gerado na próxima vez que você ligar o servidor. O mundo atual não é excluído: continua na lista.	Wird beim nächsten Serverstart generiert. Die aktuelle Welt wird nicht gelöscht: Sie bleibt in der Liste.	Создастся при следующем запуске сервера. Текущий мир не удаляется: он остаётся в списке.	将在下次启动服务器时生成。当前世界不会被删除，仍保留在列表中。	次にサーバーを起動したときに生成されます。今のワールドは削除されず、リストに残ります。
+Custom	Custom	Personalizado	Benutzerdefiniert	Свой	自定义	カスタム
+escribe tú el level-type	type the level-type yourself	digite você o level-type	level-type selbst eingeben	введите level-type сами	自行填写 level-type	level-type を自分で入力
+Ya hay un mundo llamado «{}».	There's already a world called “{}”.	Já existe um mundo chamado “{}”.	Es gibt schon eine Welt namens „{}“.	Мир с именем «{}» уже есть.	已经有名为“{}”的世界。	「{}」という名前のワールドは既にあります。
+Escribe el level-type del mundo custom.	Enter the level-type for the custom world.	Digite o level-type do mundo personalizado.	Gib den level-type der benutzerdefinierten Welt ein.	Введите level-type для своего мира.	请填写自定义世界的 level-type。	カスタムワールドの level-type を入力してください。
+Listo: «{}» ({}) es el mundo activo. {}	Done: “{}” ({}) is the active world. {}	Pronto: “{}” ({}) é o mundo ativo. {}	Fertig: „{}“ ({}) ist die aktive Welt. {}	Готово: «{}» ({}) — активный мир. {}	完成：“{}”（{}）是当前世界。{}	完了：「{}」（{}）が使用中のワールドです。{}
+Reinicia el servidor para generarlo.	Restart the server to generate it.	Reinicie o servidor para gerá-lo.	Starte den Server neu, um sie zu generieren.	Перезапустите сервер, чтобы создать его.	重启服务器以生成。	生成するにはサーバーを再起動してください。
+Se genera al encender el servidor.	It's generated when the server starts.	É gerado ao ligar o servidor.	Wird beim Serverstart generiert.	Создастся при запуске сервера.	启动服务器时生成。	サーバー起動時に生成されます。
+Elige un archivo. Ctrl+S guarda.	Pick a file. Ctrl+S saves.	Escolha um arquivo. Ctrl+S salva.	Wähle eine Datei. Strg+S speichert.	Выберите файл. Ctrl+S — сохранить.	选择一个文件。Ctrl+S 保存。	ファイルを選んでください。Ctrl+S で保存。
+{} es muy grande ({}): ábrelo fuera.	{} is too big ({}): open it externally.	{} é muito grande ({}): abra fora.	{} ist zu groß ({}): öffne sie extern.	{} слишком большой ({}): откройте снаружи.	{} 太大（{}）：请在外部打开。	{} は大きすぎます（{}）：外部で開いてください。
+{}  ·  {}  ·  modificado {}	{}  ·  {}  ·  modified {}	{}  ·  {}  ·  modificado {}	{}  ·  {}  ·  geändert {}	{}  ·  {}  ·  изменён {}	{}  ·  {}  ·  修改于 {}	{}  ·  {}  ·  更新 {}
+Guardado {}{}	Saved {}{}	Salvo {}{}	Gespeichert: {}{}	Сохранено {}{}	已保存 {}{}	保存しました {}{}
+  ·  reinicia el servidor para aplicarlo	  ·  restart the server to apply it	  ·  reinicie o servidor para aplicar	  ·  Server neu starten, um es anzuwenden	  ·  перезапустите сервер, чтобы применить	  ·  重启服务器后生效	  ·  反映するにはサーバーを再起動
+No pude guardar: {}	Couldn't save: {}	Não consegui salvar: {}	Speichern fehlgeschlagen: {}	Не удалось сохранить: {}	无法保存：{}	保存できませんでした：{}
+conectado {}	online {}	conectado {}	online {}	в сети {}	在线 {}	オンライン {}
+El servidor está apagado.	The server is stopped.	O servidor está desligado.	Der Server ist gestoppt.	Сервер остановлен.	服务器已停止。	サーバーは停止中です。
+No hay nadie conectado.	Nobody is online.	Ninguém está conectado.	Niemand ist online.	Никого нет в сети.	没有人在线。	誰もオンラインではありません。
+nivel {}	level {}	nível {}	Stufe {}	уровень {}	等级 {}	レベル {}
+  ·  hasta {}	  ·  until {}	  ·  até {}	  ·  bis {}	  ·  до {}	  ·  直到 {}	  ·  {} まで
+Nadie en la whitelist.	Nobody on the whitelist.	Ninguém na whitelist.	Niemand auf der Whitelist.	В белом списке никого.	白名单中没有人。	ホワイトリストに誰もいません。
+{} en la whitelist{}	{} on the whitelist{}	{} na whitelist{}	{} auf der Whitelist{}	В белом списке: {}{}	白名单中有 {} 人{}	ホワイトリスト {}人{}
+  ·  la whitelist está desactivada: entra cualquiera	  ·  the whitelist is off: anyone can join	  ·  a whitelist está desativada: qualquer um entra	  ·  die Whitelist ist aus: Jeder kann beitreten	  ·  белый список выключен: заходит кто угодно	  ·  白名单已关闭：任何人都能进入	  ·  ホワイトリストは無効：誰でも参加できます
+No hay operadores.	No operators.	Não há operadores.	Keine Operatoren.	Операторов нет.	没有管理员。	オペレーターはいません。
+1 operador	1 operator	1 operador	1 Operator	1 оператор	1 名管理员	オペレーター1人
+{} operadores	{} operators	{} operadores	{} Operatoren	операторов: {}	{} 名管理员	オペレーター{}人
+No hay nadie baneado.	Nobody is banned.	Ninguém está banido.	Niemand ist gebannt.	Забаненных нет.	没有人被封禁。	BAN されたプレイヤーはいません。
+1 baneado	1 banned	1 banido	1 gebannt	1 забанен	1 人被封禁	BAN 1人
+{} baneados	{} banned	{} banidos	{} gebannt	забанено: {}	{} 人被封禁	BAN {}人
+Expulsar…	Kick…	Expulsar…	Kicken…	Выгнать…	踢出…	キック…
+Banear…	Ban…	Banir…	Bannen…	Забанить…	封禁…	BAN…
+Banear IP	Ban IP	Banir IP	IP bannen	Забанить IP	封禁 IP	IP を BAN
+Quitar OP	Remove OP	Tirar OP	OP entziehen	Снять OP	取消 OP	OP を解除
+Copiar nombre	Copy name	Copiar nome	Namen kopieren	Копировать имя	复制名字	名前をコピー
+Copiar IP	Copy IP	Copiar IP	IP kopieren	Копировать IP	复制 IP	IP をコピー
+Perdonar (pardon)	Unban (pardon)	Perdoar (pardon)	Entbannen (pardon)	Разбанить (pardon)	解封（pardon）	BAN 解除（pardon）
+Quitar de la lista	Remove from the list	Tirar da lista	Von der Liste entfernen	Убрать из списка	从名单移除	リストから外す
+Dar / quitar OP	Give / remove OP	Dar / tirar OP	OP geben / entziehen	Выдать / снять OP	给予 / 取消 OP	OP の付与 / 解除
+Copiar UUID	Copy UUID	Copiar UUID	UUID kopieren	Копировать UUID	复制 UUID	UUID をコピー
+{} jugadores	{} players	{} jogadores	{} Spieler	игроков: {}	{} 名玩家	{}人
+Expulsar a {}	Kick {}	Expulsar {}	{} kicken	Выгнать {}	踢出 {}	{} をキック
+Motivo (opcional):	Reason (optional):	Motivo (opcional):	Grund (optional):	Причина (необязательно):	原因（可选）：	理由（任意）：
+Banear a {}	Ban {}	Banir {}	{} bannen	Забанить {}	封禁 {}	{} を BAN
+No pude banear: {}	Couldn't ban: {}	Não consegui banir: {}	Bannen fehlgeschlagen: {}	Не удалось забанить: {}	无法封禁：{}	BAN できませんでした：{}
+Nombre de Minecraft no válido (3-16 letras, números o _).	Invalid Minecraft name (3-16 letters, numbers or _).	Nome de Minecraft inválido (3-16 letras, números ou _).	Ungültiger Minecraft-Name (3-16 Buchstaben, Zahlen oder _).	Неверное имя Minecraft (3-16 букв, цифр или _).	Minecraft 名字无效（3-16 个字母、数字或 _）。	無効な Minecraft の名前です（3〜16文字の英数字または _）。
+No encontré la cuenta: {}	Couldn't find the account: {}	Não encontrei a conta: {}	Konto nicht gefunden: {}	Аккаунт не найден: {}	找不到账号：{}	アカウントが見つかりません：{}
+Para banear IPs enciende el servidor.	Start the server to ban IPs.	Ligue o servidor para banir IPs.	Starte den Server, um IPs zu bannen.	Чтобы банить IP, запустите сервер.	封禁 IP 需要先启动服务器。	IP を BAN するにはサーバーを起動してください。
+Casco	Helmet	Capacete	Helm	Шлем	头盔	ヘルメット
+Peto	Chestplate	Peitoral	Brustpanzer	Нагрудник	胸甲	チェストプレート
+Grebas	Leggings	Calças	Beinschutz	Поножи	护腿	レギンス
+Botas	Boots	Botas	Stiefel	Ботинки	靴子	ブーツ
+Mano izq.	Off hand	Mão sec.	Zweithand	Левая рука	副手	オフハンド
+· {}  ·  {} objetos	· {}  ·  {} items	· {}  ·  {} itens	· {}  ·  {} Gegenstände	· {}  ·  предметов: {}	· {}  ·  {} 件物品	· {}  ·  アイテム {}個
+El servidor no devolvió el inventario de {}.	The server didn't return {}'s inventory.	O servidor não devolveu o inventário de {}.	Der Server hat das Inventar von {} nicht geliefert.	Сервер не вернул инвентарь {}.	服务器没有返回 {} 的物品栏。	サーバーが {} のインベントリを返しませんでした。
+en vivo	live	ao vivo	live	в реальном времени	实时	リアルタイム
+{} no está conectado y todavía no tiene datos guardados en este mundo.	{} isn't online and has no saved data in this world yet.	{} não está conectado e ainda não tem dados salvos neste mundo.	{} ist nicht online und hat in dieser Welt noch keine gespeicherten Daten.	{} не в сети и ещё не имеет сохранённых данных в этом мире.	{} 不在线，在此世界中也还没有保存的数据。	{} はオンラインではなく、このワールドにまだ保存データがありません。
+desconectado · guardado al salir	offline · saved on logout	desconectado · salvo ao sair	offline · beim Verlassen gespeichert	не в сети · сохранено при выходе	离线 · 退出时保存	オフライン · ログアウト時に保存
+guardado en el mundo	saved in the world	salvo no mundo	in der Welt gespeichert	сохранено в мире	保存在世界中	ワールドに保存
+No pude leer el archivo del jugador: {}	Couldn't read the player file: {}	Não consegui ler o arquivo do jogador: {}	Spielerdatei konnte nicht gelesen werden: {}	Не удалось прочитать файл игрока: {}	无法读取玩家文件：{}	プレイヤーファイルを読み込めませんでした：{}
+Los cambios se aplican al reiniciar el servidor.	Changes apply when the server restarts.	As alterações valem ao reiniciar o servidor.	Änderungen gelten nach einem Serverneustart.	Изменения применятся после перезапуска сервера.	更改将在服务器重启后生效。	変更はサーバーの再起動後に反映されます。
+{}   ·   Minecraft {} necesita Java {}.	{}   ·   Minecraft {} needs Java {}.	{}   ·   O Minecraft {} precisa de Java {}.	{}   ·   Minecraft {} braucht Java {}.	{}   ·   Minecraft {} нужна Java {}.	{}   ·   Minecraft {} 需要 Java {}。	{}   ·   Minecraft {} には Java {} が必要です。
+Elige el método de host.	Choose the hosting method.	Escolha o método de host.	Wähle die Host-Methode.	Выберите способ хостинга.	请选择联机方式。	ホスト方法を選んでください。
+{}: escribe un número entre {} y {}.	{}: enter a number between {} and {}.	{}: digite um número entre {} e {}.	{}: Gib eine Zahl zwischen {} und {} ein.	{}: введите число от {} до {}.	{}：请输入 {} 到 {} 之间的数字。	{}：{}〜{} の数値を入力してください。
+Guardado. Reinicia el servidor para aplicar los cambios.	Saved. Restart the server to apply the changes.	Salvo. Reinicie o servidor para aplicar as alterações.	Gespeichert. Starte den Server neu, um die Änderungen anzuwenden.	Сохранено. Перезапустите сервер, чтобы применить изменения.	已保存。重启服务器以应用更改。	保存しました。変更を反映するにはサーバーを再起動してください。
+Aplicando Java, RAM y recolector	Applying Java, RAM and garbage collector	Aplicando Java, RAM e coletor	Java, RAM und Garbage Collector werden angewendet	Применяю Java, RAM и сборщик мусора	正在应用 Java、内存和垃圾回收器	Java・RAM・GC を適用中
+Flags JVM actualizados	JVM flags updated	Flags da JVM atualizadas	JVM-Flags aktualisiert	Флаги JVM обновлены	JVM 参数已更新	JVMフラグを更新しました
+sin Java	no Java	sem Java	ohne Java	без Java	无需 Java	Java なし
+no pude preparar el arranque	couldn't prepare the startup	não consegui preparar a inicialização	Start konnte nicht vorbereitet werden	не удалось подготовить запуск	无法准备启动	起動の準備ができませんでした
+[mc-server-tool] Encendiendo {}...	[mc-server-tool] Starting {}...	[mc-server-tool] Ligando {}...	[mc-server-tool] {} wird gestartet...	[mc-server-tool] Запуск {}...	[mc-server-tool] 正在启动 {}...	[mc-server-tool] {} を起動中...
+[mc-server-tool] No se pudo iniciar: {}	[mc-server-tool] Couldn't start: {}	[mc-server-tool] Não foi possível iniciar: {}	[mc-server-tool] Start fehlgeschlagen: {}	[mc-server-tool] Не удалось запустить: {}	[mc-server-tool] 无法启动：{}	[mc-server-tool] 起動できませんでした：{}
+No se pudo iniciar: {}	Couldn't start: {}	Não foi possível iniciar: {}	Start fehlgeschlagen: {}	Не удалось запустить: {}	无法启动：{}	起動できませんでした：{}
+[mc-server-tool] Servidor apagado.	[mc-server-tool] Server stopped.	[mc-server-tool] Servidor desligado.	[mc-server-tool] Server gestoppt.	[mc-server-tool] Сервер остановлен.	[mc-server-tool] 服务器已停止。	[mc-server-tool] サーバーを停止しました。
+[mc-server-tool] El servidor se cerró con código {}.	[mc-server-tool] The server exited with code {}.	[mc-server-tool] O servidor fechou com código {}.	[mc-server-tool] Der Server wurde mit Code {} beendet.	[mc-server-tool] Сервер завершился с кодом {}.	[mc-server-tool] 服务器已退出，代码 {}。	[mc-server-tool] サーバーがコード {} で終了しました。
+[mc-server-tool] Cancelando el arranque...	[mc-server-tool] Cancelling startup...	[mc-server-tool] Cancelando a inicialização...	[mc-server-tool] Start wird abgebrochen...	[mc-server-tool] Отмена запуска...	[mc-server-tool] 正在取消启动...	[mc-server-tool] 起動をキャンセル中...
+[mc-server-tool] Reiniciando...	[mc-server-tool] Restarting...	[mc-server-tool] Reiniciando...	[mc-server-tool] Neustart...	[mc-server-tool] Перезапуск...	[mc-server-tool] 正在重启...	[mc-server-tool] 再起動中...
+[mc-server-tool] No se pudo enviar el comando: {}	[mc-server-tool] Couldn't send the command: {}	[mc-server-tool] Não foi possível enviar o comando: {}	[mc-server-tool] Befehl konnte nicht gesendet werden: {}	[mc-server-tool] Не удалось отправить команду: {}	[mc-server-tool] 无法发送命令：{}	[mc-server-tool] コマンドを送信できませんでした：{}
+no pude guardar server.properties	couldn't save server.properties	não consegui salvar server.properties	server.properties konnte nicht gespeichert werden	не удалось сохранить server.properties	无法保存 server.properties	server.properties を保存できませんでした
+{} GB	{} GB	{} GB	{} GB	{} ГБ	{} GB	{} GB
+hace un momento	just now	agora mesmo	gerade eben	только что	刚刚	たった今
+hace {} min	{} min ago	há {} min	vor {} Min.	{} мин назад	{} 分钟前	{}分前
+hace {} h	{} h ago	há {} h	vor {} Std.	{} ч назад	{} 小时前	{}時間前
+hace {} días	{} days ago	há {} dias	vor {} Tagen	{} дн. назад	{} 天前	{}日前
+respuesta rara de {}: {}	odd response from {}: {}	resposta estranha de {}: {}	seltsame Antwort von {}: {}	странный ответ от {}: {}	{} 返回了异常响应：{}	{} から異常な応答：{}
+JSON no válido	invalid JSON	JSON inválido	ungültiges JSON	неверный JSON	JSON 无效	無効な JSON
+Descargando {}...	Downloading {}...	Baixando {}...	{} wird heruntergeladen...	Скачивание {}...	正在下载 {}...	{} をダウンロード中...
+no pude descargar {}: {}	couldn't download {}: {}	não consegui baixar {}: {}	{} konnte nicht heruntergeladen werden: {}	не удалось скачать {}: {}	无法下载 {}：{}	{} をダウンロードできませんでした：{}
+no pude crear el archivo	couldn't create the file	não consegui criar o arquivo	Datei konnte nicht erstellt werden	не удалось создать файл	无法创建文件	ファイルを作成できませんでした
+no pude mover la descarga	couldn't move the download	não consegui mover o download	Download konnte nicht verschoben werden	не удалось переместить загрузку	无法移动下载的文件	ダウンロードを移動できませんでした
+el archivo descargado está corrupto ({} no coincide)	the downloaded file is corrupt ({} doesn't match)	o arquivo baixado está corrompido ({} não confere)	die heruntergeladene Datei ist beschädigt ({} stimmt nicht)	скачанный файл повреждён ({} не совпадает)	下载的文件已损坏（{} 不匹配）	ダウンロードしたファイルが壊れています（{} が一致しません）
+ruta no válida en el zip: {}	invalid path in the zip: {}	caminho inválido no zip: {}	ungültiger Pfad im Zip: {}	неверный путь в zip: {}	zip 中的路径无效：{}	zip 内のパスが無効です：{}
+no pude abrir el archivo	couldn't open the file	não consegui abrir o arquivo	Datei konnte nicht geöffnet werden	не удалось открыть файл	无法打开文件	ファイルを開けませんでした
+no pude escribir el zip	couldn't write the zip	não consegui escrever o zip	Zip konnte nicht geschrieben werden	не удалось записать zip	无法写入 zip	zip を書き込めませんでした
+no pude borrar	couldn't delete	não consegui excluir	Löschen fehlgeschlagen	не удалось удалить	无法删除	削除できませんでした
+Características	Features	Recursos	Merkmale	Особенности	特性	特徴
+Impacto en el rendimiento	Performance impact	Impacto no desempenho	Leistungsbedarf	Нагрузка на систему	性能影响	パフォーマンス負荷
+Resolución	Resolution	Resolução	Auflösung	Разрешение	分辨率	解像度

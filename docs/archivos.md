@@ -1,0 +1,71 @@
+# Archivos y formatos
+
+MC Server Tool guarda poco y en texto plano: todo se puede leer y editar a mano, y un servidor creado con la aplicación arranca sin ella.
+
+## Carpeta de la aplicación
+
+| Sistema | Ruta |
+|---|---|
+| Linux | `$XDG_DATA_HOME/mc-server-tool`, normalmente `~/.local/share/mc-server-tool` |
+| Windows | `%APPDATA%\mc-server-tool` |
+| macOS | `~/Library/Application Support/mc-server-tool` |
+
+| Archivo | Contenido |
+|---|---|
+| `settings.properties` | Ajustes de la aplicación (ver abajo). |
+| `runtimes/` | Las Java descargadas (GraalVM, Temurin, Zulu), compartidas por todos los servidores. |
+| `modrinth-sides.json` | Caché de qué lado (cliente o servidor) es cada mod según Modrinth. |
+| `icon.png` | Icono de la entrada del menú de aplicaciones (Linux). |
+
+### settings.properties
+
+| Clave | Valor |
+|---|---|
+| `location` | Carpeta donde se crean los servidores nuevos. Por defecto `~/Documents/mcservers` (o `~/mcservers`). |
+| `servers` | Rutas de los servidores de la lista, una por línea. |
+| `selected` | Ruta del servidor elegido al cerrar. |
+| `curseforgeKey` | Clave de API de CurseForge, si se ha puesto. |
+
+## Carpeta de cada servidor
+
+Además de los archivos normales de Minecraft (`server.properties`, `eula.txt`, `mods/`, `world/`…), la aplicación usa:
+
+| Archivo | Contenido |
+|---|---|
+| `mc-server-tool.properties` | Datos del servidor para la aplicación (ver abajo). |
+| `jvm-flags.txt` | Flags JVM, uno por línea. Las líneas que empiezan por `#` se ignoran. |
+| `start.sh` / `start.bat` | Arrancan el servidor sin la aplicación, con la misma Java y los mismos flags. |
+| `mc-server-tool-icon.png` | Icono grande que muestra la aplicación. |
+| `server-icon.png` | Icono de 64×64 px que ven los jugadores en Minecraft. |
+| `mods/*.jar.disabled` | Mods y plugins desactivados. |
+| `<mundo>/datapacks-disabled/` | Datapacks desactivados. |
+| `backups/<mundo>@<mes>-<día>-<hora>.<minuto>.zip` | Copias de seguridad de mundos. |
+| `logs/mcst-crash-<fecha>.txt` | Informe completo de cada crash: resumen, crash report y final de la consola. |
+
+### mc-server-tool.properties
+
+| Clave | Valor |
+|---|---|
+| `name` | Nombre que se ve en la lista. |
+| `loader` | `VANILLA`, `CALCITE`, `PAPER`, `PURPUR`, `FABRIC`, `QUILT`, `FORGE` o `NEOFORGE`. |
+| `mc` | Versión de Minecraft. |
+| `java` | Ruta del ejecutable de Java, o `local` para `java/bin/java` dentro del servidor. |
+| `javaMajor` | Versión principal de Java (8, 17, 21…). |
+| `ramMb` | RAM máxima en MB. |
+| `gc` | Recolector: `AIKAR` (G1) o `ZGC`. |
+| `premium` | `true` para cuentas premium (`online-mode=true`). |
+| `host` | `playit`, `tailscale`, `zerotier`, `own` o `lan`. |
+| `zerotierNet` | ID de la red de ZeroTier. |
+| `jar` | Jar del servidor (Vanilla, Paper, Purpur, Fabric, Quilt). |
+| `unixArgs` / `winArgs` | Archivo de argumentos de Forge y NeoForge modernos (`@libraries/…/unix_args.txt`). |
+| `exe` | Ejecutable nativo, sin Java (Calcite). |
+| `iconGenerated` | `true` si el icono son las iniciales generadas, no una imagen elegida. |
+
+El comando de arranque se forma así:
+
+- con `exe`: `<exe> nogui`;
+- si no: `<java> <jvm-flags.txt> -jar <jar> nogui`, o `@<unixArgs>` en lugar de `-jar` para Forge y NeoForge.
+
+## Migración desde ServerSetup
+
+Los servidores y ajustes de **ServerSetup**, la versión anterior en Java, se migran solos la primera vez: el archivo de datos antiguo de cada servidor se renombra a `mc-server-tool.properties`.

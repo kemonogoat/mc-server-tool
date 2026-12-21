@@ -1,0 +1,450 @@
+// Piezas comunes: colores, iconos vectoriales, botones, campos, combos y casillas. Sin animaciones.
+
+import { ListView } from "std-widgets.slint";
+
+export global T {
+    out property <color> bg: #0f0f0f;
+    out property <color> side: #141414;
+    out property <color> panel: #181818;
+    out property <color> alt: #121212;
+    out property <color> field: #0a0a0a;
+    out property <color> border: #242424;
+    out property <color> hover: #1e1e1e;
+    out property <color> hover2: #272727;
+    out property <color> text: #dedede;
+    out property <color> muted: #8c8c8c;
+    out property <color> dim: #585858;
+    out property <color> accent: #86cf5a;
+    out property <color> accent-dark: #2c4222;
+    out property <color> on-accent: #0f140c;
+    out property <color> red: #e5574f;
+    out property <color> yellow: #d9a33a;
+    out property <color> blue: #5aa2e6;
+    out property <color> console: #080808;
+    out property <color> sel: #23331b;
+    out property <length> fs: 13px;
+    out property <length> small: 11.5px;
+    in property <string> mono: "monospace";
+    /// Ancho de las etiquetas de los formularios (columna izquierda y derecha); depende del idioma.
+    in property <length> lw: 86px;
+    in property <length> lw2: 72px;
+}
+
+export global G {
+    public pure function filled(n: string) -> bool {
+        return n == "play" || n == "stop" || n == "dot";
+    }
+    public pure function path(n: string) -> string {
+        if n == "console" { return "M1.5 2.5h13v11h-13z M4 6l2.5 2l-2.5 2 M8 10.5h3.5"; }
+        if n == "mods" { return "M2.5 14V5H6V3.5a2 2 0 0 1 4 0V5h3.5v3.5H12a2 2 0 0 0 0 4h1.5V14z"; }
+        if n == "plugin" { return "M5 1.5V5 M11 1.5V5 M3 5h10v3l-3 3.5H6L3 8z M8 11.5v3"; }
+        if n == "datapack" { return "M8 1.5l6 3v7l-6 3l-6-3v-7z M2 4.5l6 3l6-3 M8 7.5v7"; }
+        if n == "world" { return "M1.5 8a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0z M5 8a3 6.5 0 1 0 6 0a3 6.5 0 1 0 -6 0z M1.8 8h12.4"; }
+        if n == "configs" { return "M2 3.5h12 M2 8h12 M2 12.5h12 M4 2h3v3h-3z M9.5 6.5h3v3h-3z M5.5 11h3v3h-3z"; }
+        if n == "members" { return "M3.5 4.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0 M1 13.5a5 5 0 0 1 10 0 M10.5 2.8a2 2 0 0 1 0 3.9 M12 9a4 4 0 0 1 3 4"; }
+        if n == "user" { return "M5 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M2.5 14.5a5.5 5.5 0 0 1 11 0"; }
+        if n == "settings" { return "M5.5 8a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0 M3.4 8a4.6 4.6 0 1 0 9.2 0a4.6 4.6 0 1 0 -9.2 0 M8 1.2v2.2 M8 12.6v2.2 M1.2 8h2.2 M12.6 8h2.2 M3.2 3.2l1.5 1.5 M11.3 11.3l1.5 1.5 M3.2 12.8l1.5-1.5 M11.3 4.7l1.5-1.5"; }
+        if n == "play" { return "M4 2.5L13 8L4 13.5z"; }
+        if n == "stop" { return "M3.5 3.5h9v9h-9z"; }
+        if n == "dot" { return "M4 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"; }
+        if n == "x" { return "M4 4l8 8 M12 4l-8 8"; }
+        if n == "restart" { return "M12.8 4.5A5.5 5.5 0 1 0 13.5 8 M13.5 1.5v3.5h-3.5"; }
+        if n == "folder" { return "M1.5 3H6l1.5 1.5h7V13h-13z M1.5 6.5h13"; }
+        if n == "file" { return "M3 1.5h6.5L13 5v9.5H3z M9.5 1.5V5H13"; }
+        if n == "edit" { return "M2 14l.5-3L11 2.5l2.5 2.5L5 13.5z"; }
+        if n == "image" { return "M1.5 2.5h13v11h-13z M1.5 12L6 7.5l3 3l2-2l3.5 3.5 M10 5.7a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"; }
+        if n == "trash" { return "M2 4h12 M6 4V2h4v2 M3.5 4l1 10.5h7l1-10.5"; }
+        if n == "plus" { return "M8 2.5v11 M2.5 8h11"; }
+        if n == "minus" { return "M2.5 8h11"; }
+        if n == "check" { return "M2.5 8.5l4 4l7-9"; }
+        if n == "link" { return "M9 2h5v5 M14 2L7.5 8.5 M11.5 9.5V14H2V4.5h4.5"; }
+        if n == "copy" { return "M5 5h9v9H5z M3 11H2V2h9v1"; }
+        if n == "search" { return "M2 6.25a4.25 4.25 0 1 0 8.5 0a4.25 4.25 0 1 0 -8.5 0 M9.5 9.5L14 14"; }
+        if n == "kick" { return "M6 2H2v12h4 M6 8h8 M11 5l3 3l-3 3"; }
+        if n == "ban" { return "M2 8a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M4 12l8-8"; }
+        if n == "inventory" { return "M1.5 3.5h13v10h-13z M1.5 7.5h13 M7 6.5h2v3H7z"; }
+        if n == "op" { return "M8.00 2.00 L9.65 6.23 L14.18 6.49 L10.66 9.37 L11.82 13.76 L8.00 11.30 L4.18 13.76 L5.34 9.37 L1.82 6.49 L6.35 6.23Z"; }
+        if n == "backup" { return "M2 10v4h12v-4 M8 2v8.5 M4.5 7L8 10.5L11.5 7"; }
+        if n == "import" { return "M2 10v4h12v-4 M8 10.5V2 M4.5 5.5L8 2l3.5 3.5"; }
+        if n == "java" { return "M3 6.5V12l1.5 2h5l1.5-2V6.5z M11 7.5a2 2 0 0 1 0 4 M5.5 1.5l1 1.5l-1 1.5 M8.5 1.5l1 1.5l-1 1.5"; }
+        if n == "save" { return "M2 2h10l2 2v10H2z M5 2v4h6V2 M4.5 9h7v5h-7z"; }
+        if n == "reload" { return "M8 2.5A5.5 5.5 0 1 0 13.5 8 M8 0.5l3 2l-3 2"; }
+        if n == "power" { return "M5 4A5.5 5.5 0 1 0 11 4 M8 1.5V8"; }
+        if n == "warn" { return "M8 1.8L14.6 13.8H1.4z M8 6v4 M8 11.4v1.2"; }
+        if n == "info" { return "M1.5 8a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0z M8 7v4.5 M8 4.5v1.2"; }
+        if n == "download" { return "M8 1.5v9 M4.5 7L8 10.5L11.5 7 M2 12v2.5h12V12"; }
+        if n == "down" { return "M4 6l4 4l4-4"; }
+        if n == "right" { return "M6 4l4 4l-4 4"; }
+        return "M3 3h10v10h-10z";
+    }
+}
+
+export component Glyph inherits Path {
+    in property <string> name;
+    in property <color> color: T.muted;
+    in property <length> size: 14px;
+    width: size;
+    height: size;
+    viewbox-width: 16;
+    viewbox-height: 16;
+    commands: G.path(name);
+    fill: G.filled(name) ? color : transparent;
+    stroke: G.filled(name) ? transparent : color;
+    stroke-width: 1.35px;
+}
+
+// kind: 0 normal, 1 acento (verde), 2 peligro (rojo), 3 herramienta (sin borde)
+export component Btn inherits Rectangle {
+    in property <string> text;
+    in property <string> glyph;
+    in property <int> kind: 0;
+    in property <bool> enabled: true;
+    in property <bool> active;
+    in property <length> pad: 9px;
+    /// Color de marca (botones de Modrinth/CurseForge): borde y texto de ese color, relleno si está activo.
+    in property <color> brand: transparent;
+    in property <image> logo;
+    in property <bool> has-logo;
+    /// Color del logo cuando el botón está activo (el relleno es del mismo color que el logo).
+    in property <color> logo-on: transparent;
+    property <bool> branded: root.brand != transparent;
+    /// Ancho que pide el contenido (para igualar botones).
+    out property <length> natural: lay.preferred-width;
+    callback clicked();
+    min-height: 26px;
+    min-width: lay.min-width;
+    horizontal-stretch: 0;
+    border-radius: 0px;
+    border-width: kind == 3 && !active ? 0px : 1px;
+    border-color: branded ? brand : kind == 1 ? (enabled ? #4f7d36 : T.border) : kind == 2 ? #6a2c27 : active ? #4f7d36 : ta.has-hover && enabled ? #3d3d3d : T.border;
+    background: branded ? (active ? brand : ta.has-hover ? brand.transparentize(0.75) : transparent) : !enabled ? T.panel
+        : kind == 1 ? (ta.pressed ? #6fae49 : ta.has-hover ? #95db6a : T.accent)
+        : kind == 2 ? (ta.has-hover ? #5a2622 : #3a1d1b)
+        : active ? T.accent-dark
+        : ta.pressed ? T.hover2 : ta.has-hover ? T.hover : (kind == 3 ? transparent : #222222);
+    property <color> fg: branded ? (active ? #0f0f0f : brand) : !enabled ? T.dim : kind == 1 ? T.on-accent : kind == 2 ? #ffb3ad : active ? T.accent : T.text;
+    lay := HorizontalLayout {
+        padding-left: root.text == "" ? 6px : root.pad;
+        padding-right: root.text == "" ? 6px : root.pad;
+        spacing: 6px;
+        alignment: center;
+        if root.has-logo: Image {
+            source: root.logo;
+            colorize: root.active ? root.logo-on : transparent;
+            width: 14px;
+            height: 14px;
+            y: (parent.height - self.height) / 2;
+        }
+        if root.glyph != "": Glyph {
+            name: root.glyph;
+            color: root.fg;
+            y: (parent.height - self.height) / 2;
+        }
+        if root.text != "": Text {
+            text: root.text;
+            color: root.fg;
+            font-size: T.fs;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Field inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <bool> enabled: true;
+    in property <bool> mono;
+    out property <bool> has-focus: inp.has-focus;
+    callback accepted(string);
+    callback edited(string);
+    public function grab() {
+        inp.focus();
+        inp.select-all();
+    }
+    min-height: 26px;
+    min-width: 60px;
+    border-radius: 0px;
+    border-width: 1px;
+    border-color: inp.has-focus ? #4f7d36 : T.border;
+    background: enabled ? T.field : T.panel;
+    clip: true;
+    inp := TextInput {
+        x: 8px;
+        width: parent.width - 16px;
+        height: parent.height;
+        text <=> root.text;
+        enabled: root.enabled;
+        color: root.enabled ? T.text : T.dim;
+        font-size: T.fs;
+        font-family: root.mono ? T.mono : "";
+        vertical-alignment: center;
+        single-line: true;
+        selection-background-color: #3d5a2b;
+        selection-foreground-color: T.text;
+        accepted => { root.accepted(self.text); }
+        edited => { root.edited(self.text); }
+    }
+    if root.text == "" && !inp.has-focus: Text {
+        x: 8px;
+        text: root.placeholder;
+        color: T.dim;
+        font-size: T.fs;
+        height: parent.height;
+        vertical-alignment: center;
+    }
+}
+
+export component Check inherits Rectangle {
+    in property <string> text;
+    in-out property <bool> checked;
+    in property <bool> enabled: true;
+    callback toggled(bool);
+    min-height: 22px;
+    min-width: lay.min-width;
+    max-width: lay.preferred-width;
+    horizontal-stretch: 0;
+    lay := HorizontalLayout {
+        spacing: 7px;
+        Rectangle {
+            width: 15px;
+            height: 15px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 0px;
+            border-width: 1px;
+            border-color: root.checked ? #4f7d36 : ta.has-hover ? #4a4a4a : #3a3a3a;
+            background: root.checked ? T.accent : T.field;
+            if root.checked: Glyph { name: "check"; color: T.on-accent; size: 12px; }
+        }
+        Text {
+            text: root.text;
+            color: root.enabled ? T.text : T.dim;
+            font-size: T.fs;
+            vertical-alignment: center;
+        }
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            root.checked = !root.checked;
+            root.toggled(root.checked);
+        }
+    }
+}
+
+// Interruptor pequeño (activar/desactivar mods y datapacks)
+export component Toggle inherits Rectangle {
+    in property <bool> on;
+    callback clicked();
+    width: 30px;
+    height: 16px;
+    border-radius: 0px;
+    background: on ? T.accent-dark : #1b1b1b;
+    border-width: 1px;
+    border-color: on ? #4f7d36 : #3a3a3a;
+    Rectangle {
+        x: root.on ? parent.width - self.width - 3px : 3px;
+        y: 3px;
+        width: 10px;
+        height: 10px;
+        border-radius: 0px;
+        background: root.on ? T.accent : #6a6a6a;
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Texto con el interruptor a su derecha (más rápido de pulsar que una casilla).
+export component Switch inherits Rectangle {
+    in property <string> text;
+    in-out property <bool> checked;
+    callback toggled(bool);
+    min-height: 22px;
+    min-width: sl.preferred-width;
+    max-width: sl.preferred-width;
+    horizontal-stretch: 0;
+    sl := HorizontalLayout {
+        spacing: 10px;
+        alignment: start;
+        Text {
+            text: root.text;
+            color: T.text;
+            font-size: T.fs;
+            vertical-alignment: center;
+        }
+        Toggle {
+            y: (parent.height - self.height) / 2;
+            on: root.checked;
+            clicked => {
+                root.checked = !root.checked;
+                root.toggled(root.checked);
+            }
+        }
+    }
+    TouchArea {
+        z: -1;
+        clicked => {
+            root.checked = !root.checked;
+            root.toggled(root.checked);
+        }
+    }
+}
+
+export component Combo inherits Rectangle {
+    in property <[string]> model;
+    /// Nota breve de cada opción (solo se ve al desplegar).
+    in property <[string]> notes;
+    in-out property <int> current-index;
+    in property <bool> enabled: true;
+    in property <string> placeholder: @tr("Clic para desplegar");
+    callback selected(int);
+    min-height: 26px;
+    min-width: 80px;
+    border-radius: 0px;
+    border-width: 1px;
+    border-color: ta.has-hover && enabled ? #3d3d3d : T.border;
+    background: enabled ? #141414 : T.panel;
+    Text {
+        x: 8px;
+        width: parent.width - 30px;
+        height: parent.height;
+        vertical-alignment: center;
+        overflow: elide;
+        font-size: T.fs;
+        color: !root.enabled ? T.dim : root.current-index >= 0 && root.current-index < root.model.length ? T.text : T.muted;
+        text: root.current-index >= 0 && root.current-index < root.model.length ? root.model[root.current-index] : root.placeholder;
+    }
+    Glyph {
+        x: parent.width - 20px;
+        y: (parent.height - self.height) / 2;
+        name: "down";
+        size: 12px;
+        color: T.muted;
+    }
+    ta := TouchArea {
+        enabled: root.enabled && root.model.length > 0;
+        clicked => { pop.show(); }
+    }
+    // filas con nota más altas; las demás compactas (en versiones solo la primera lleva nota)
+    property <bool> one-note: root.notes.length > 1 && root.notes[1] == "";
+    property <int> shown: min(root.model.length, 11);
+    pop := PopupWindow {
+        x: 0;
+        y: root.height + 1px;
+        width: max(root.width, root.notes.length > 0 && !root.one-note ? 440px : 200px);
+        height: (root.notes.length == 0 ? root.shown * 26px : root.one-note ? root.shown * 26px + 14px : min(root.model.length, 9) * 40px) + 2px;
+        Rectangle {
+            background: #141414;
+            border-width: 1px;
+            border-color: #3a3a3a;
+            ListView {
+                x: 1px;
+                y: 1px;
+                width: parent.width - 2px;
+                height: parent.height - 2px;
+                for item[i] in root.model: crow := Rectangle {
+                    property <bool> has-note: root.notes.length > i && root.notes[i] != "";
+                    height: self.has-note ? (root.one-note ? 40px : 40px) : 26px;
+                    background: i == root.current-index ? T.accent-dark : ita.has-hover ? #1f251c : transparent;
+                    Rectangle {
+                        x: 0;
+                        width: 2px;
+                        background: ita.has-hover || i == root.current-index ? T.accent : transparent;
+                    }
+                    Text {
+                        x: 12px;
+                        y: crow.has-note ? 5px : 0px;
+                        height: crow.has-note ? 17px : parent.height;
+                        width: parent.width - 16px;
+                        text: item;
+                        overflow: elide;
+                        vertical-alignment: center;
+                        font-size: T.fs;
+                        font-weight: crow.has-note ? 600 : 400;
+                        color: i == root.current-index || ita.has-hover ? T.accent : T.text;
+                    }
+                    if crow.has-note: Text {
+                        x: 12px;
+                        y: 22px;
+                        height: 14px;
+                        width: parent.width - 16px;
+                        text: root.notes[i];
+                        overflow: elide;
+                        vertical-alignment: center;
+                        font-size: T.small;
+                        color: T.muted;
+                    }
+                    ita := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.current-index = i;
+                            root.selected(i);
+                            pop.close();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Zona táctil de una fila de lista: clic (con Ctrl/Shift), arrastrar para seleccionar, doble clic y clic derecho.
+export component RowArea inherits TouchArea {
+    in property <int> index;
+    callback press(int, bool, bool);
+    callback drag(int);
+    callback menu(int, length, length);
+    callback dbl(int);
+    property <bool> left-down;
+    pointer-event(e) => {
+        if e.kind == PointerEventKind.down {
+            if e.button == PointerEventButton.left {
+                left-down = true;
+                press(index, e.modifiers.control, e.modifiers.shift);
+            } else if e.button == PointerEventButton.right {
+                menu(index, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+        } else if e.kind == PointerEventKind.up {
+            left-down = false;
+        }
+    }
+    moved => {
+        if left-down {
+            drag(index + floor(self.mouse-y / self.height));
+        }
+    }
+    double-clicked => { dbl(index); }
+}
+
+export component Bar inherits Rectangle {
+    in property <float> value; // 0..1, < 0 = sin saber cuánto falta
+    height: 6px;
+    border-radius: 0px;
+    background: #202020;
+    Rectangle {
+        x: 0;
+        width: root.value < 0 ? parent.width : parent.width * min(1, root.value);
+        border-radius: 0px;
+        background: root.value < 0 ? #3d5a2b : T.accent;
+    }
+}
+
+export component Heading inherits Text {
+    color: T.text;
+    font-size: 16px;
+    font-weight: 700;
+    vertical-alignment: center;
+}
+
+export component Label inherits Text {
+    color: T.muted;
+    font-size: T.small;
+    vertical-alignment: center;
+}

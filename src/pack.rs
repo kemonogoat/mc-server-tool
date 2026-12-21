@@ -1,0 +1,805 @@
+//! Mods y clientes: de qué lado es cada mod (Modrinth + metadatos), importar modpacks/zips/carpetas,
+//! el pack para clientes (sin los mods de servidor) y modSyncer.
+
+use crate::i18n::tr;
+use crate::trf;
+use crate::mods;
+use crate::util::*;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::fs;
+use std::io::{self, Read, Write};
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+pub const MODSYNCER: &[u8] = include_bytes!("../assets/modsyncer.jar");
+pub const MODSYNCER_NAME: &str = "modsyncer-2.0.0.jar";
+/// Lado decidido por nosotros o por el modpack (nombre de archivo → client/server/both).
+const SIDES_FILE: &str = ".mcst-sides.txt";
+/// De dónde se descargó cada mod (nombre → URL), para que modSyncer baje de la fuente y no del servidor.
+const SOURCES_FILE: &str = ".mcst-sources.txt";
+
+pub fn record_source(mods: &Path, name: &str, url: &str) {
+    let f = mods.join(SOURCES_FILE);
+    let mut m: BTreeMap<String, String> = fs::read_to_string(&f).unwrap_or_default().lines().filter_map(|l| l.split_once('\t')).map(|(a, b)| (a.to_string(), b.to_string())).collect();
+    m.insert(name.to_string(), url.to_string());
+    let _ = fs::write(f, m.iter().map(|(a, b)| format!("{a}\t{b}\n")).collect::<String>());
+}
+
+fn sources(mods: &Path) -> BTreeMap<String, String> {
+    fs::read_to_string(mods.join(SOURCES_FILE)).unwrap_or_default().lines().filter_map(|l| l.split_once('\t')).map(|(a, b)| (a.to_string(), b.to_string())).collect()
+}
+
+/// Proyectos de Modrinth de los jars que ya hay (para no volver a bajar dependencias).
+pub fn installed_projects(mods_dir: &Path) -> HashSet<String> {
+    let hashes: Vec<String> = jars_in(mods_dir).iter().map(|(p, _)| sha1_of(p)).collect();
+    modrinth(&hashes).into_values().map(|m| m.project).filter(|p| !p.is_empty()).collect()
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Side {
+    Both,
+    /// Solo cliente: en el servidor va desactivado, pero entra en el pack para clientes.
+    Client,
+    /// Solo servidor: no entra en el pack para clientes.
+    Server,
+}
+
+impl Side {
+    fn id(self) -> &'static str {
+        match self {
+            Side::Both => "both",
+            Side::Client => "client",
+            Side::Server => "server",
+        }
+    }
+    fn from_id(s: &str) -> Option<Side> {
+        match s {
+            "both" => Some(Side::Both),
+            "client" => Some(Side::Client),
+            "server" => Some(Side::Server),
+            _ => None,
+        }
+    }
+}
+
+/// Nombre sin ".disabled".
+pub fn plain_name(p: &Path) -> String {
+    let n = p.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+    n.strip_suffix(".disabled").map(String::from).unwrap_or(n)
+}
+
+fn read_sides(mods: &Path) -> BTreeMap<String, Side> {
+    fs::read_to_string(mods.join(SIDES_FILE))
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|l| l.split_once('\t'))
+        .filter_map(|(n, s)| Side::from_id(s.trim()).map(|s| (n.to_string(), s)))
+        .collect()
+}
+
+fn write_sides(mods: &Path, m: &BTreeMap<String, Side>) {
+    let t: String = m.iter().map(|(n, s)| format!("{n}\t{}\n", s.id())).collect();
+    let _ = fs::write(mods.join(SIDES_FILE), t);
+}
+
+
+// ───────────────────────────── sha1 y Modrinth ─────────────────────────────
+
+static SHA: Mutex<Option<HashMap<String, String>>> = Mutex::new(None);
+
+pub fn sha1_of(p: &Path) -> String {
+    let md = fs::metadata(p).ok();
+    let key = format!("{}|{}|{}", p.display(), mtime(p), md.map(|m| m.len()).unwrap_or(0));
+    if let Some(h) = SHA.lock().unwrap().as_ref().and_then(|m| m.get(&key)) {
+        return h.clone();
+    }
+    use sha1::Digest;
+    let mut h = sha1::Sha1::new();
+    let Ok(mut f) = fs::File::open(p) else { return String::new() };
+    let mut buf = vec![0u8; 1 << 16];
+    loop {
+        match f.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => h.update(&buf[..n]),
+            Err(_) => return String::new(),
+        }
+    }
+    let hex: String = h.finalize().iter().map(|b| format!("{b:02x}")).collect();
+    SHA.lock().unwrap().get_or_insert_with(HashMap::new).insert(key, hex.clone());
+    hex
+}
+
+/// Lo que Modrinth sabe de un archivo (todo vacío si no lo conoce).
+#[derive(Clone, Default)]
+pub struct Mr {
+    pub client: String,
+    pub server: String,
+    pub project: String,
+    pub url: String,
+}
+
+/// sha1 → datos de Modrinth.
+static MR: Mutex<Option<HashMap<String, Mr>>> = Mutex::new(None);
+
+fn mr_file() -> PathBuf {
+    app_dir().join("modrinth-sides.json")
+}
+
+fn mr_load() {
+    let mut g = MR.lock().unwrap();
+    if g.is_none() {
+        let raw: HashMap<String, Vec<String>> = fs::read_to_string(mr_file()).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+        let m: HashMap<String, Mr> = raw
+            .into_iter()
+            .filter(|(_, v)| v.len() == 4)
+            .map(|(k, v)| (k, Mr { client: v[0].clone(), server: v[1].clone(), project: v[2].clone(), url: v[3].clone() }))
+            .collect();
+        *g = Some(m);
+    }
+}
+
+fn modrinth(hashes: &[String]) -> HashMap<String, Mr> {
+    mr_load();
+    let missing: Vec<String> = {
+        let g = MR.lock().unwrap();
+        let m = g.as_ref().unwrap();
+        hashes.iter().filter(|h| !h.is_empty() && !m.contains_key(*h)).cloned().collect()
+    };
+    if !missing.is_empty() {
+        let mut found: HashMap<String, Mr> = missing.iter().map(|h| (h.clone(), Mr::default())).collect();
+        for chunk in missing.chunks(400) {
+            let Ok(v) = post_json("https://api.modrinth.com/v2/version_files", &serde_json::json!({"hashes": chunk, "algorithm": "sha1"}), None) else {
+                // sin conexión: no guardar negativos
+                return lookup(hashes);
+            };
+            let mut proj_of: HashMap<String, String> = HashMap::new();
+            let mut url_of: HashMap<String, String> = HashMap::new();
+            if let Some(o) = v.as_object() {
+                for (h, ver) in o {
+                    proj_of.insert(h.clone(), json_str(&ver["project_id"]));
+                    let f = ver["files"].as_array().and_then(|fs| fs.iter().find(|f| json_str(&f["hashes"]["sha1"]) == *h)).map(|f| json_str(&f["url"])).unwrap_or_default();
+                    url_of.insert(h.clone(), f);
+                }
+            }
+            let ids: Vec<String> = proj_of.values().cloned().collect::<HashSet<_>>().into_iter().collect();
+            let mut sides: HashMap<String, (String, String)> = HashMap::new();
+            for ic in ids.chunks(100) {
+                let url = format!("https://api.modrinth.com/v2/projects?ids={}", urlencode(&serde_json::to_string(ic).unwrap_or_default()));
+                if let Ok(arr) = get_json(&url) {
+                    for p in arr.as_array().into_iter().flatten() {
+                        sides.insert(json_str(&p["id"]), (json_str(&p["client_side"]), json_str(&p["server_side"])));
+                    }
+                }
+            }
+            for (h, pid) in proj_of {
+                let (c, sv) = sides.get(&pid).cloned().unwrap_or_default();
+                let url = url_of.get(&h).cloned().unwrap_or_default();
+                found.insert(h, Mr { client: c, server: sv, project: pid, url });
+            }
+        }
+        let mut g = MR.lock().unwrap();
+        let m = g.as_mut().unwrap();
+        m.extend(found);
+        let raw: HashMap<&String, [&String; 4]> = m.iter().map(|(k, v)| (k, [&v.client, &v.server, &v.project, &v.url])).collect();
+        if let Ok(t) = serde_json::to_string(&raw) {
+            let _ = fs::write(mr_file(), t);
+        }
+    }
+    lookup(hashes)
+}
+
+fn lookup(hashes: &[String]) -> HashMap<String, Mr> {
+    let g = MR.lock().unwrap();
+    let m = g.as_ref().unwrap();
+    hashes.iter().filter_map(|h| m.get(h).map(|v| (h.clone(), v.clone()))).collect()
+}
+
+fn urlencode(s: &str) -> String {
+    s.bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
+}
+
+/// Lado de cada jar y por qué. Orden: decisión guardada > Modrinth > metadatos del mod > listas conocidas.
+pub fn classify(mods_dir: &Path, files: &[PathBuf]) -> Vec<(Side, String)> {
+    let saved = read_sides(mods_dir);
+    let hashes: Vec<String> = files.iter().map(|p| sha1_of(p)).collect();
+    let mr = modrinth(&hashes);
+    files
+        .iter()
+        .zip(hashes.iter())
+        .map(|(p, h)| {
+            if plain_name(p).starts_with("modsyncer-") {
+                return (Side::Both, String::new());
+            }
+            if let Some(s) = saved.get(&plain_name(p)) {
+                return (*s, tr("marcado en el modpack o por ti").into());
+            }
+            if let Some(Mr { client: c, server: s, .. }) = mr.get(h).filter(|m| !m.client.is_empty() || !m.server.is_empty()) {
+                if s == "unsupported" {
+                    return (Side::Client, tr("Modrinth: solo cliente").into());
+                }
+                if c == "unsupported" {
+                    return (Side::Server, tr("Modrinth: solo servidor").into());
+                }
+                if c == "optional" && s == "required" {
+                    return (Side::Server, tr("Modrinth: el cliente no lo necesita").into());
+                }
+                return (Side::Both, String::new());
+            }
+            let i = mods::read(p);
+            if let Some(r) = i.client {
+                return (Side::Client, r);
+            }
+            if let Some(r) = i.server {
+                return (Side::Server, r);
+            }
+            (Side::Both, String::new())
+        })
+        .collect()
+}
+
+fn jars_in(dir: &Path) -> Vec<(PathBuf, bool)> {
+    let mut v: Vec<(PathBuf, bool)> = fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .filter_map(|p| {
+            let n = p.file_name()?.to_string_lossy().to_string();
+            if n.ends_with(".jar") {
+                Some((p, true))
+            } else if n.ends_with(".jar.disabled") {
+                Some((p, false))
+            } else {
+                None
+            }
+        })
+        .collect();
+    v.sort();
+    v
+}
+
+// ───────────────────────────── pack para clientes ─────────────────────────────
+
+pub struct ClientPack {
+    /// (archivo en el servidor, nombre en el cliente, modid, obligatorio)
+    pub mods: Vec<(PathBuf, String, String, bool)>,
+    pub client_only_active: Vec<PathBuf>,
+}
+
+/// Lo que necesita un cliente: mods activos que no son de servidor + los de cliente desactivados en el servidor.
+pub fn client_pack(dir: &Path) -> ClientPack {
+    let md = dir.join("mods");
+    let jars = jars_in(&md);
+    let paths: Vec<PathBuf> = jars.iter().map(|j| j.0.clone()).collect();
+    let sides = classify(&md, &paths);
+    let mut mods = Vec::new();
+    let mut client_only_active = Vec::new();
+    for ((p, on), (side, _)) in jars.iter().zip(sides) {
+        let take = match (on, side) {
+            (true, Side::Server) => false,
+            (true, Side::Client) => {
+                client_only_active.push(p.clone());
+                true
+            }
+            (true, Side::Both) => true,
+            (false, Side::Client) => true,
+            (false, _) => false,
+        };
+        if take {
+            // los de solo cliente (minimapas, shaders, cosméticos) son opcionales en modSyncer
+            mods.push((p.clone(), plain_name(p), mods::read(p).modid, side != Side::Client));
+        }
+    }
+    ClientPack { mods, client_only_active }
+}
+
+/// modSyncer es universal: va en cualquier servidor con mods (Forge, NeoForge, Fabric, Quilt) y en su pack para clientes.
+pub fn modsyncer_fits(dir: &Path) -> bool {
+    crate::server::of(dir).loader().modded()
+}
+
+pub fn ensure_modsyncer(dir: &Path) {
+    if !modsyncer_fits(dir) {
+        return;
+    }
+    let md = dir.join("mods");
+    let _ = fs::create_dir_all(&md);
+    for (p, _) in jars_in(&md) {
+        let n = plain_name(&p);
+        if n.starts_with("modsyncer-") && n != MODSYNCER_NAME {
+            let _ = fs::remove_file(&p);
+        }
+    }
+    let target = md.join(MODSYNCER_NAME);
+    if !target.exists() && !md.join(format!("{MODSYNCER_NAME}.disabled")).exists() {
+        let _ = fs::write(target, MODSYNCER);
+    }
+}
+
+/// modsyncer/manifest.txt: lo que el mod del servidor ofrece a los clientes.
+pub fn write_manifest(dir: &Path, pack: &ClientPack) {
+    if !modsyncer_fits(dir) {
+        return;
+    }
+    let ms = dir.join("modsyncer");
+    let _ = fs::create_dir_all(ms.join("resourcepacks"));
+    let mut t = String::from("# Escrito por mc-server-tool: kind, sha1, tamaño, nombre, modid, ruta, url de origen, obligatorio\n");
+    let src = sources(&dir.join("mods"));
+    let hashes: Vec<String> = pack.mods.iter().map(|(p, _, _, _)| sha1_of(p)).collect();
+    let mr = modrinth(&hashes);
+    for ((p, name, modid, req), h) in pack.mods.iter().zip(&hashes) {
+        let rel = p.strip_prefix(dir).unwrap_or(p).to_string_lossy().replace('\\', "/");
+        let size = fs::metadata(p).map(|m| m.len()).unwrap_or(0);
+        let url = src.get(name).cloned().filter(|u| u.starts_with("https://")).or_else(|| mr.get(h).map(|m| m.url.clone())).unwrap_or_default();
+        t.push_str(&format!("mod\t{h}\t{size}\t{name}\t{modid}\t{rel}\t{url}\t{}\n", if *req { 1 } else { 0 }));
+    }
+    for e in fs::read_dir(ms.join("resourcepacks")).into_iter().flatten().flatten() {
+        let p = e.path();
+        let name = e.file_name().to_string_lossy().to_string();
+        if !name.ends_with(".zip") {
+            continue;
+        }
+        let size = fs::metadata(&p).map(|m| m.len()).unwrap_or(0);
+        t.push_str(&format!("resourcepack\t{}\t{size}\t{name}\t\tmodsyncer/resourcepacks/{name}\t\t0\n", sha1_of(&p)));
+    }
+    let f = ms.join("manifest.txt");
+    if fs::read_to_string(&f).ok().as_deref() != Some(t.as_str()) {
+        let _ = fs::write(f, t);
+    }
+}
+
+/// Zip para clientes: mods/ (+ resourcepacks y lo que el modpack trae solo para clientes).
+pub fn export_client_pack(dir: &Path, name: &str) -> Res<PathBuf> {
+    let pack = client_pack(dir);
+    let out_dir = dir.join("client-pack");
+    fs::create_dir_all(&out_dir).ctx(tr("no pude crear client-pack"))?;
+    let out = out_dir.join(format!("{}-clientes.zip", safe_name(name)));
+    let f = fs::File::create(&out).ctx(tr("no pude crear el zip"))?;
+    let mut z = zip::ZipWriter::new(io::BufWriter::new(f));
+    let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored).large_file(true);
+    let mut names = HashSet::new();
+    let total = pack.mods.len() as i64;
+    for (i, (p, n, _, _)) in pack.mods.iter().enumerate() {
+        progress(tr("Empaquetando mods"), i as u64, total);
+        if !names.insert(n.clone()) {
+            continue;
+        }
+        z.start_file(format!("mods/{n}"), stored).ctx("zip")?;
+        io::copy(&mut fs::File::open(p).ctx(tr("no pude leer un mod"))?, &mut z).ctx("zip")?;
+    }
+    if modsyncer_fits(dir) && names.insert(MODSYNCER_NAME.to_string()) {
+        z.start_file(format!("mods/{MODSYNCER_NAME}"), stored).ctx("zip")?;
+        z.write_all(MODSYNCER).ctx("zip")?;
+    }
+    let deflate = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated).large_file(true);
+    for (base, prefix) in [(dir.join("modsyncer").join("resourcepacks"), "resourcepacks/"), (dir.join("modsyncer").join("client-overrides"), "")] {
+        let mut st = vec![base.clone()];
+        while let Some(d) = st.pop() {
+            for e in fs::read_dir(&d).into_iter().flatten().flatten() {
+                let p = e.path();
+                if p.is_dir() {
+                    st.push(p);
+                    continue;
+                }
+                let rel = format!("{prefix}{}", p.strip_prefix(&base).unwrap_or(&p).to_string_lossy().replace('\\', "/"));
+                if rel.starts_with("mods/") && names.contains(rel.trim_start_matches("mods/")) {
+                    continue;
+                }
+                z.start_file(rel, deflate).ctx("zip")?;
+                io::copy(&mut fs::File::open(&p).ctx(tr("no pude leer"))?, &mut z).ctx("zip")?;
+            }
+        }
+    }
+    z.finish().ctx(tr("no pude cerrar el zip"))?;
+    Ok(out)
+}
+
+// ───────────────────────────── importar ─────────────────────────────
+
+#[derive(Default)]
+pub struct Report {
+    pub added: Vec<String>,
+    pub client: Vec<String>,
+    pub extra: Vec<String>,
+    pub failed: Vec<String>,
+    pub warn: Vec<String>,
+}
+
+impl Report {
+    pub fn text(&self, plugins: bool) -> String {
+        let n = self.added.len();
+        let mut v = vec![match (plugins, n == 1) {
+            (true, true) => tr("Añadido 1 plugin.").to_string(),
+            (true, false) => trf!("Añadidos {} plugins.", n),
+            (false, true) => tr("Añadido 1 mod.").to_string(),
+            (false, false) => trf!("Añadidos {} mods.", n),
+        }];
+        if !self.client.is_empty() {
+            v.push(trf!("{} de cliente quedaron desactivados en el servidor (siguen en el pack para clientes): {}.", self.client.len(), short_list(&self.client)));
+        }
+        if !self.extra.is_empty() {
+            v.push(trf!("También: {}.", self.extra.join(", ")));
+        }
+        for w in &self.warn {
+            v.push(w.clone());
+        }
+        if !self.failed.is_empty() {
+            v.push(trf!("No se pudieron añadir {}: {}", self.failed.len(), short_list(&self.failed)));
+        }
+        v.join("\n\n")
+    }
+}
+
+fn short_list(v: &[String]) -> String {
+    if v.len() <= 6 {
+        v.join(", ")
+    } else {
+        trf!("{} y {} más", v[..6].join(", "), v.len() - 6)
+    }
+}
+
+const CONFIG_DIRS: [&str; 6] = ["config", "defaultconfigs", "kubejs", "scripts", "global_packs", "datapacks"];
+
+/// Añade jars, zips (con mods dentro o modpacks .mrpack/CurseForge) y carpetas. Los mods de cliente quedan desactivados.
+pub fn import(dir: &Path, inputs: Vec<PathBuf>, plugins: bool) -> Res<Report> {
+    let dest = dir.join(if plugins { "plugins" } else { "mods" });
+    fs::create_dir_all(&dest).ctx(tr("no pude crear la carpeta"))?;
+    let mut rep = Report::default();
+    let mut new_jars: Vec<PathBuf> = Vec::new();
+    let mut sides: BTreeMap<String, Side> = BTreeMap::new();
+    for inp in inputs {
+        let name = inp.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+        let low = name.to_lowercase();
+        let r = if inp.is_dir() {
+            import_dir(dir, &dest, &inp, &mut new_jars, &mut rep)
+        } else if low.ends_with(".jar") {
+            copy_jar(&inp, &dest, &mut new_jars, &mut rep)
+        } else if low.ends_with(".zip") || low.ends_with(".mrpack") {
+            import_zip(dir, &dest, &inp, &mut new_jars, &mut sides, &mut rep, plugins)
+        } else {
+            rep.failed.push(trf!("{} (no es .jar, .zip ni carpeta)", name));
+            Ok(())
+        };
+        if let Err(e) = r {
+            rep.failed.push(trf!("{} ({})", name, e));
+        }
+    }
+    if !plugins && !new_jars.is_empty() {
+        let mut saved = read_sides(&dest);
+        saved.extend(sides);
+        write_sides(&dest, &saved);
+        progress(tr("Detectando mods de cliente"), 0, -1);
+        let cls = classify(&dest, &new_jars);
+        for (p, (side, _)) in new_jars.iter().zip(cls) {
+            if side == Side::Client && p.extension().is_some_and(|x| x == "jar") {
+                let off = p.with_file_name(format!("{}.disabled", plain_name(p)));
+                let _ = fs::remove_file(&off);
+                if fs::rename(p, &off).is_ok() {
+                    rep.client.push(mods::read(&off).name);
+                }
+            }
+        }
+        ensure_modsyncer(dir);
+        write_manifest(dir, &client_pack(dir));
+    }
+    Ok(rep)
+}
+
+fn copy_jar(src: &Path, dest: &Path, new: &mut Vec<PathBuf>, rep: &mut Report) -> Res<()> {
+    let n = plain_name(src);
+    let to = dest.join(&n);
+    let _ = fs::remove_file(dest.join(format!("{n}.disabled")));
+    fs::copy(src, &to).ctx(tr("no pude copiar"))?;
+    rep.added.push(n);
+    new.push(to);
+    Ok(())
+}
+
+fn import_dir(dir: &Path, dest: &Path, src: &Path, new: &mut Vec<PathBuf>, rep: &mut Report) -> Res<()> {
+    // carpeta de un modpack/servidor: mods/ + configs
+    let mods = src.join("mods");
+    let root = if mods.is_dir() { Some(src) } else { None };
+    let scan = if mods.is_dir() { mods } else { src.to_path_buf() };
+    let mut st = vec![(scan, 0)];
+    while let Some((d, depth)) = st.pop() {
+        for e in fs::read_dir(&d).into_iter().flatten().flatten() {
+            let p = e.path();
+            let n = e.file_name().to_string_lossy().to_lowercase();
+            if p.is_dir() && depth < 2 && root.is_none() {
+                st.push((p, depth + 1));
+            } else if n.ends_with(".jar") {
+                copy_jar(&p, dest, new, rep)?;
+            }
+        }
+    }
+    if let Some(r) = root {
+        for c in CONFIG_DIRS {
+            let from = r.join(c);
+            if from.is_dir() && c != "datapacks" {
+                copy_tree(&from, &dir.join(c))?;
+                rep.extra.push(format!("{c}/"));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn zip_text(z: &mut zip::ZipArchive<io::BufReader<fs::File>>, name: &str) -> Option<String> {
+    let mut e = z.by_name(name).ok()?;
+    let mut s = String::new();
+    e.read_to_string(&mut s).ok()?;
+    Some(s)
+}
+
+/// Extrae del zip lo que cuelga de `prefix` dentro de `to` (sin salirse de la carpeta).
+fn extract_prefix(z: &mut zip::ZipArchive<io::BufReader<fs::File>>, prefix: &str, to: &Path, skip_mods: bool) -> Res<usize> {
+    let mut n = 0;
+    for i in 0..z.len() {
+        let mut e = z.by_index(i).ctx(tr("zip dañado"))?;
+        let Some(name) = e.enclosed_name() else { continue };
+        let name = name.to_string_lossy().replace('\\', "/");
+        let Some(rel) = name.strip_prefix(prefix) else { continue };
+        if rel.is_empty() || e.is_dir() || (skip_mods && rel.starts_with("mods/")) {
+            continue;
+        }
+        let out = to.join(rel);
+        if let Some(p) = out.parent() {
+            fs::create_dir_all(p).ctx(tr("no pude crear carpeta"))?;
+        }
+        let mut w = fs::File::create(&out).ctx(tr("no pude escribir"))?;
+        io::copy(&mut e, &mut w).ctx(tr("no pude descomprimir"))?;
+        n += 1;
+    }
+    Ok(n)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn import_zip(dir: &Path, dest: &Path, src: &Path, new: &mut Vec<PathBuf>, sides: &mut BTreeMap<String, Side>, rep: &mut Report, plugins: bool) -> Res<()> {
+    let f = fs::File::open(src).ctx(tr("no pude abrir el zip"))?;
+    let mut z = zip::ZipArchive::new(io::BufReader::new(f)).ctx(tr("zip no válido"))?;
+    let mc = crate::core::load_meta(dir).get("mc").cloned().unwrap_or_default();
+    // Modrinth (.mrpack)
+    if let Some(t) = zip_text(&mut z, "modrinth.index.json") {
+        let j: serde_json::Value = serde_json::from_str(&t).ctx(tr("modrinth.index.json no válido"))?;
+        let pack_mc = json_str(&j["dependencies"]["minecraft"]);
+        if !pack_mc.is_empty() && !mc.is_empty() && pack_mc != mc {
+            rep.warn.push(trf!("Ojo: el modpack es para Minecraft {} y el servidor es {}.", pack_mc, mc));
+        }
+        let files = j["files"].as_array().cloned().unwrap_or_default();
+        let total = files.len() as i64;
+        for (i, fobj) in files.iter().enumerate() {
+            let path = json_str(&fobj["path"]).replace('\\', "/");
+            let fname = path.rsplit('/').next().unwrap_or("").to_string();
+            if fname.is_empty() || path.contains("..") {
+                continue;
+            }
+            let client_env = json_str(&fobj["env"]["client"]);
+            let server_env = json_str(&fobj["env"]["server"]);
+            let url = fobj["downloads"].as_array().and_then(|a| a.first()).map(json_str).unwrap_or_default();
+            progress(&trf!("Modpack: {}", fname), i as u64, total);
+            let target = if path.starts_with("mods/") && fname.ends_with(".jar") {
+                dest.join(&fname)
+            } else {
+                // resourcepacks, shaderpacks...: solo para clientes
+                dir.join("modsyncer").join("client-overrides").join(&path)
+            };
+            if let Some(p) = target.parent() {
+                let _ = fs::create_dir_all(p);
+            }
+            match download(&url, &target, &fname) {
+                Ok(()) => {
+                    let want = json_str(&fobj["hashes"]["sha1"]);
+                    if !want.is_empty() && sha1_of(&target) != want.to_lowercase() {
+                        let _ = fs::remove_file(&target);
+                        rep.failed.push(trf!("{} (descarga corrupta)", fname));
+                        continue;
+                    }
+                    if target.starts_with(dest) {
+                        record_source(dest, &fname, &url);
+                        if server_env == "unsupported" {
+                            sides.insert(fname.clone(), Side::Client);
+                        } else if client_env == "unsupported" {
+                            sides.insert(fname.clone(), Side::Server);
+                        }
+                        rep.added.push(fname);
+                        new.push(target);
+                    }
+                }
+                Err(e) => rep.failed.push(trf!("{} ({})", fname, e)),
+            }
+        }
+        let mut n = extract_prefix(&mut z, "overrides/", dir, false)?;
+        n += extract_prefix(&mut z, "server-overrides/", dir, false)?;
+        extract_prefix(&mut z, "client-overrides/", &dir.join("modsyncer").join("client-overrides"), false)?;
+        collect_new_jars(dest, new, rep);
+        if n > 0 {
+            rep.extra.push(trf!("{} archivos de configuración del modpack", n));
+        }
+        return Ok(());
+    }
+    // CurseForge (manifest.json + overrides)
+    if let Some(t) = zip_text(&mut z, "manifest.json") {
+        let j: serde_json::Value = serde_json::from_str(&t).unwrap_or_default();
+        if j["files"].is_array() && j["minecraft"].is_object() {
+            let pack_mc = json_str(&j["minecraft"]["version"]);
+            if !pack_mc.is_empty() && !mc.is_empty() && pack_mc != mc {
+                rep.warn.push(trf!("Ojo: el modpack es para Minecraft {} y el servidor es {}.", pack_mc, mc));
+            }
+            let files = j["files"].as_array().cloned().unwrap_or_default();
+            let total = files.len() as i64;
+            for (i, fobj) in files.iter().enumerate() {
+                let (p, fid) = (fobj["projectID"].as_i64().unwrap_or(0), fobj["fileID"].as_i64().unwrap_or(0));
+                progress(tr("Modpack de CurseForge"), i as u64, total);
+                match download_named(&format!("https://www.curseforge.com/api/v1/mods/{p}/files/{fid}/download"), dest) {
+                    Ok(path) => {
+                        rep.added.push(plain_name(&path));
+                        new.push(path);
+                    }
+                    Err(e) => rep.failed.push(trf!("proyecto {} ({})", p, e)),
+                }
+            }
+            let ov = json_str(&j["overrides"]);
+            let ov = if ov.is_empty() { "overrides".to_string() } else { ov };
+            let n = extract_prefix(&mut z, &format!("{ov}/"), dir, false)?;
+            collect_new_jars(dest, new, rep);
+            if n > 0 {
+                rep.extra.push(trf!("{} archivos de configuración del modpack", n));
+            }
+            return Ok(());
+        }
+    }
+    // zip normal: todos los .jar a la carpeta y las carpetas de configuración (en la raíz o dentro de una carpeta)
+    let names: Vec<String> = z.file_names().filter_map(|r| r.ok()).map(|s| s.to_string()).collect();
+    let top: Option<String> = {
+        let firsts: HashSet<&str> = names.iter().filter_map(|n| n.split('/').next()).collect();
+        if firsts.len() == 1 && names.iter().all(|n| n.contains('/')) {
+            firsts.into_iter().next().map(|s| format!("{s}/"))
+        } else {
+            None
+        }
+    };
+    let mut jars = 0;
+    for i in 0..z.len() {
+        let mut e = z.by_index(i).ctx(tr("zip dañado"))?;
+        let Some(en) = e.enclosed_name() else { continue };
+        let n = en.to_string_lossy().replace('\\', "/");
+        if e.is_dir() || !n.to_lowercase().ends_with(".jar") {
+            continue;
+        }
+        let fname = n.rsplit('/').next().unwrap_or("").to_string();
+        if fname.is_empty() {
+            continue;
+        }
+        let to = dest.join(&fname);
+        let mut w = fs::File::create(&to).ctx(tr("no pude escribir"))?;
+        io::copy(&mut e, &mut w).ctx(tr("no pude descomprimir"))?;
+        rep.added.push(fname);
+        new.push(to);
+        jars += 1;
+    }
+    if !plugins {
+        for c in CONFIG_DIRS.iter().filter(|c| **c != "datapacks") {
+            let pre = format!("{}{c}/", top.clone().unwrap_or_default());
+            if names.iter().any(|n| n.starts_with(&pre)) {
+                extract_prefix(&mut z, &pre, &dir.join(c), false)?;
+                rep.extra.push(format!("{c}/"));
+            }
+        }
+    }
+    if jars == 0 {
+        rep.failed.push(trf!("{} (no tiene .jar dentro)", src.file_name().unwrap_or_default().to_string_lossy()));
+    }
+    Ok(())
+}
+
+/// Jars que trajeron los overrides del modpack (overrides/mods/...).
+fn collect_new_jars(dest: &Path, new: &mut Vec<PathBuf>, rep: &mut Report) {
+    let known: HashSet<PathBuf> = new.iter().cloned().collect();
+    for (p, on) in jars_in(dest) {
+        if on && !known.contains(&p) && mtime(&p) as u128 + 600_000 > now_ms() {
+            rep.added.push(plain_name(&p));
+            new.push(p);
+        }
+    }
+}
+
+/// Descarga siguiendo redirecciones y guarda con el nombre final del archivo.
+fn download_named(url: &str, dest_dir: &Path) -> Res<PathBuf> {
+    let agent: ureq::Agent = ureq::Agent::config_builder().user_agent(UA).timeout_global(Some(std::time::Duration::from_secs(600))).build().into();
+    let r = agent.get(url).call().map_err(|e| e.to_string())?;
+    let name = {
+        use ureq::ResponseExt;
+        r.get_uri().path().rsplit('/').next().unwrap_or("").to_string()
+    };
+    let name = percent_decode(&name);
+    if name.is_empty() || !name.to_lowercase().ends_with(".jar") {
+        return err(tr("CurseForge no dio un .jar"));
+    }
+    let to = dest_dir.join(safe_file(&name));
+    let mut body = r.into_body();
+    let mut reader = body.with_config().limit(u64::MAX).reader();
+    let mut w = fs::File::create(&to).ctx(tr("no pude escribir"))?;
+    io::copy(&mut reader, &mut w).ctx(tr("descarga interrumpida"))?;
+    Ok(to)
+}
+
+fn safe_file(n: &str) -> String {
+    n.chars().map(|c| if c == '/' || c == '\\' || c == ':' { '_' } else { c }).collect()
+}
+
+fn percent_decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() {
+            if let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
+                out.push(v);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(if b[i] == b'+' { b' ' } else { b[i] });
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+// ───────────────────────────── datapacks ─────────────────────────────
+
+/// Datapacks: zips o carpetas con pack.mcmeta; un zip o carpeta que solo agrupa datapacks se abre y se añaden por separado.
+pub fn import_datapacks(dest: &Path, inputs: Vec<PathBuf>) -> Res<Report> {
+    fs::create_dir_all(dest).ctx(tr("no pude crear la carpeta"))?;
+    let mut rep = Report::default();
+    for inp in inputs {
+        let name = inp.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+        if inp.is_dir() {
+            if inp.join("pack.mcmeta").exists() {
+                copy_tree(&inp, &dest.join(&name))?;
+                rep.added.push(name);
+            } else {
+                let inner: Vec<PathBuf> = fs::read_dir(&inp).into_iter().flatten().flatten().map(|e| e.path()).collect();
+                let r = import_datapacks(dest, inner)?;
+                rep.added.extend(r.added);
+                rep.failed.extend(r.failed);
+            }
+        } else if name.to_lowercase().ends_with(".zip") {
+            let f = fs::File::open(&inp).ctx(tr("no pude abrir el zip"))?;
+            let mut z = zip::ZipArchive::new(io::BufReader::new(f)).ctx(tr("zip no válido"))?;
+            if z.by_name("pack.mcmeta").is_ok() {
+                fs::copy(&inp, dest.join(&name)).ctx(tr("no pude copiar"))?;
+                rep.added.push(name);
+                continue;
+            }
+            // zip de zips o de carpetas
+            let names: Vec<String> = z.file_names().filter_map(|r| r.ok()).map(|s| s.to_string()).collect();
+            let mut found = 0;
+            for n in names.iter().filter(|n| n.to_lowercase().ends_with(".zip") && !n.contains("..")) {
+                let fname = n.rsplit('/').next().unwrap_or("").to_string();
+                let mut e = z.by_name(n).ctx(tr("zip dañado"))?;
+                let mut w = fs::File::create(dest.join(&fname)).ctx(tr("no pude escribir"))?;
+                io::copy(&mut e, &mut w).ctx(tr("no pude descomprimir"))?;
+                rep.added.push(fname);
+                found += 1;
+            }
+            for n in names.iter().filter(|n| n.ends_with("/pack.mcmeta")) {
+                let pre = n.trim_end_matches("pack.mcmeta").to_string();
+                let folder = pre.trim_end_matches('/').rsplit('/').next().unwrap_or("datapack").to_string();
+                extract_prefix(&mut z, &pre, &dest.join(&folder), false)?;
+                rep.added.push(folder);
+                found += 1;
+            }
+            if found == 0 {
+                rep.failed.push(trf!("{} (no es un datapack)", name));
+            }
+        } else {
+            rep.failed.push(trf!("{} (no es .zip ni carpeta)", name));
+        }
+    }
+    Ok(rep)
+}

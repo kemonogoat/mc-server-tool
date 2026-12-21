@@ -1,0 +1,2808 @@
+// MC Server Tool: una sola ventana. Lista de servidores fija a la izquierda, el servidor elegido a la derecha.
+
+import { ListView, ScrollView, TextEdit } from "std-widgets.slint";
+import { T, G, Glyph, Btn, Field, Check, Switch, Toggle, Combo, RowArea, Bar, Heading, Label } from "widgets.slint";
+
+export { T }
+
+export struct SrvRow {
+    name: string,
+    icon: image,
+    has-icon: bool,
+    color: color,
+    initials: string,
+    state: int, // 0 apagado, 1 arrancando, 2 encendido, 3 apagando
+    sub: string,
+}
+
+export struct FileRow {
+    header: bool,
+    name: string,
+    version: string,
+    desc: string,
+    icon: image,
+    has-icon: bool,
+    enabled: bool,
+    client: string, // por qué es un mod de cliente ("" = no lo es)
+    server: string, // por qué es solo de servidor ("" = no lo es)
+    selected: bool,
+    right: string,
+}
+
+export struct BrowseRow {
+    title: string,
+    author: string,
+    desc: string,
+    downloads: string,
+    tag: string,
+    icon: image,
+    has-icon: bool,
+    selected: bool,
+}
+
+export struct FilterRow {
+    text: string,
+    header: bool,
+    on: bool,
+    depth: int,
+}
+
+export struct WorldRow {
+    kind: int, // 0 mundo, 1 copia, 2 cabecera
+    name: string,
+    info: string,
+    active: bool,
+    exists: bool,
+    selected: bool,
+}
+
+export struct TreeRow {
+    name: string,
+    depth: int,
+    dir: bool,
+    open: bool,
+    desc: string,
+    glyph: string,
+    color: color,
+    selected: bool,
+}
+
+export struct MemberRow {
+    name: string,
+    sub: string,
+    ping: int,
+    show-ping: bool,
+    initials: string,
+    color: color,
+    selected: bool,
+    op: bool,
+}
+
+export struct ConLine {
+    text: string,
+    color: color,
+    selected: bool,
+    big: bool,
+}
+
+export struct MenuItem {
+    text: string,
+    glyph: string,
+    danger: bool,
+}
+
+export struct InvCell {
+    name: string,
+    short: string,
+    count: int,
+    empty: bool,
+    hint: string,
+    color: color,
+}
+
+component Avatar inherits Rectangle {
+    in property <image> icon;
+    in property <bool> has-icon;
+    in property <color> tint;
+    in property <string> initials;
+    in property <length> size: 30px;
+    width: size;
+    height: size;
+    border-radius: 0px;
+    background: has-icon ? transparent : tint;
+    clip: true;
+    if root.has-icon: Image {
+        width: parent.width;
+        height: parent.height;
+        source: root.icon;
+        image-rendering: pixelated;
+    }
+    if !root.has-icon: Text {
+        text: root.initials;
+        color: white;
+        font-weight: 700;
+        font-size: root.size * 0.42;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+component NavItem inherits Rectangle {
+    in property <string> text;
+    in property <string> glyph;
+    in property <bool> active;
+    in property <bool> enabled: true;
+    callback clicked();
+    height: 32px;
+    background: active ? T.accent-dark : ta.has-hover && enabled ? T.hover : transparent;
+    Rectangle {
+        x: 0;
+        width: 3px;
+        background: root.active ? T.accent : transparent;
+    }
+    HorizontalLayout {
+        padding-left: 13px;
+        spacing: 9px;
+        Glyph {
+            y: (parent.height - self.height) / 2;
+            name: root.glyph;
+            color: !root.enabled ? T.dim : root.active ? T.accent : T.muted;
+        }
+        Text {
+            text: root.text;
+            font-size: T.fs;
+            color: !root.enabled ? T.dim : root.active ? T.accent : T.text;
+            vertical-alignment: center;
+        }
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Una fila de inventario
+component Cell inherits Rectangle {
+    in property <InvCell> c;
+    callback clicked();
+    width: 46px;
+    height: 46px;
+    background: c.empty ? #111111 : ta.has-hover ? #252525 : #1b1b1b;
+    border-width: 1px;
+    border-color: #303030;
+    if !root.c.empty: Rectangle {
+        x: 4px;
+        y: 4px;
+        width: parent.width - 8px;
+        height: 3px;
+        background: root.c.color;
+    }
+    Text {
+        x: 3px;
+        y: 9px;
+        width: parent.width - 6px;
+        height: parent.height - 18px;
+        text: root.c.empty ? root.c.hint : root.c.short;
+        color: root.c.empty ? #4a4a4a : T.text;
+        font-size: 9.5px;
+        wrap: word-wrap;
+        overflow: elide;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if root.c.count > 1: Text {
+        x: parent.width - self.width - 3px;
+        y: parent.height - self.height - 1px;
+        text: root.c.count;
+        color: white;
+        font-size: 10px;
+        font-weight: 700;
+    }
+    ta := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+component Modal inherits Rectangle {
+    background: #000000a0;
+    TouchArea { }
+}
+
+export component AppWindow inherits Window {
+    title: "MC Server Tool";
+    icon: @image-url("../assets/icon.png");
+    background: T.bg;
+    min-width: 1000px;
+    min-height: 640px;
+    preferred-width: 1180px;
+    preferred-height: 760px;
+    default-font-size: 13px;
+
+    // ───────────── servidores ─────────────
+    in property <[SrvRow]> servers;
+    in-out property <int> selected: -1;
+    in-out property <int> renaming: -1;
+    in-out property <string> rename-text;
+    callback select-server(int);
+    callback add-folder();
+    callback open-location();
+    callback new-server();
+    callback change-icon(int);
+    callback rename-done(int, string);
+    callback server-menu(int);
+
+    // ───────────── cintillo ─────────────
+    in property <string> s-name;
+    in property <string> s-summary;
+    in property <string> s-addr;
+    in property <string> s-host;
+    in property <string> s-host-note;
+    in property <string> s-host-url;
+    in property <bool> s-host-busy;
+    callback copy-addr();
+    property <int> ip-flash: 0;
+    callback open-host-url();
+    callback retry-host();
+    in property <string> s-stats;
+    in property <bool> s-stats-on;
+    in property <string> s-cpu;
+    in property <string> s-ram;
+    in property <string> s-ram-max;
+    in property <string> s-cpu-line: "M0 30 L100 30";
+    in property <string> s-cpu-fill: "M0 30 L100 30 Z";
+    in property <string> s-ram-line: "M0 30 L100 30";
+    in property <string> s-ram-fill: "M0 30 L100 30 Z";
+    in property <string> s-temp;
+    /// Hueco entre el nombre/resumen y los botones: ahí se centran CPU y RAM; las gráficas crecen con él.
+    property <length> head-left: 58px + max(sname.width + 12px + 170px, sline.width);
+    property <length> head-free: btns.x - 16px - root.head-left;
+    property <length> graph-w: clamp((root.head-free - 230px) / 2, 70px, 220px);
+    property <length> pw-w: max(112px, rbtn.natural, pbtn.natural);
+    in property <int> s-state;
+    in property <image> s-icon;
+    in property <bool> s-has-icon;
+    in property <color> s-color;
+    in property <string> s-initials;
+    callback power();
+    callback restart();
+    callback open-dir();
+
+    // ───────────── navegación ─────────────
+    in-out property <int> page: 0;
+    in property <string> mods-title: "Mods";
+    in property <bool> has-mods: true;
+    callback page-changed(int);
+
+    // ───────────── consola ─────────────
+    in property <[ConLine]> con-lines;
+    in-out property <string> con-cmd;
+    in-out property <length> con-y;
+    in property <bool> con-follow: true;
+    callback con-send(string);
+    callback con-copy();
+    callback con-clear();
+    callback con-save-world();
+    callback con-logs();
+    // visor de logs
+    in-out property <bool> lg-open;
+    in property <[string]> lg-files;
+    in property <int> lg-sel: -1;
+    in property <string> lg-text;
+    callback lg-pick(int);
+    callback lg-folder();
+    callback con-scrolled(length, length, length);
+    callback con-press(int, bool, bool);
+    callback con-drag(int);
+
+    // ───────────── mods / plugins / datapacks ─────────────
+    in property <[FileRow]> files;
+    in property <string> files-title;
+    in property <string> files-note;
+    in property <string> files-warn;
+    in property <string> files-banner;
+    in property <string> files-banner-btn;
+    in property <bool> files-pack-on;
+    in property <string> files-pack-text;
+    in property <int> files-client-active;
+    callback files-banner-clicked();
+    callback files-browse();
+    // buscador de mods
+    in-out property <bool> br-open;
+    in property <string> br-title;
+    in-out property <int> br-source;
+    in-out property <int> br-tab;
+    in property <bool> br-show-tabs;
+    in property <[string]> br-sorts;
+    in-out property <int> br-sort;
+    in property <[FilterRow]> br-filters;
+    callback br-filter-toggled(int);
+    callback br-menu(int);
+    callback br-tab-changed();
+    callback br-closed();
+    changed br-open => {
+        if !self.br-open {
+            root.br-closed();
+        }
+    }
+    in-out property <string> br-query;
+    in-out property <string> br-key;
+    in property <[BrowseRow]> br-rows;
+    in property <string> br-status;
+    in property <string> br-picked;
+    in property <int> br-count;
+    callback br-search();
+    callback br-toggle(int);
+    callback br-confirm();
+    callback br-save-key(string);
+    callback files-export-pack();
+    callback files-disable-client();
+    callback files-pack-folder();
+    in property <string> files-glyph;
+    in property <bool> files-datapacks;
+    in-out property <string> files-query;
+    callback files-search(string);
+    callback files-add();
+    callback files-enable(bool);
+    callback files-delete();
+    callback files-folder();
+    callback files-reload();
+    callback files-press(int, bool, bool);
+    callback files-drag(int);
+    callback files-toggle(int);
+    callback files-open(int);
+
+    // ───────────── mundos ─────────────
+    in property <[WorldRow]> worlds;
+    in property <[TreeRow]> tree;
+    in property <string> worlds-info;
+    callback worlds-press(int, bool, bool);
+    callback worlds-drag(int);
+    callback worlds-menu(int);
+    callback worlds-dbl(int);
+    callback tree-press(int, bool, bool);
+    callback tree-drag(int);
+    callback tree-menu(int);
+    callback tree-dbl(int);
+    callback tree-arrow(int);
+    callback world-new();
+    callback world-backup();
+    callback world-import();
+    callback world-export();
+    callback world-dir();
+    callback backups-dir();
+
+    // ───────────── configs ─────────────
+    in property <[string]> cf-files;
+    in-out property <int> cf-sel: -1;
+    in-out property <string> cf-text;
+    in property <bool> cf-dirty;
+    in property <string> cf-note;
+    callback cf-open(int);
+    callback cf-edited(string);
+    callback cf-save();
+    callback cf-reload();
+    callback cf-external();
+    callback cf-folder();
+
+    // ───────────── miembros ─────────────
+    in-out property <int> seg: 0;
+    in property <[string]> seg-names: [@tr("Conectados"), @tr("Whitelist"), @tr("Operadores"), @tr("Baneados")];
+    in property <[MemberRow]> members;
+    in property <string> members-note;
+    in-out property <bool> whitelist-on;
+    in-out property <string> member-add;
+    callback seg-changed(int);
+    callback member-add-clicked(string);
+    callback whitelist-toggled(bool);
+    callback members-press(int, bool, bool);
+    callback members-drag(int);
+    callback members-menu(int);
+    callback members-dbl(int);
+
+    // ───────────── ajustes ─────────────
+    in-out property <string> st-name;
+    in-out property <string> st-motd;
+    in property <[string]> st-javas;
+    in-out property <int> st-java;
+    in-out property <string> st-ram;
+    in property <bool> st-java-on: true;
+    in-out property <int> st-host;
+    in-out property <string> st-ztnet;
+    in property <[string]> st-gcs: [@tr("G1 (Aikar) · recomendado"), "ZGC"];
+    in-out property <int> st-gc;
+    in-out property <string> st-port;
+    in-out property <bool> st-premium;
+    in property <[string]> st-modes: [@tr("Supervivencia"), @tr("Creativo"), @tr("Aventura"), @tr("Espectador")];
+    in-out property <int> st-mode;
+    in property <[string]> st-diffs: [@tr("Pacífico"), @tr("Fácil"), @tr("Normal"), @tr("Difícil")];
+    in-out property <int> st-diff;
+    in-out property <string> st-maxp;
+    in-out property <string> st-view;
+    in-out property <string> st-sim;
+    in-out property <bool> st-pvp;
+    in-out property <bool> st-hardcore;
+    in-out property <bool> st-flight;
+    in-out property <bool> st-cmdblock;
+    in property <string> st-note;
+    in property <string> st-java-note;
+    callback st-save();
+    callback st-reset();
+    callback st-flags();
+    callback st-pick-icon();
+
+    // ───────────── menú contextual ─────────────
+    in property <[MenuItem]> menu-items;
+    in-out property <length> menu-x;
+    in-out property <length> menu-y;
+    callback menu-chosen(int);
+    public function open-menu() {
+        menu.show();
+    }
+
+    // ───────────── diálogo ─────────────
+    in-out property <bool> dlg-open;
+    in property <string> dlg-title;
+    in property <string> dlg-text;
+    in property <bool> dlg-input;
+    in-out property <string> dlg-value;
+    in property <[string]> dlg-buttons;
+    in property <int> dlg-danger: -1;
+    callback dlg-result(int, string);
+
+    // ───────────── progreso ─────────────
+    in-out property <bool> pg-open;
+    in property <string> pg-title;
+    in property <[ConLine]> pg-lines;
+    in property <string> pg-label;
+    in property <float> pg-value: -1;
+    in property <bool> pg-done;
+    in property <bool> pg-failed;
+    in-out property <length> pg-y;
+    callback pg-close();
+
+    // ───────────── asistente de servidor nuevo ─────────────
+    in-out property <bool> wz-open;
+    in-out property <string> wz-name;
+    in-out property <string> wz-location;
+    in property <[string]> wz-loaders;
+    in property <[string]> wz-loader-notes;
+    in-out property <string> wz-motd;
+    in property <bool> wz-java-on: true;
+    in property <[string]> wz-java-notes;
+    in property <[string]> wz-version-notes;
+    in property <[string]> hosts;
+    in property <[string]> host-notes;
+    in property <[string]> host-helps;
+    in property <[string]> gc-notes: [@tr("recomendado: estable para casi todo"), @tr("pausas mínimas; para mucha RAM (Java 21+)")];
+    in-out property <int> wz-host: -1;
+    in-out property <string> wz-ztnet;
+    in-out property <int> hover-server: -1;
+    in-out property <int> wz-loader;
+    in property <[string]> wz-versions;
+    in-out property <int> wz-version;
+    in property <string> wz-versions-note;
+    in-out property <bool> wz-premium: true;
+    in property <[string]> wz-javas;
+    in-out property <int> wz-java;
+    in property <string> wz-java-note;
+    in-out property <string> wz-ram;
+    in-out property <int> wz-gc: -1;
+    in-out property <string> wz-port;
+    in property <image> wz-icon;
+    in property <bool> wz-has-icon;
+    in property <color> wz-color;
+    in property <string> wz-initials;
+    in property <string> wz-error;
+    in property <bool> wz-ready;
+    callback wz-loader-changed(int);
+    callback wz-version-changed(int);
+    callback wz-name-edited(string);
+    callback wz-pick-icon();
+    callback wz-icon-menu();
+    callback wz-java-changed(int);
+    callback wz-pick-location();
+    callback wz-create();
+
+    // ───────────── mundo nuevo ─────────────
+    in-out property <bool> nw-open;
+    in-out property <string> nw-name;
+    in-out property <string> nw-seed;
+    in property <[string]> nw-types;
+    in-out property <int> nw-type;
+    in property <string> nw-type-from;
+    in property <bool> nw-custom;
+    in-out property <string> nw-custom-type;
+    in-out property <bool> nw-structures: true;
+    in property <string> nw-note;
+    callback nw-type-changed(int);
+    callback nw-create();
+
+    // ───────────── inventario ─────────────
+    in-out property <bool> inv-open;
+    in property <string> inv-title;
+    in property <string> inv-sub;
+    in property <[InvCell]> inv-armor;
+    in property <[InvCell]> inv-main;
+    in property <[InvCell]> inv-hot;
+    in property <[InvCell]> inv-off;
+    in property <string> inv-detail;
+    callback inv-clicked(int, int); // grupo, índice
+
+    property <bool> has-server: root.selected >= 0;
+    property <length> side-w: 210px;
+    /// Mismo hueco entre los botones, los servidores y «Nuevo servidor».
+    property <length> side-gap: 6px;
+    property <length> nav-w: 150px;
+
+    // ═════════════════════════ lista de servidores (fija) ═════════════════════════
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: root.side-w;
+        height: root.height;
+        background: T.side;
+        VerticalLayout {
+            padding: 8px;
+            spacing: root.side-gap;
+            HorizontalLayout {
+                spacing: root.side-gap;
+                Btn {
+                    text: @tr("Añadir");
+                    glyph: "plus";
+                    horizontal-stretch: 0;
+                    clicked => { root.add-folder(); }
+                }
+                Btn {
+                    text: @tr("Abrir ruta");
+                    glyph: "folder";
+                    horizontal-stretch: 1;
+                    clicked => { root.open-location(); }
+                }
+            }
+            ScrollView {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    alignment: start;
+                    spacing: root.side-gap;
+                    for s[i] in root.servers: Rectangle {
+                        height: 46px;
+                        border-radius: 0px;
+                        background: i == root.selected ? T.accent-dark : sta.has-hover ? T.hover : transparent;
+                        sta := TouchArea {
+                            changed has-hover => {
+                                if self.has-hover {
+                                    root.hover-server = i;
+                                } else if root.hover-server == i {
+                                    root.hover-server = -1;
+                                }
+                            }
+                            pointer-event(e) => {
+                                if e.kind == PointerEventKind.down {
+                                    if e.button == PointerEventButton.left {
+                                        root.select-server(i);
+                                    } else if e.button == PointerEventButton.right {
+                                        root.menu-x = self.absolute-position.x + self.mouse-x;
+                                        root.menu-y = self.absolute-position.y + self.mouse-y;
+                                        root.server-menu(i);
+                                    }
+                                }
+                            }
+                        }
+                        Avatar {
+                            x: 8px;
+                            y: 8px;
+                            icon: s.icon;
+                            has-icon: s.has-icon;
+                            tint: s.color;
+                            initials: s.initials;
+                        }
+                        if root.renaming != i: Rectangle {
+                            x: 46px;
+                            y: 6px;
+                            width: parent.width - 54px;
+                            height: 18px;
+                            Text {
+                                width: parent.width - 14px;
+                                text: s.name;
+                                color: i == root.selected ? T.accent : T.text;
+                                font-weight: 600;
+                                overflow: elide;
+                                vertical-alignment: center;
+                            }
+                        }
+                        if root.renaming == i: rename := Field {
+                            x: 42px;
+                            y: 3px;
+                            width: parent.width - 48px;
+                            height: 24px;
+                            text <=> root.rename-text;
+                            init => {
+                                self.grab();
+                            }
+                            accepted(t) => { root.rename-done(i, t); }
+                            changed has-focus => {
+                                if !self.has-focus && root.renaming == i {
+                                    root.rename-done(i, self.text);
+                                }
+                            }
+                        }
+                        Rectangle {
+                            x: 46px;
+                            y: 26px;
+                            width: 7px;
+                            height: 7px;
+                            border-radius: 0px;
+                            background: s.state == 2 ? T.accent : s.state == 1 ? T.yellow : s.state == 3 ? T.red : #444444;
+                        }
+                        Text {
+                            x: 58px;
+                            y: 23px;
+                            width: parent.width - 64px;
+                            text: s.sub;
+                            color: T.muted;
+                            font-size: T.small;
+                            overflow: elide;
+                        }
+                    }
+                    if root.servers.length == 0: Text {
+                        text: @tr("Crea primero un servidor");
+                        color: T.muted;
+                        horizontal-alignment: center;
+                        height: 28px;
+                        vertical-alignment: bottom;
+                    }
+                    Btn {
+                        text: @tr("Nuevo servidor");
+                        glyph: "plus";
+                        kind: 1;
+                        height: 30px;
+                        clicked => { root.new-server(); }
+                    }
+                }
+            }
+        }
+        Rectangle {
+            x: parent.width - 1px;
+            width: 1px;
+            background: T.border;
+        }
+    }
+
+    // ═════════════════════════ servidor elegido ═════════════════════════
+    Rectangle {
+        x: root.side-w;
+        y: 0;
+        width: root.width - root.side-w;
+        height: root.height;
+
+        // cintillo
+        cint := Rectangle {
+            x: 0;
+            y: 0;
+            height: root.has-server && root.s-host-note != "" ? 88px : 58px;
+            background: T.panel;
+            Avatar {
+                x: 14px;
+                y: 12px;
+                size: 34px;
+                icon: root.s-icon;
+                has-icon: root.s-has-icon && root.has-server;
+                tint: root.has-server ? root.s-color : #333333;
+                initials: root.has-server ? root.s-initials : "";
+            }
+            sname := Text {
+                x: 58px;
+                y: 9px;
+                width: min(self.preferred-width, parent.width - 58px - btns.width - 24px - 520px);
+                text: root.has-server ? root.s-name : @tr("Ningún servidor seleccionado");
+                color: root.has-server ? T.text : T.dim;
+                font-size: 16px;
+                font-weight: 700;
+                overflow: elide;
+            }
+            if root.has-server: Rectangle {
+                x: sname.x + sname.width + 12px;
+                y: 9px;
+                width: ipl.preferred-width + 16px;
+                height: 22px;
+                border-radius: 0px;
+                background: root.ip-flash > 0 ? #4f7d36 : ipa.has-hover ? #24361b : #1a2814;
+                border-width: 1px;
+                border-color: root.ip-flash > 0 ? T.accent : #35512a;
+                ipt := Timer {
+                    interval: 250ms;
+                    running: root.ip-flash > 0;
+                    triggered => { root.ip-flash -= 1; }
+                }
+                ipl := HorizontalLayout {
+                    padding-left: 8px;
+                    padding-right: 8px;
+                    spacing: 6px;
+                    Text {
+                        text: root.s-host;
+                        color: T.muted;
+                        font-size: T.small;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: root.s-addr != "" ? root.s-addr : root.s-host-busy ? @tr("preparando…") : @tr("sin dirección (clic para reintentar)");
+                        color: root.ip-flash > 0 ? white : root.s-addr != "" ? T.accent : T.yellow;
+                        font-family: T.mono;
+                        font-size: T.small;
+                        vertical-alignment: center;
+                    }
+                    if root.s-addr != "": Glyph {
+                        y: (parent.height - self.height) / 2;
+                        name: root.ip-flash > 0 ? "check" : "copy";
+                        size: 11px;
+                        color: root.ip-flash > 0 ? white : T.muted;
+                    }
+                }
+                ipa := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        if root.s-addr != "" {
+                            root.copy-addr();
+                            root.ip-flash = 1;
+                        } else if !root.s-host-busy {
+                            root.retry-host();
+                        }
+                    }
+                }
+            }
+            if root.has-server && root.s-host-note != "": Rectangle {
+                x: 58px;
+                y: 54px;
+                width: parent.width - 58px - btns.width - 24px;
+                height: 28px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    Glyph {
+                        y: (parent.height - self.height) / 2;
+                        name: "warn";
+                        size: 12px;
+                        color: T.yellow;
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: root.s-host-note;
+                        color: T.yellow;
+                        font-size: T.small;
+                        wrap: word-wrap;
+                        overflow: elide;
+                        vertical-alignment: center;
+                    }
+                    if root.s-host-url != "": Btn {
+                        text: @tr("Abrir enlace");
+                        glyph: "link";
+                        clicked => { root.open-host-url(); }
+                    }
+                }
+            }
+            sline := Text {
+                x: 58px;
+                y: 32px;
+                width: min(self.preferred-width, parent.width - 58px - btns.width - 24px - 350px);
+                text: root.has-server ? root.s-summary + (root.s-stats == "" ? "" : "   ·   " + root.s-stats) : @tr("Elige uno de la lista o crea uno nuevo");
+                color: T.muted;
+                font-size: T.small;
+                overflow: elide;
+            }
+            // CPU y RAM en grande, cada una con su gráfica (una muestra cada 5 s)
+            sts := HorizontalLayout {
+                visible: root.s-stats-on;
+                x: root.head-left + max(0px, (root.head-free - self.width) / 2);
+                y: 9px;
+                height: 40px;
+                width: self.preferred-width;
+                spacing: 18px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    VerticalLayout {
+                        alignment: center;
+                        Text { text: root.s-temp == "" ? "CPU" : "CPU  " + root.s-temp; color: T.dim; font-size: 10px; font-weight: 700; }
+                        Text { text: root.s-cpu; color: T.text; font-size: 18px; font-weight: 700; min-width: 52px; }
+                    }
+                    Rectangle {
+                        width: root.graph-w;
+                        background: #121212;
+                        border-width: 1px;
+                        border-color: T.border;
+                        Path {
+                            x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
+                            viewbox-width: 100; viewbox-height: 30;
+                            commands: root.s-cpu-fill;
+                            fill: #2c4222;
+                            stroke: transparent;
+                        }
+                        Path {
+                            x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
+                            viewbox-width: 100; viewbox-height: 30;
+                            commands: root.s-cpu-line;
+                            stroke: T.accent;
+                            stroke-width: 1.2px;
+                            fill: transparent;
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    VerticalLayout {
+                        alignment: center;
+                        Text { text: root.s-ram-max == "" ? "RAM" : "RAM  " + root.s-ram-max; color: T.dim; font-size: 10px; font-weight: 700; }
+                        Text { text: root.s-ram; color: T.text; font-size: 18px; font-weight: 700; min-width: 70px; }
+                    }
+                    Rectangle {
+                        width: root.graph-w;
+                        background: #121212;
+                        border-width: 1px;
+                        border-color: T.border;
+                        Path {
+                            x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
+                            viewbox-width: 100; viewbox-height: 30;
+                            commands: root.s-ram-fill;
+                            fill: #1d3147;
+                            stroke: transparent;
+                        }
+                        Path {
+                            x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
+                            viewbox-width: 100; viewbox-height: 30;
+                            commands: root.s-ram-line;
+                            stroke: T.blue;
+                            stroke-width: 1.2px;
+                            fill: transparent;
+                        }
+                    }
+                }
+            }
+            btns := HorizontalLayout {
+                width: self.preferred-width;
+                x: parent.width - self.width - 12px;
+                y: (parent.height - 30px) / 2;
+                height: 30px;
+                spacing: 6px;
+                rbtn := Btn {
+                    width: root.pw-w;
+                    text: @tr("Reiniciar");
+                    glyph: "restart";
+                    enabled: root.has-server && root.s-state != 3;
+                    clicked => { root.restart(); }
+                }
+                pbtn := Btn {
+                    width: root.pw-w;
+                    text: root.s-state == 0 ? @tr("Encender") : root.s-state == 1 ? @tr("Cancelar…") : root.s-state == 2 ? @tr("Apagar") : @tr("Apagando…");
+                    glyph: root.s-state == 0 ? "play" : root.s-state == 1 ? "x" : "stop";
+                    kind: root.s-state == 0 ? 1 : 2;
+                    enabled: root.has-server;
+                    clicked => { root.power(); }
+                }
+                Btn {
+                    glyph: "folder";
+                    enabled: root.has-server;
+                    clicked => { root.open-dir(); }
+                }
+            }
+            Rectangle {
+                y: parent.height - 1px;
+                height: 1px;
+                background: T.border;
+            }
+        }
+
+        // navegación
+        Rectangle {
+            x: 0;
+            y: cint.height;
+            width: root.nav-w;
+            height: parent.height - cint.height;
+            background: T.side;
+            VerticalLayout {
+                padding-top: 6px;
+                alignment: start;
+                NavItem {
+                    text: @tr("Consola");
+                    glyph: "console";
+                    enabled: root.has-server;
+                    active: root.has-server && root.page == 0;
+                    clicked => { root.page-changed(0); }
+                }
+                if root.has-mods: NavItem {
+                    text: root.mods-title == "Plugins" ? @tr("Plugins") : @tr("Mods");
+                    glyph: root.mods-title == "Plugins" ? "plugin" : "mods";
+                    enabled: root.has-server;
+                    active: root.has-server && root.page == 1;
+                    clicked => { root.page-changed(1); }
+                }
+                NavItem {
+                    text: @tr("Datapacks");
+                    glyph: "datapack";
+                    enabled: root.has-server;
+                    active: root.has-server && root.page == 2;
+                    clicked => { root.page-changed(2); }
+                }
+                NavItem {
+                    text: @tr("Mundos");
+                    glyph: "world";
+                    enabled: root.has-server;
+                    active: root.has-server && root.page == 3;
+                    clicked => { root.page-changed(3); }
+                }
+                NavItem {
+                    text: @tr("Configs");
+                    glyph: "configs";
+                    enabled: root.has-server;
+                    active: root.has-server && root.page == 4;
+                    clicked => { root.page-changed(4); }
+                }
+                NavItem {
+                    text: @tr("Miembros");
+                    glyph: "members";
+                    enabled: root.has-server;
+                    active: root.has-server && root.page == 5;
+                    clicked => { root.page-changed(5); }
+                }
+                NavItem {
+                    text: @tr("Ajustes");
+                    glyph: "settings";
+                    enabled: root.has-server;
+                    active: root.has-server && root.page == 6;
+                    clicked => { root.page-changed(6); }
+                }
+            }
+            Rectangle {
+                x: parent.width - 1px;
+                width: 1px;
+                background: T.border;
+            }
+        }
+
+        // páginas
+        pages := Rectangle {
+            x: root.nav-w;
+            y: cint.height;
+            width: parent.width - root.nav-w;
+            height: parent.height - cint.height;
+
+            if !root.has-server: Text {
+                text: root.servers.length == 0 ? @tr("Todavía no hay servidores.\nPulsa «Nuevo servidor» a la izquierda para crear uno.") : @tr("Selecciona un servidor de la lista.");
+                color: T.dim;
+                font-size: 14px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            // ───── consola ─────
+            if root.has-server && root.page == 0: VerticalLayout {
+                padding: 12px;
+                spacing: 8px;
+                HorizontalLayout {
+                    spacing: 6px;
+                    Heading { text: @tr("Consola"); }
+                    Rectangle { horizontal-stretch: 1; }
+                    Btn {
+                        text: @tr("Copiar");
+                        glyph: "copy";
+                        clicked => { root.con-copy(); }
+                    }
+                    Btn {
+                        text: @tr("Limpiar");
+                        glyph: "trash";
+                        clicked => { root.con-clear(); }
+                    }
+                    Btn {
+                        text: @tr("Abrir logs");
+                        glyph: "file";
+                        clicked => { root.con-logs(); }
+                    }
+                    Btn {
+                        text: @tr("Guardar mundo");
+                        glyph: "save";
+                        enabled: root.s-state == 2;
+                        clicked => { root.con-save-world(); }
+                    }
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                    background: T.console;
+                    border-width: 1px;
+                    border-color: T.border;
+                    con := ListView {
+                        x: 1px;
+                        y: 1px;
+                        width: parent.width - 2px;
+                        height: parent.height - 2px;
+                        content-y <=> root.con-y;
+                        scrolled => { root.con-scrolled(self.content-y, self.content-height, self.visible-height); }
+                        for l[i] in root.con-lines: Rectangle {
+                            height: l.big ? 34px : 17px;
+                            background: l.selected ? #24361b : l.big ? #2a1312 : transparent;
+                            Text {
+                                x: 8px;
+                                width: parent.width - 12px;
+                                text: l.text;
+                                color: l.color;
+                                font-family: T.mono;
+                                font-size: l.big ? 18px : 12px;
+                                font-weight: l.big ? 700 : 400;
+                                overflow: elide;
+                                vertical-alignment: center;
+                            }
+                            RowArea {
+                                index: i;
+                                press(a, c, s) => { root.con-press(a, c, s); }
+                                drag(a) => { root.con-drag(a); }
+                            }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    Field {
+                        text <=> root.con-cmd;
+                        mono: true;
+                        placeholder: root.s-state == 0 ? @tr("El servidor está apagado") : @tr("Escribe un comando (sin /) y pulsa Enter");
+                        enabled: root.s-state != 0;
+                        accepted(t) => { root.con-send(t); }
+                    }
+                    Btn {
+                        text: @tr("Enviar");
+                        kind: 1;
+                        enabled: root.s-state != 0;
+                        clicked => { root.con-send(root.con-cmd); }
+                    }
+                }
+            }
+
+            // ───── mods / plugins / datapacks ─────
+            if root.has-server && (root.page == 1 || root.page == 2): VerticalLayout {
+                padding: 12px;
+                spacing: 8px;
+                HorizontalLayout {
+                    spacing: 6px;
+                    Heading { text: root.files-title; }
+                    Rectangle { horizontal-stretch: 1; }
+                    Btn {
+                        text: @tr("Añadir…");
+                        glyph: "plus";
+                        clicked => {
+                            root.menu-x = self.absolute-position.x;
+                            root.menu-y = self.absolute-position.y + self.height + 2px;
+                            root.files-add();
+                        }
+                    }
+                    Btn {
+                        text: @tr("Descargar…");
+                        glyph: "download";
+                        clicked => { root.files-browse(); }
+                    }
+                    Btn {
+                        text: @tr("Activar");
+                        glyph: "check";
+                        clicked => { root.files-enable(true); }
+                    }
+                    Btn {
+                        text: @tr("Desactivar");
+                        glyph: "minus";
+                        clicked => { root.files-enable(false); }
+                    }
+                    Btn {
+                        text: @tr("Borrar");
+                        glyph: "trash";
+                        kind: 2;
+                        clicked => { root.files-delete(); }
+                    }
+                    if root.files-datapacks: Btn {
+                        text: "/reload";
+                        glyph: "reload";
+                        clicked => { root.files-reload(); }
+                    }
+                    Btn {
+                        glyph: "folder";
+                        clicked => { root.files-folder(); }
+                    }
+                    Field {
+                        width: 170px;
+                        text <=> root.files-query;
+                        placeholder: @tr("Buscar");
+                        edited(t) => { root.files-search(t); }
+                    }
+                }
+                if root.files-banner != "": Rectangle {
+                    height: bl.preferred-height;
+                    background: #1d2733;
+                    border-width: 1px;
+                    border-color: #33475e;
+                    bl := HorizontalLayout {
+                        padding: 8px;
+                        spacing: 10px;
+                        Glyph {
+                            y: (parent.height - self.height) / 2;
+                            name: "info";
+                            color: T.blue;
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: root.files-banner;
+                            color: #b9d3ee;
+                            font-size: T.small;
+                            wrap: word-wrap;
+                            vertical-alignment: center;
+                        }
+                        if root.files-banner-btn != "": Btn {
+                            text: root.files-banner-btn;
+                            kind: 1;
+                            clicked => { root.files-banner-clicked(); }
+                        }
+                    }
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                    background: T.panel;
+                    border-width: 1px;
+                    border-color: T.border;
+                    ListView {
+                        x: 1px;
+                        y: 1px;
+                        width: parent.width - 2px;
+                        height: parent.height - 2px;
+                        for f[i] in root.files: Rectangle {
+                            height: f.header ? 26px : 44px;
+                            background: f.header ? T.alt : f.selected ? T.sel : fra.has-hover ? T.hover : transparent;
+                            if f.header: Text {
+                                x: 12px;
+                                text: f.name;
+                                color: T.muted;
+                                font-size: T.small;
+                                font-weight: 700;
+                                vertical-alignment: center;
+                            }
+                            fra := RowArea {
+                                index: i;
+                                enabled: !f.header;
+                                press(a, c, s) => { root.files-press(a, c, s); }
+                                drag(a) => { root.files-drag(a); }
+                                menu(a, x, y) => { root.files-toggle(a); }
+                                dbl(a) => { root.files-open(a); }
+                            }
+                            if !f.header: Rectangle {
+                                opacity: f.enabled ? 1 : 0.5;
+                                if f.has-icon: Image {
+                                    x: 52px;
+                                    y: 10px;
+                                    width: 24px;
+                                    height: 24px;
+                                    source: f.icon;
+                                    image-rendering: pixelated;
+                                }
+                                if !f.has-icon: Rectangle {
+                                    x: 52px;
+                                    y: 10px;
+                                    width: 24px;
+                                    height: 24px;
+                                    border-radius: 0px;
+                                    background: #202020;
+                                    Glyph {
+                                        name: root.files-glyph;
+                                        color: T.dim;
+                                    }
+                                }
+                                name := Text {
+                                    x: 86px;
+                                    y: 5px;
+                                    width: min(self.preferred-width, parent.width - 86px - rt.width - 40px);
+                                    text: f.name;
+                                    color: T.text;
+                                    font-weight: 600;
+                                    overflow: elide;
+                                }
+                                if f.client != "": warn := Rectangle {
+                                    x: name.x + name.width + 6px;
+                                    y: 5px;
+                                    width: 16px;
+                                    height: 16px;
+                                    Glyph {
+                                        name: "warn";
+                                        color: T.yellow;
+                                    }
+                                    wta := TouchArea { }
+                                    if wta.has-hover: Rectangle {
+                                        x: 20px;
+                                        y: -3px;
+                                        z: 10;
+                                        width: tip.preferred-width + 16px;
+                                        height: 40px;
+                                        background: #2a2416;
+                                        border-width: 1px;
+                                        border-color: #6b5420;
+                                        border-radius: 0px;
+                                        tip := VerticalLayout {
+                                            padding: 4px;
+                                            padding-left: 8px;
+                                            Text {
+                                                text: @tr("Mod de cliente: no aporta nada al servidor y solo gasta recursos.");
+                                                color: T.yellow;
+                                                font-size: T.small;
+                                            }
+                                            Text {
+                                                text: @tr("Puede seguir activo, es solo un aviso ({}).", f.client);
+                                                color: #b89a60;
+                                                font-size: T.small;
+                                            }
+                                        }
+                                    }
+                                }
+                                if f.server != "": Rectangle {
+                                    x: name.x + name.width + (f.client != "" ? 28px : 8px);
+                                    y: 6px;
+                                    width: stl.preferred-width + 10px;
+                                    height: 15px;
+                                    border-radius: 0px;
+                                    background: #1d2733;
+                                    stl := Text {
+                                        text: @tr("solo servidor");
+                                        color: T.blue;
+                                        font-size: 10px;
+                                        vertical-alignment: center;
+                                    }
+                                    svta := TouchArea { }
+                                    if svta.has-hover: Rectangle {
+                                        x: parent.width + 6px;
+                                        y: -3px;
+                                        z: 10;
+                                        width: stt.preferred-width + 16px;
+                                        height: 22px;
+                                        background: #1d2733;
+                                        border-width: 1px;
+                                        border-color: #33475e;
+                                        stt := Text {
+                                            text: @tr("No va en el pack para clientes ({}).", f.server);
+                                            color: #b9d3ee;
+                                            font-size: T.small;
+                                        }
+                                    }
+                                }
+                                Text {
+                                    x: name.x + name.width + (f.client != "" ? 28px : 8px) + (f.server != "" ? 86px : 0px);
+                                    y: 6px;
+                                    width: max(0, parent.width - self.x - rt.width - 70px);
+                                    text: f.version;
+                                    color: T.dim;
+                                    font-size: T.small;
+                                    overflow: elide;
+                                }
+                                Text {
+                                    x: 86px;
+                                    y: 24px;
+                                    width: parent.width - 86px - rt.width - 30px;
+                                    text: f.desc;
+                                    color: T.muted;
+                                    font-size: T.small;
+                                    overflow: elide;
+                                }
+                                rt := Text {
+                                    x: parent.width - self.width - 14px;
+                                    text: f.right;
+                                    color: T.dim;
+                                    font-size: T.small;
+                                    vertical-alignment: center;
+                                    height: parent.height;
+                                }
+                            }
+                            if !f.header: Toggle {
+                                x: 12px;
+                                y: (parent.height - self.height) / 2;
+                                on: f.enabled;
+                                clicked => { root.files-toggle(i); }
+                            }
+                        }
+                    }
+                    if root.files.length == 0: Text {
+                        text: @tr("Añade/descarga o arrastra archivos a esta ventana");
+                        color: T.dim;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    Label {
+                        text: root.files-note;
+                    }
+                    if root.files-warn != "": HorizontalLayout {
+                        spacing: 5px;
+                        Glyph {
+                            y: (parent.height - self.height) / 2;
+                            name: "warn";
+                            size: 12px;
+                            color: T.yellow;
+                        }
+                        Label {
+                            text: root.files-warn;
+                            color: T.yellow;
+                        }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    Label {
+                        text: @tr("Clic derecho: activar/desactivar  ·  arrastra o Ctrl/Shift para elegir varios  ·  suelta jars, zips, modpacks o carpetas");
+                        color: T.dim;
+                    }
+                }
+                if root.files-pack-on: Rectangle {
+                    height: 40px;
+                    background: T.panel;
+                    border-width: 1px;
+                    border-color: T.border;
+                    HorizontalLayout {
+                        padding-left: 10px;
+                        padding-right: 6px;
+                        spacing: 8px;
+                        Glyph {
+                            y: (parent.height - self.height) / 2;
+                            name: "mods";
+                            color: T.accent;
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: root.files-pack-text;
+                            color: T.text;
+                            font-size: T.small;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        if root.files-client-active > 0: Btn {
+                            y: 6px;
+                            height: 28px;
+                            text: @tr("Desactivar {} de cliente", root.files-client-active);
+                            clicked => { root.files-disable-client(); }
+                        }
+                        Btn {
+                            y: 6px;
+                            height: 28px;
+                            text: @tr("Exportar pack para clientes");
+                            glyph: "download";
+                            kind: 1;
+                            clicked => { root.files-export-pack(); }
+                        }
+                        Btn {
+                            y: 6px;
+                            height: 28px;
+                            glyph: "folder";
+                            clicked => { root.files-pack-folder(); }
+                        }
+                    }
+                }
+            }
+
+            // ───── mundos ─────
+            if root.has-server && root.page == 3: VerticalLayout {
+                padding: 12px;
+                spacing: 8px;
+                HorizontalLayout {
+                    spacing: 6px;
+                    Heading { text: @tr("Mundos"); }
+                    Rectangle { horizontal-stretch: 1; }
+                    Btn {
+                        text: @tr("Nuevo mundo");
+                        glyph: "plus";
+                        kind: 1;
+                        clicked => { root.world-new(); }
+                    }
+                    Btn {
+                        text: @tr("Copia de seguridad");
+                        glyph: "backup";
+                        clicked => { root.world-backup(); }
+                    }
+                    Btn {
+                        text: @tr("Importar");
+                        glyph: "import";
+                        clicked => { root.world-import(); }
+                    }
+                    Btn {
+                        text: @tr("Exportar");
+                        glyph: "save";
+                        clicked => { root.world-export(); }
+                    }
+                    Btn {
+                        text: @tr("Mundos");
+                        glyph: "folder";
+                        clicked => { root.world-dir(); }
+                    }
+                    Btn {
+                        text: @tr("Copias");
+                        glyph: "folder";
+                        clicked => { root.backups-dir(); }
+                    }
+                }
+                HorizontalLayout {
+                    vertical-stretch: 1;
+                    spacing: 8px;
+                    Rectangle {
+                        width: 300px;
+                        background: T.panel;
+                        border-width: 1px;
+                        border-color: T.border;
+                        ListView {
+                            x: 1px;
+                            y: 1px;
+                            width: parent.width - 2px;
+                            height: parent.height - 2px;
+                            for w[i] in root.worlds: Rectangle {
+                                height: w.kind == 2 ? 26px : 38px;
+                                background: w.kind == 2 ? T.alt : w.selected ? T.sel : wra.has-hover ? T.hover : transparent;
+                                if w.kind == 2: Text {
+                                    x: 10px;
+                                    text: w.name;
+                                    color: T.muted;
+                                    font-size: T.small;
+                                    font-weight: 700;
+                                    vertical-alignment: center;
+                                }
+                                wra := RowArea {
+                                    index: i;
+                                    enabled: w.kind != 2;
+                                    press(a, c, s) => { root.worlds-press(a, c, s); }
+                                    drag(a) => { root.worlds-drag(a); }
+                                    menu(a, x, y) => {
+                                        root.menu-x = x;
+                                        root.menu-y = y;
+                                        root.worlds-menu(a);
+                                    }
+                                    dbl(a) => { root.worlds-dbl(a); }
+                                }
+                                if w.kind != 2: Glyph {
+                                    x: 10px;
+                                    y: (parent.height - self.height) / 2;
+                                    name: w.kind == 0 ? "world" : "backup";
+                                    color: w.kind == 1 ? T.blue : w.active ? T.accent : T.dim;
+                                }
+                                if w.kind != 2: Text {
+                                    x: 32px;
+                                    y: 4px;
+                                    width: parent.width - 32px - (w.active ? 60px : 10px);
+                                    text: w.name;
+                                    color: w.exists ? T.text : T.muted;
+                                    font-weight: w.active ? 700 : 400;
+                                    overflow: elide;
+                                }
+                                if w.kind != 2: Text {
+                                    x: 32px;
+                                    y: 20px;
+                                    width: parent.width - 40px;
+                                    text: w.info;
+                                    color: T.dim;
+                                    font-size: T.small;
+                                    overflow: elide;
+                                }
+                                if w.active: Rectangle {
+                                    x: parent.width - 58px;
+                                    y: 11px;
+                                    width: 50px;
+                                    height: 16px;
+                                    border-radius: 0px;
+                                    background: T.accent-dark;
+                                    Text {
+                                        text: @tr("ACTIVO");
+                                        color: T.accent;
+                                        font-size: 9.5px;
+                                        font-weight: 700;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Rectangle {
+                        background: T.panel;
+                        border-width: 1px;
+                        border-color: T.border;
+                        ListView {
+                            x: 1px;
+                            y: 1px;
+                            width: parent.width - 2px;
+                            height: parent.height - 2px;
+                            for n[i] in root.tree: Rectangle {
+                                height: 24px;
+                                background: n.selected ? T.sel : tra.has-hover ? T.hover : transparent;
+                                tra := RowArea {
+                                    index: i;
+                                    press(a, c, s) => { root.tree-press(a, c, s); }
+                                    drag(a) => { root.tree-drag(a); }
+                                    menu(a, x, y) => {
+                                        root.menu-x = x;
+                                        root.menu-y = y;
+                                        root.tree-menu(a);
+                                    }
+                                    dbl(a) => { root.tree-dbl(a); }
+                                }
+                                if n.dir: Rectangle {
+                                    x: 6px + n.depth * 16px;
+                                    width: 14px;
+                                    Glyph {
+                                        name: n.open ? "down" : "right";
+                                        size: 11px;
+                                        color: T.dim;
+                                    }
+                                    TouchArea {
+                                        clicked => { root.tree-arrow(i); }
+                                    }
+                                }
+                                Glyph {
+                                    x: 22px + n.depth * 16px;
+                                    y: (parent.height - self.height) / 2;
+                                    name: n.glyph;
+                                    color: n.color;
+                                }
+                                tn := Text {
+                                    x: 42px + n.depth * 16px;
+                                    width: min(self.preferred-width, parent.width - self.x - 8px);
+                                    text: n.name;
+                                    color: T.text;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                                Text {
+                                    x: tn.x + tn.width + 10px;
+                                    width: max(0, parent.width - self.x - 8px);
+                                    text: n.desc;
+                                    color: T.dim;
+                                    font-size: T.small;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                            }
+                        }
+                    }
+                }
+                Label {
+                    text: root.worlds-info;
+                    overflow: elide;
+                }
+            }
+
+            // ───── configs ─────
+            if root.has-server && root.page == 4: VerticalLayout {
+                padding: 12px;
+                spacing: 8px;
+                HorizontalLayout {
+                    spacing: 6px;
+                    Heading { text: @tr("Configs"); }
+                    Rectangle { horizontal-stretch: 1; }
+                    Btn {
+                        text: @tr("Guardar");
+                        glyph: "save";
+                        kind: root.cf-dirty ? 1 : 0;
+                        enabled: root.cf-sel >= 0;
+                        clicked => { root.cf-save(); }
+                    }
+                    Btn {
+                        text: @tr("Recargar");
+                        glyph: "reload";
+                        enabled: root.cf-sel >= 0;
+                        clicked => { root.cf-reload(); }
+                    }
+                    Btn {
+                        text: @tr("Abrir fuera");
+                        glyph: "link";
+                        enabled: root.cf-sel >= 0;
+                        clicked => { root.cf-external(); }
+                    }
+                    Btn {
+                        glyph: "folder";
+                        clicked => { root.cf-folder(); }
+                    }
+                }
+                HorizontalLayout {
+                    vertical-stretch: 1;
+                    spacing: 8px;
+                    Rectangle {
+                        width: 260px;
+                        background: T.panel;
+                        border-width: 1px;
+                        border-color: T.border;
+                        ListView {
+                            x: 1px;
+                            y: 1px;
+                            width: parent.width - 2px;
+                            height: parent.height - 2px;
+                            for f[i] in root.cf-files: Rectangle {
+                                height: 24px;
+                                background: i == root.cf-sel ? T.sel : cta.has-hover ? T.hover : transparent;
+                                Glyph {
+                                    x: 8px;
+                                    y: (parent.height - self.height) / 2;
+                                    name: "file";
+                                    color: i == root.cf-sel ? T.accent : T.dim;
+                                }
+                                Text {
+                                    x: 28px;
+                                    width: parent.width - 32px;
+                                    text: f;
+                                    color: i == root.cf-sel ? T.accent : T.text;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                                cta := TouchArea {
+                                    clicked => { root.cf-open(i); }
+                                }
+                            }
+                        }
+                    }
+                    FocusScope {
+                        key-pressed(e) => {
+                            if e.modifiers.control && (e.text == "s" || e.text == "S") {
+                                root.cf-save();
+                                return accept;
+                            }
+                            return reject;
+                        }
+                        TextEdit {
+                            width: parent.width;
+                            height: parent.height;
+                            text <=> root.cf-text;
+                            font-size: 12.5px;
+                            enabled: root.cf-sel >= 0;
+                            edited(t) => { root.cf-edited(t); }
+                        }
+                    }
+                }
+                Label {
+                    text: root.cf-note;
+                    overflow: elide;
+                }
+            }
+
+            // ───── miembros ─────
+            if root.has-server && root.page == 5: VerticalLayout {
+                padding: 12px;
+                spacing: 8px;
+                HorizontalLayout {
+                    spacing: 6px;
+                    Heading { text: @tr("Miembros"); }
+                    Rectangle { width: 10px; }
+                    for n[i] in root.seg-names: Btn {
+                        text: n;
+                        kind: 3;
+                        active: i == root.seg;
+                        clicked => { root.seg-changed(i); }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    if root.seg != 0: Field {
+                        width: 180px;
+                        text <=> root.member-add;
+                        placeholder: root.seg == 3 ? @tr("Jugador o IP") : @tr("Nombre del jugador");
+                        accepted(t) => { root.member-add-clicked(t); }
+                    }
+                    if root.seg != 0: Btn {
+                        text: root.seg == 2 ? @tr("Dar OP") : root.seg == 3 ? @tr("Banear") : @tr("Añadir");
+                        kind: 1;
+                        clicked => { root.member-add-clicked(root.member-add); }
+                    }
+                }
+                if root.seg == 1: Switch {
+                    text: @tr("Whitelist activada");
+                    checked <=> root.whitelist-on;
+                    toggled(b) => { root.whitelist-toggled(b); }
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                    background: T.panel;
+                    border-width: 1px;
+                    border-color: T.border;
+                    ListView {
+                        x: 1px;
+                        y: 1px;
+                        width: parent.width - 2px;
+                        height: parent.height - 2px;
+                        for m[i] in root.members: Rectangle {
+                            height: 42px;
+                            background: m.selected ? T.sel : mra.has-hover ? T.hover : transparent;
+                            mra := RowArea {
+                                index: i;
+                                press(a, c, s) => { root.members-press(a, c, s); }
+                                drag(a) => { root.members-drag(a); }
+                                menu(a, x, y) => {
+                                    root.menu-x = x;
+                                    root.menu-y = y;
+                                    root.members-menu(a);
+                                }
+                                dbl(a) => { root.members-dbl(a); }
+                            }
+                            Avatar {
+                                x: 10px;
+                                y: 7px;
+                                size: 28px;
+                                tint: m.color;
+                                initials: m.initials;
+                            }
+                            Text {
+                                x: 48px;
+                                y: 5px;
+                                text: m.name;
+                                color: T.text;
+                                font-weight: 600;
+                            }
+                            if m.op: Glyph {
+                                x: 48px + 8px * m.name.character-count + 14px;
+                                y: 6px;
+                                name: "op";
+                                size: 12px;
+                                color: T.yellow;
+                            }
+                            Text {
+                                x: 48px;
+                                y: 23px;
+                                width: parent.width - 140px;
+                                text: m.sub;
+                                color: T.muted;
+                                font-size: T.small;
+                                overflow: elide;
+                            }
+                            if m.show-ping: Text {
+                                x: parent.width - 90px;
+                                width: 78px;
+                                height: parent.height;
+                                horizontal-alignment: right;
+                                vertical-alignment: center;
+                                text: m.ping < 0 ? "— ms" : m.ping + " ms";
+                                color: m.ping < 0 ? T.dim : m.ping < 80 ? T.accent : m.ping < 180 ? T.yellow : T.red;
+                                font-weight: 600;
+                            }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    Label { text: root.members-note; }
+                    Rectangle { horizontal-stretch: 1; }
+                    Label {
+                        text: @tr("Clic derecho para más opciones  ·  doble clic: inventario");
+                        color: T.dim;
+                    }
+                }
+            }
+
+            // ───── ajustes ─────
+            if root.has-server && root.page == 6: VerticalLayout {
+                padding: 12px;
+                spacing: 8px;
+                HorizontalLayout {
+                    spacing: 6px;
+                    Heading { text: @tr("Ajustes"); }
+                    Rectangle { horizontal-stretch: 1; }
+                    Btn {
+                        text: @tr("Flags JVM");
+                        glyph: "java";
+                        clicked => { root.st-flags(); }
+                    }
+                    Btn {
+                        text: @tr("Deshacer");
+                        glyph: "reload";
+                        clicked => { root.st-reset(); }
+                    }
+                    Btn {
+                        text: @tr("Guardar");
+                        glyph: "save";
+                        kind: 1;
+                        clicked => { root.st-save(); }
+                    }
+                }
+                ScrollView {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        padding: 4px;
+                        spacing: 8px;
+                        alignment: start;
+                        HorizontalLayout {
+                            spacing: 10px;
+                            Label { text: @tr("Icono"); width: T.lw; vertical-alignment: center; }
+                            Avatar {
+                                y: (parent.height - self.height) / 2;
+                                size: 36px;
+                                icon: root.s-icon;
+                                has-icon: root.s-has-icon;
+                                tint: root.s-color;
+                                initials: root.s-initials;
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    Btn {
+                                        text: @tr("Elegir imagen");
+                                        glyph: "image";
+                                        clicked => { root.st-pick-icon(); }
+                                    }
+                                    Label {
+                                        text: @tr("o arrastra una imagen aquí");
+                                        color: T.dim;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                            Rectangle { horizontal-stretch: 1; }
+                        }
+                        HorizontalLayout {
+                            spacing: 10px;
+                            Label { text: @tr("Nombre"); width: T.lw; }
+                            Field { text <=> root.st-name; }
+                        }
+                        HorizontalLayout {
+                            spacing: 10px;
+                            Label { text: @tr("Descripción"); width: T.lw; }
+                            Field {
+                                text <=> root.st-motd;
+                                placeholder: @tr("Lo que se ve en la lista de servidores de Minecraft");
+                            }
+                        }
+                        if root.st-java-on: HorizontalLayout {
+                            spacing: 10px;
+                            Label { text: "Java"; width: T.lw; }
+                            Combo {
+                                model: root.st-javas;
+                                current-index <=> root.st-java;
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 10px;
+                            Rectangle { width: T.lw; }
+                            Label {
+                                text: root.st-java-note;
+                                color: T.dim;
+                                wrap: word-wrap;
+                            }
+                        }
+                        GridLayout {
+                            spacing-horizontal: 10px;
+                            spacing-vertical: 8px;
+                            if root.st-java-on: Row {
+                                Label { text: @tr("RAM (GB)"); width: T.lw; }
+                                Field { text <=> root.st-ram; placeholder: "4.0"; }
+                                Rectangle { width: 8px; }
+                                Label { text: @tr("Recolector"); width: T.lw2; }
+                                Combo { model: root.st-gcs; notes: root.gc-notes; current-index <=> root.st-gc; }
+                            }
+                            Row {
+                                Label { text: "Host"; width: T.lw; }
+                                Combo { model: root.hosts; notes: root.host-notes; current-index <=> root.st-host; }
+                                Rectangle { width: 8px; }
+                                Label { text: @tr("Puerto"); width: T.lw2; }
+                                Field { text <=> root.st-port; placeholder: "25565"; }
+                            }
+                            if root.st-host >= 0 && root.hosts[root.st-host] == "ZeroTier": Row {
+                                Label { text: @tr("ID de red"); }
+                                Field { text <=> root.st-ztnet; placeholder: @tr("16 caracteres, de my.zerotier.com"); }
+                            }
+                            Row {
+                                Rectangle { }
+                                Label {
+                                    colspan: 4;
+                                    text: root.st-host >= 0 ? root.host-helps[root.st-host] : "";
+                                    color: T.dim;
+                                    wrap: word-wrap;
+                                }
+                            }
+                            Row {
+                                Label { text: @tr("Cuentas"); }
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    Btn {
+                                        text: "Premium";
+                                        kind: 3;
+                                        active: root.st-premium;
+                                        clicked => { root.st-premium = true; }
+                                    }
+                                    Btn {
+                                        text: @tr("No premium");
+                                        kind: 3;
+                                        active: !root.st-premium;
+                                        clicked => { root.st-premium = false; }
+                                    }
+                                    Rectangle { horizontal-stretch: 1; }
+                                }
+                            }
+                            Row {
+                                Label { text: @tr("Modo de juego"); }
+                                HorizontalLayout {
+                                    spacing: 12px;
+                                    Combo { model: root.st-modes; current-index <=> root.st-mode; width: 130px; }
+                                    if root.st-mode == 0: Switch { text: "Hardcore"; checked <=> root.st-hardcore; }
+                                    Rectangle { horizontal-stretch: 1; }
+                                }
+                                Rectangle { }
+                                Label { text: @tr("Dificultad"); }
+                                Combo { model: root.st-diffs; current-index <=> root.st-diff; }
+                            }
+                            Row {
+                                Label { text: @tr("Jugadores máx."); }
+                                Field { text <=> root.st-maxp; placeholder: "20"; }
+                            }
+                            Row {
+                                Label { text: @tr("Dist. render"); }
+                                Field { text <=> root.st-view; placeholder: "10"; }
+                                Rectangle { }
+                                Label { text: @tr("Dist. simul."); }
+                                Field { text <=> root.st-sim; placeholder: "10"; }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 22px;
+                            alignment: start;
+                            Rectangle { width: T.lw - 12px; }
+                            Switch { text: "PvP"; checked <=> root.st-pvp; horizontal-stretch: 0; }
+                            Switch { text: @tr("Permitir volar"); checked <=> root.st-flight; horizontal-stretch: 0; }
+                            Switch { text: @tr("Bloques de comandos"); checked <=> root.st-cmdblock; horizontal-stretch: 0; }
+                        }
+                    }
+                }
+                Label {
+                    text: root.st-note;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+
+    // sin servidores: la derecha es gris liso, sin nada
+    if root.servers.length == 0: Rectangle {
+        x: root.side-w;
+        y: 0;
+        width: root.width - root.side-w;
+        height: root.height;
+        background: T.panel;
+        TouchArea { }
+    }
+
+    // ═════════════════════════ menú contextual ═════════════════════════
+    menu := PopupWindow {
+        x: min(root.menu-x, root.width - 230px);
+        y: min(root.menu-y, root.height - root.menu-items.length * 28px - 8px);
+        width: 220px;
+        height: root.menu-items.length * 28px + 6px;
+        Rectangle {
+            background: #191919;
+            border-width: 1px;
+            border-color: #3a3a3a;
+            VerticalLayout {
+                padding: 3px;
+                for it[i] in root.menu-items: Rectangle {
+                    height: 28px;
+                    background: mta.has-hover ? (it.danger ? #3a1d1b : T.hover2) : transparent;
+                    Glyph {
+                        x: 10px;
+                        y: (parent.height - self.height) / 2;
+                        name: it.glyph;
+                        color: it.danger ? T.red : T.muted;
+                    }
+                    Text {
+                        x: 32px;
+                        text: it.text;
+                        color: it.danger ? #ff9a92 : T.text;
+                        vertical-alignment: center;
+                    }
+                    mta := TouchArea {
+                        clicked => { root.menu-chosen(i); }
+                    }
+                }
+            }
+        }
+    }
+
+    // ═════════════════════════ capas modales ═════════════════════════
+    // asistente: servidor nuevo (tamaño fijo: no salta mientras carga)
+    if root.wz-open: Modal {
+        Rectangle {
+            width: 660px;
+            height: min(root.height - 40px, wzlay.preferred-height);
+            background: T.panel;
+            border-width: 1px;
+            border-color: #3a3a3a;
+            wzlay := VerticalLayout {
+                padding: 18px;
+                spacing: 9px;
+                HorizontalLayout {
+                    spacing: 12px;
+                    Rectangle {
+                        width: 52px;
+                        height: 52px;
+                        border-width: wzicon.has-hover ? 2px : 0;
+                        border-color: T.accent;
+                        Avatar {
+                            x: 2px;
+                            y: 2px;
+                            size: 48px;
+                            icon: root.wz-icon;
+                            has-icon: root.wz-has-icon;
+                            tint: root.wz-color;
+                            initials: root.wz-initials;
+                        }
+                        wzicon := TouchArea {
+                            mouse-cursor: pointer;
+                            pointer-event(e) => {
+                                if e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
+                                    root.menu-x = self.absolute-position.x + self.mouse-x;
+                                    root.menu-y = self.absolute-position.y + self.mouse-y;
+                                    root.wz-icon-menu();
+                                } else if e.kind == PointerEventKind.down && e.button == PointerEventButton.left {
+                                    root.wz-pick-icon();
+                                }
+                            }
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Heading { text: @tr("Servidor nuevo"); }
+                        Label { text: @tr("Clic o arrastra una imagen al icono · clic derecho para quitarlo"); color: T.dim; }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Label { text: @tr("Nombre"); width: T.lw + 6px; }
+                    Field {
+                        text <=> root.wz-name;
+                        placeholder: @tr("Mi servidor");
+                        edited(t) => { root.wz-name-edited(t); }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Label { text: @tr("Descripción"); width: T.lw + 6px; }
+                    Field {
+                        text <=> root.wz-motd;
+                        placeholder: @tr("Lo que se ve en la lista de servidores de Minecraft");
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Label { text: @tr("Carpeta"); width: T.lw + 6px; }
+                    Field { text <=> root.wz-location; }
+                    Btn {
+                        glyph: "folder";
+                        clicked => { root.wz-pick-location(); }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Label { text: @tr("Tipo"); width: T.lw + 6px; }
+                    Combo {
+                        model: root.wz-loaders;
+                        notes: root.wz-loader-notes;
+                        current-index <=> root.wz-loader;
+                        selected(i) => { root.wz-loader-changed(i); }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Label { text: @tr("Versión"); width: T.lw + 6px; }
+                    Combo {
+                        model: root.wz-versions;
+                        notes: root.wz-version-notes;
+                        current-index <=> root.wz-version;
+                        placeholder: root.wz-versions-note;
+                        selected(i) => { root.wz-version-changed(i); }
+                    }
+                }
+                if root.wz-java-on: HorizontalLayout {
+                    spacing: 10px;
+                    Label { text: "Java"; width: T.lw + 6px; }
+                    Combo {
+                        model: root.wz-javas;
+                        notes: root.wz-java-notes;
+                        current-index <=> root.wz-java;
+                        placeholder: root.wz-javas.length > 0 ? @tr("Clic para desplegar") : @tr("Elige una versión primero");
+                        selected(i) => { root.wz-java-changed(i); }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Rectangle { width: T.lw + 6px; }
+                    Label {
+                        height: 22px;
+                        text: root.wz-java-on ? root.wz-java-note : @tr("Calcite no usa Java ni RAM fija.");
+                        color: T.dim;
+                        wrap: word-wrap;
+                        overflow: elide;
+                    }
+                }
+                if root.wz-java-on: HorizontalLayout {
+                    spacing: 10px;
+                    Label { text: @tr("RAM (GB)"); width: T.lw + 6px; }
+                    Field {
+                        width: 120px;
+                        text <=> root.wz-ram;
+                        placeholder: "4.0";
+                    }
+                    Label { text: @tr("Recolector"); width: T.lw2; }
+                    Combo {
+                        model: root.st-gcs;
+                        notes: root.gc-notes;
+                        current-index <=> root.wz-gc;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Label { text: @tr("Cuentas"); width: T.lw + 6px; }
+                    Btn {
+                        text: "Premium";
+                        kind: 3;
+                        active: root.wz-premium;
+                        clicked => { root.wz-premium = true; }
+                    }
+                    Btn {
+                        text: @tr("No premium");
+                        kind: 3;
+                        active: !root.wz-premium;
+                        clicked => { root.wz-premium = false; }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Label { text: "Host"; width: T.lw + 6px; }
+                    Combo {
+                        model: root.hosts;
+                        notes: root.host-notes;
+                        current-index <=> root.wz-host;
+                    }
+                    if root.wz-host >= 0 && root.hosts[root.wz-host] == "ZeroTier": Field {
+                        width: 150px;
+                        text <=> root.wz-ztnet;
+                        placeholder: @tr("ID de red");
+                    }
+                    Label { text: @tr("Puerto"); width: 44px; }
+                    Field {
+                        width: 80px;
+                        text <=> root.wz-port;
+                        placeholder: "25565";
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Rectangle { width: T.lw + 6px; }
+                    Label {
+                        height: 36px;
+                        text: root.wz-host >= 0 ? root.host-helps[root.wz-host] : @tr("Cómo entran tus amigos. MC Server Tool instala y conecta el servicio y te da la IP.");
+                        color: T.dim;
+                        wrap: word-wrap;
+                        overflow: elide;
+                    }
+                }
+                
+                Text {
+                    height: 24px;
+                    text: root.wz-error;
+                    color: T.red;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: end;
+                    Btn {
+                        text: @tr("Cancelar");
+                        clicked => { root.wz-open = false; }
+                    }
+                    Btn {
+                        text: @tr("Crear servidor");
+                        kind: 1;
+                        enabled: root.wz-ready;
+                        clicked => { root.wz-create(); }
+                    }
+                }
+            }
+        }
+    }
+
+    // buscador de mods (Modrinth / CurseForge)
+    if root.br-open: Modal {
+        Rectangle {
+            width: min(root.width - 40px, 1040px);
+            height: min(root.height - 30px, 760px);
+            background: T.panel;
+            border-width: 1px;
+            border-color: #3a3a3a;
+            VerticalLayout {
+                padding: 16px;
+                spacing: 8px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    Heading { text: root.br-title; }
+                    Rectangle { width: 10px; }
+                    if root.br-show-tabs: Btn {
+                        text: @tr("Mods");
+                        kind: 3;
+                        active: root.br-tab == 0;
+                        clicked => {
+                            root.br-tab = 0;
+                            root.br-tab-changed();
+                        }
+                    }
+                    if root.br-show-tabs: Btn {
+                        text: @tr("Modpacks");
+                        kind: 3;
+                        active: root.br-tab == 1;
+                        clicked => {
+                            root.br-tab = 1;
+                            root.br-tab-changed();
+                        }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    Btn {
+                        text: "Modrinth";
+                        brand: #1bd96a;
+                        logo: @image-url("../assets/logos/mr.png");
+                        logo-on: white;
+                        has-logo: true;
+                        kind: 3;
+                        active: root.br-source == 0;
+                        clicked => {
+                            root.br-source = 0;
+                            root.br-search();
+                        }
+                    }
+                    Btn {
+                        text: "CurseForge";
+                        brand: #f16436;
+                        logo: @image-url("../assets/logos/cf.png");
+                        logo-on: black;
+                        has-logo: true;
+                        kind: 3;
+                        active: root.br-source == 1;
+                        clicked => {
+                            root.br-source = 1;
+                            root.br-search();
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Field {
+                        text <=> root.br-query;
+                        placeholder: @tr("Buscar (Enter)");
+                        accepted(t) => { root.br-search(); }
+                    }
+                    Combo {
+                        width: 170px;
+                        model: root.br-sorts;
+                        current-index <=> root.br-sort;
+                        selected(i) => { root.br-search(); }
+                    }
+                    Btn {
+                        text: @tr("Buscar");
+                        glyph: "search";
+                        clicked => { root.br-search(); }
+                    }
+                }
+                if root.br-source == 1: HorizontalLayout {
+                    spacing: 8px;
+                    Label { text: @tr("Clave de API de CurseForge"); width: 170px; }
+                    Field {
+                        text <=> root.br-key;
+                        placeholder: @tr("Gratis en console.curseforge.com → API keys");
+                    }
+                    Btn {
+                        text: @tr("Guardar");
+                        clicked => { root.br-save-key(root.br-key); }
+                    }
+                }
+                if root.br-status != "": Label {
+                    text: root.br-status;
+                    color: T.muted;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                vertical-stretch: 1;
+                spacing: 8px;
+                Rectangle {
+                    width: 200px;
+                    background: T.bg;
+                    border-width: 1px;
+                    border-color: T.border;
+                    ListView {
+                        x: 1px;
+                        y: 1px;
+                        width: parent.width - 2px;
+                        height: parent.height - 2px;
+                        for fr[i] in root.br-filters: Rectangle {
+                            height: fr.header ? 28px : 24px;
+                            background: !fr.header && bfa.has-hover ? T.hover : transparent;
+                            if fr.header: Text {
+                                x: 10px + fr.depth * 14px;
+                                y: 6px;
+                                height: 20px;
+                                width: parent.width - self.x - 6px;
+                                text: fr.text;
+                                color: fr.depth > 0 ? T.dim : T.muted;
+                                font-size: T.small;
+                                font-weight: fr.depth > 0 ? 400 : 700;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            if !fr.header: Rectangle {
+                                x: 10px + fr.depth * 14px;
+                                y: (parent.height - 14px) / 2;
+                                width: 14px;
+                                height: 14px;
+                                border-width: 1px;
+                                border-color: fr.on ? #4f7d36 : bfa.has-hover ? #4a4a4a : #3a3a3a;
+                                background: fr.on ? T.accent : T.field;
+                                if fr.on: Glyph { name: "check"; color: T.on-accent; size: 11px; }
+                            }
+                            if !fr.header: Text {
+                                x: 32px + fr.depth * 14px;
+                                width: parent.width - self.x - 6px;
+                                height: parent.height;
+                                text: fr.text;
+                                color: fr.on ? T.accent : T.text;
+                                font-size: T.fs;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            bfa := TouchArea {
+                                enabled: !fr.header;
+                                mouse-cursor: pointer;
+                                clicked => { root.br-filter-toggled(i); }
+                            }
+                        }
+                    }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                    background: T.bg;
+                    border-width: 1px;
+                    border-color: T.border;
+                    ListView {
+                        x: 1px;
+                        y: 1px;
+                        width: parent.width - 2px;
+                        height: parent.height - 2px;
+                        for r[i] in root.br-rows: Rectangle {
+                            height: 52px;
+                            background: r.selected ? T.sel : bra.has-hover ? T.hover : transparent;
+                            bra := TouchArea {
+                                mouse-cursor: pointer;
+                                pointer-event(e) => {
+                                    if e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
+                                        root.menu-x = self.absolute-position.x + self.mouse-x;
+                                        root.menu-y = self.absolute-position.y + self.mouse-y;
+                                        root.br-menu(i);
+                                    }
+                                }
+                                clicked => { root.br-toggle(i); }
+                            }
+                            if r.has-icon: Image {
+                                x: 10px;
+                                y: 10px;
+                                width: 32px;
+                                height: 32px;
+                                source: r.icon;
+                            }
+                            if !r.has-icon: Rectangle {
+                                x: 10px;
+                                y: 10px;
+                                width: 32px;
+                                height: 32px;
+                                border-radius: 0px;
+                                background: #1b1b1b;
+                            }
+                            bt := Text {
+                                x: 52px;
+                                y: 7px;
+                                height: 18px;
+                                width: min(self.preferred-width, parent.width - 52px - 260px);
+                                text: r.title;
+                                color: T.text;
+                                font-weight: 600;
+                                overflow: elide;
+                            }
+                            Text {
+                                x: bt.x + bt.width + 8px;
+                                y: 7px;
+                                height: 18px;
+                                vertical-alignment: center;
+                                width: max(0, parent.width - self.x - 200px);
+                                text: r.author + (r.tag != "" ? "   ·   " + r.tag : "");
+                                color: T.dim;
+                                font-size: T.small;
+                                overflow: elide;
+                            }
+                            Text {
+                                x: 52px;
+                                y: 28px;
+                                height: 16px;
+                                width: parent.width - 52px - 180px;
+                                text: r.desc;
+                                color: T.muted;
+                                font-size: T.small;
+                                overflow: elide;
+                            }
+                            Text {
+                                x: parent.width - 170px;
+                                width: 120px;
+                                height: parent.height;
+                                horizontal-alignment: right;
+                                vertical-alignment: center;
+                                text: r.downloads;
+                                color: T.dim;
+                                font-size: T.small;
+                            }
+                            Rectangle {
+                                x: parent.width - 36px;
+                                y: (parent.height - 18px) / 2;
+                                width: 18px;
+                                height: 18px;
+                                border-radius: 0px;
+                                border-width: 1px;
+                                border-color: r.selected ? T.accent : #4a4a4a;
+                                background: r.selected ? T.accent-dark : transparent;
+                                if r.selected: Glyph {
+                                    name: "check";
+                                    size: 12px;
+                                    color: T.accent;
+                                }
+                            }
+                        }
+                    }
+                }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Label {
+                        horizontal-stretch: 1;
+                        text: root.br-count == 0 ? @tr("Marca los que quieras (clic en la fila); las dependencias obligatorias se añaden solas.") : @tr("{} elegido(s): {}", root.br-count, root.br-picked);
+                        color: root.br-count == 0 ? T.dim : T.text;
+                        overflow: elide;
+                    }
+                    Btn {
+                        text: @tr("Cancelar");
+                        clicked => { root.br-open = false; }
+                    }
+                    Btn {
+                        text: @tr("Confirmar e instalar");
+                        glyph: "check";
+                        kind: 1;
+                        enabled: root.br-count > 0;
+                        clicked => { root.br-confirm(); }
+                    }
+                }
+            }
+        }
+    }
+
+    // visor de logs: a la izquierda los archivos por fecha, a la derecha el texto
+    if root.lg-open: Modal {
+        Rectangle {
+            width: root.width - 60px;
+            height: root.height - 50px;
+            background: T.panel;
+            border-width: 1px;
+            border-color: #3a3a3a;
+            VerticalLayout {
+                padding: 14px;
+                spacing: 8px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    Heading { text: @tr("Logs"); }
+                    Rectangle { horizontal-stretch: 1; }
+                    Btn {
+                        text: @tr("Abrir carpeta");
+                        glyph: "folder";
+                        clicked => { root.lg-folder(); }
+                    }
+                    Btn {
+                        text: @tr("Cerrar");
+                        clicked => { root.lg-open = false; }
+                    }
+                }
+                HorizontalLayout {
+                    vertical-stretch: 1;
+                    spacing: 8px;
+                    Rectangle {
+                        width: 330px;
+                        background: T.bg;
+                        border-width: 1px;
+                        border-color: T.border;
+                        ListView {
+                            x: 1px;
+                            y: 1px;
+                            width: parent.width - 2px;
+                            height: parent.height - 2px;
+                            for f[i] in root.lg-files: Rectangle {
+                                height: 24px;
+                                background: i == root.lg-sel ? T.accent-dark : lga.has-hover ? T.hover : transparent;
+                                Text {
+                                    x: 10px;
+                                    width: parent.width - 14px;
+                                    height: parent.height;
+                                    text: f;
+                                    color: i == root.lg-sel ? T.accent : T.text;
+                                    font-family: T.mono;
+                                    font-size: 11.5px;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                                lga := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.lg-pick(i); }
+                                }
+                            }
+                        }
+                        if root.lg-files.length == 0: Text {
+                            text: @tr("No hay logs todavía.");
+                            color: T.dim;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                    TextEdit {
+                        horizontal-stretch: 1;
+                        read-only: true;
+                        text: root.lg-text;
+                        font-size: 12px;
+                        wrap: no-wrap;
+                    }
+                }
+            }
+        }
+    }
+
+    // mundo nuevo
+    if root.nw-open: Modal {
+        Rectangle {
+            width: 520px;
+            height: nwl.preferred-height;
+            background: T.panel;
+            border-width: 1px;
+            border-color: #3a3a3a;
+            nwl := VerticalLayout {
+                padding: 18px;
+                spacing: 10px;
+                Heading { text: @tr("Mundo nuevo"); }
+                GridLayout {
+                    spacing-horizontal: 12px;
+                    spacing-vertical: 8px;
+                    Row {
+                        Label { text: @tr("Nombre"); }
+                        Field {
+                            text <=> root.nw-name;
+                            placeholder: "world2";
+                        }
+                    }
+                    Row {
+                        Label { text: @tr("Semilla"); }
+                        Field {
+                            text <=> root.nw-seed;
+                            placeholder: @tr("Vacío = al azar");
+                        }
+                    }
+                    Row {
+                        Label { text: @tr("Tipo de mundo"); }
+                        Combo {
+                            model: root.nw-types;
+                            current-index <=> root.nw-type;
+                            selected(i) => { root.nw-type-changed(i); }
+                        }
+                    }
+                    if root.nw-custom: Row {
+                        Label { text: "level-type"; }
+                        Field {
+                            text <=> root.nw-custom-type;
+                            placeholder: @tr("p. ej. minecraft:normal o terraforged");
+                        }
+                    }
+                    Row {
+                        Text { text: ""; }
+                        Label {
+                            text: root.nw-type-from;
+                            color: T.dim;
+                        }
+                    }
+                    Row {
+                        Text { text: ""; }
+                        Switch {
+                            text: @tr("Generar estructuras (aldeas, templos...)");
+                            checked <=> root.nw-structures;
+                        }
+                    }
+                }
+                Label {
+                    text: root.nw-note;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: end;
+                    Btn {
+                        text: @tr("Cancelar");
+                        clicked => { root.nw-open = false; }
+                    }
+                    Btn {
+                        text: @tr("Crear");
+                        glyph: "check";
+                        kind: 1;
+                        clicked => { root.nw-create(); }
+                    }
+                }
+            }
+        }
+    }
+
+    // inventario
+    if root.inv-open: Modal {
+        Rectangle {
+            width: 560px;
+            height: ivl.preferred-height;
+            background: T.panel;
+            border-width: 1px;
+            border-color: #3a3a3a;
+            ivl := VerticalLayout {
+                padding: 16px;
+                spacing: 10px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    Heading { text: root.inv-title; }
+                    Label { text: root.inv-sub; }
+                    Rectangle { horizontal-stretch: 1; }
+                    Btn {
+                        glyph: "x";
+                        kind: 3;
+                        clicked => { root.inv-open = false; }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    VerticalLayout {
+                        spacing: 2px;
+                        alignment: start;
+                        for c[i] in root.inv-armor: Cell {
+                            c: c;
+                            clicked => { root.inv-clicked(0, i); }
+                        }
+                        Rectangle { height: 8px; }
+                        for c[i] in root.inv-off: Cell {
+                            c: c;
+                            clicked => { root.inv-clicked(3, i); }
+                        }
+                    }
+                    VerticalLayout {
+                        spacing: 2px;
+                        alignment: start;
+                        for r in 3: HorizontalLayout {
+                            spacing: 2px;
+                            for k in 9: Cell {
+                                c: root.inv-main[r * 9 + k];
+                                clicked => { root.inv-clicked(1, r * 9 + k); }
+                            }
+                        }
+                        Rectangle { height: 8px; }
+                        HorizontalLayout {
+                            spacing: 2px;
+                            for c[i] in root.inv-hot: Cell {
+                                c: c;
+                                clicked => { root.inv-clicked(2, i); }
+                            }
+                        }
+                    }
+                }
+                Rectangle {
+                    height: 54px;
+                    background: T.field;
+                    border-width: 1px;
+                    border-color: T.border;
+                    Text {
+                        x: 8px;
+                        y: 4px;
+                        width: parent.width - 16px;
+                        height: parent.height - 8px;
+                        text: root.inv-detail == "" ? @tr("Clic en un objeto para ver sus datos.") : root.inv-detail;
+                        color: root.inv-detail == "" ? T.dim : T.muted;
+                        font-size: T.small;
+                        font-family: T.mono;
+                        wrap: word-wrap;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+    }
+
+    // progreso
+    if root.pg-open: Modal {
+        Rectangle {
+            width: 620px;
+            height: 360px;
+            background: T.panel;
+            border-width: 1px;
+            border-color: #3a3a3a;
+            VerticalLayout {
+                padding: 16px;
+                spacing: 10px;
+                Heading { text: root.pg-title; }
+                Rectangle {
+                    vertical-stretch: 1;
+                    background: T.console;
+                    border-width: 1px;
+                    border-color: T.border;
+                    ListView {
+                        x: 1px;
+                        y: 1px;
+                        width: parent.width - 2px;
+                        height: parent.height - 2px;
+                        content-y <=> root.pg-y;
+                        for l in root.pg-lines: Text {
+                            x: 8px;
+                            height: 17px;
+                            text: l.text;
+                            color: l.color;
+                            font-family: T.mono;
+                            font-size: 12px;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+                Label {
+                    text: root.pg-label;
+                    color: root.pg-failed ? T.red : root.pg-done ? T.accent : T.text;
+                    overflow: elide;
+                }
+                Bar {
+                    value: root.pg-done ? 1 : root.pg-value;
+                }
+                HorizontalLayout {
+                    alignment: end;
+                    Btn {
+                        text: root.pg-done ? @tr("Cerrar") : @tr("Trabajando…");
+                        kind: root.pg-done ? 1 : 0;
+                        enabled: root.pg-done;
+                        clicked => { root.pg-close(); }
+                    }
+                }
+            }
+        }
+    }
+
+    // diálogo (avisos, confirmaciones, preguntas)
+    if root.dlg-open: Modal {
+        FocusScope {
+            key-pressed(e) => {
+                if e.text == Key.Escape {
+                    root.dlg-result(-1, root.dlg-value);
+                    return accept;
+                }
+                return reject;
+            }
+            Rectangle {
+                width: 460px;
+                height: dl.preferred-height;
+                background: T.panel;
+                border-width: 1px;
+                border-color: #3a3a3a;
+                dl := VerticalLayout {
+                    padding: 18px;
+                    spacing: 12px;
+                    Heading { text: root.dlg-title; }
+                    Text {
+                        text: root.dlg-text;
+                        color: T.text;
+                        wrap: word-wrap;
+                    }
+                    if root.dlg-input: Field {
+                        text <=> root.dlg-value;
+                        init => {
+                            self.grab();
+                        }
+                        accepted(t) => { root.dlg-result(0, t); }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: end;
+                        for b[i] in root.dlg-buttons: Btn {
+                            text: b;
+                            kind: i == root.dlg-danger ? 2 : i == 0 ? 1 : 0;
+                            clicked => { root.dlg-result(i, root.dlg-value); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

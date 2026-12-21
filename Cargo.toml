@@ -1,0 +1,50 @@
+[package]
+name = "mc-server-tool"
+version = "4.6.1"
+edition = "2021"
+description = "Crea, configura y administra servidores de Minecraft desde una sola ventana"
+license = "Apache-2.0"
+repository = "https://github.com/kemonogoat/mc-server-tool"
+readme = "README.md"
+keywords = ["minecraft", "server", "manager", "slint"]
+categories = ["games", "gui"]
+
+[dependencies]
+slint = { version = "1.19", default-features = false, features = ["std", "backend-winit", "renderer-software", "software-renderer-path", "compat-1-2", "unstable-winit-030"] }
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde_json = "1"
+sys-locale = "0.3"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+flate2 = "1"
+tar = "0.4"
+sha1 = "0.11"
+sha2 = "0.11"
+md-5 = "0.11"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+regex = "1"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "ico", "gif", "bmp", "webp"] }
+rfd = "0.18"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+sysinfo = { version = "0.40", default-features = false, features = ["system"] }
+
+[build-dependencies]
+slint-build = "1.19"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.dev]
+opt-level = 1
+debug = 0
+
+[profile.dev.package."*"]
+opt-level = 2

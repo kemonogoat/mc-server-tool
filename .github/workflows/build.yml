@@ -1,0 +1,75 @@
+# Compila el binario de Windows y Linux en cada tag v* o a mano.
+# Con un tag, además publica una release con el .zip de Windows y el .tar.gz y .AppImage de Linux.
+name: build
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Compilar
+        shell: pwsh
+        run: |
+          cargo build --release
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path target/release/mc-server-tool.exe -DestinationPath dist/mc-server-tool-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mc-server-tool-windows-x64
+          path: dist/mc-server-tool-windows-x64.zip
+
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Dependencias
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-dev
+      - name: Compilar
+        run: |
+          cargo build --release
+          mkdir -p dist/mc-server-tool
+          cp target/release/mc-server-tool assets/icon.png dist/mc-server-tool/
+          tar -C dist -czf dist/mc-server-tool-linux-x64.tar.gz mc-server-tool
+      - name: AppImage
+        run: |
+          A=dist/AppDir
+          mkdir -p $A/usr/bin $A/usr/lib
+          cp target/release/mc-server-tool $A/usr/bin/
+          cp assets/icon.png $A/mc-server-tool.png
+          # librerías de teclado que no todas las distros traen; fontconfig se usa el del sistema
+          for l in libxkbcommon.so.0 libxkbcommon-x11.so.0; do cp -L $(ldconfig -p | awk -v l=$l '$1==l {print $NF; exit}') $A/usr/lib/; done
+          printf '[Desktop Entry]\nType=Application\nName=MC Server Tool\nExec=mc-server-tool\nIcon=mc-server-tool\nCategories=Game;Utility;\nStartupWMClass=mc-server-tool\n' > $A/mc-server-tool.desktop
+          printf '#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\n# las de teclado del sistema si existen (las incluidas son de respaldo)\nif ! ldconfig -p 2>/dev/null | grep -q libxkbcommon-x11.so.0; then export LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; fi\nexec "$HERE/usr/bin/mc-server-tool" "$@"\n' > $A/AppRun
+          chmod +x $A/AppRun
+          wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -O appimagetool
+          chmod +x appimagetool
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool $A dist/mc-server-tool-linux-x64.AppImage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mc-server-tool-linux-x64
+          path: |
+            dist/mc-server-tool-linux-x64.tar.gz
+            dist/mc-server-tool-linux-x64.AppImage
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
