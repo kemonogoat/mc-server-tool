@@ -21,6 +21,12 @@ MC Server Tool lleva todo el ciclo de un servidor de Minecraft: descargarlo e in
 
 Está escrita en **Rust** con interfaz **Slint** renderizada por software: un solo binario, sin dependencias, sin GPU y con unos 30 MB de RAM.
 
+<p align="center">
+  <img src="docs/img/consola-crash.png" width="49%" alt="Consola con el análisis de un crash">
+  <img src="docs/img/buscador.png" width="49%" alt="Buscador de mods de Modrinth con filtros">
+</p>
+<p align="center"><sub>Izquierda: consola con colores y resumen de un crash. Derecha: buscador de Modrinth con sus filtros.</sub></p>
+
 ## Índice
 
 - [Características](#características)

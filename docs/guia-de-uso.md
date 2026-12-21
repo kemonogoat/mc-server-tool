@@ -106,6 +106,8 @@ Muestra la salida del servidor en tiempo real (las últimas 5000 líneas).
 
 Si el servidor se cae, la última línea de la consola aparece en grande:
 
+![Consola con el resumen de un crash](img/consola-crash.png)
+
 ```
 CRASH SUSPECT: Create (create)
 [mc-server-tool] Causa: Ticking entity — java.lang.NullPointerException: …
@@ -143,6 +145,8 @@ Cada fila muestra el icono, el nombre, la versión y el autor, leídos del propi
 ## Descargar de Modrinth y CurseForge
 
 El buscador funciona como el de un launcher: buscas, marcas varios y confirmas al final.
+
+![Buscador de Modrinth con filtros](img/buscador.png)
 
 - **Fuente:** Modrinth o CurseForge. CurseForge necesita una clave de API gratuita de [console.curseforge.com](https://console.curseforge.com) → *API keys*; se pide una vez y se guarda.
 - **Pestañas:** mods, modpacks, plugins o datapacks, según el servidor.
