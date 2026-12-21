@@ -6,7 +6,7 @@
 
 <p align="center">
   Crea, configura y administra servidores de Minecraft desde una sola ventana.<br>
-  Vanilla · Calcite · Paper · Purpur · Fabric · Quilt · Forge · NeoForge — Windows y Linux
+  Vanilla · Calcite · Paper · Purpur · Fabric · Quilt · Forge · NeoForge — Linux y Windows
 </p>
 
 <p align="center">
@@ -17,9 +17,9 @@
 
 ---
 
-MC Server Tool lleva todo el ciclo de un servidor de Minecraft: descargarlo e instalarlo con la Java adecuada, abrirlo a tus amigos sin tocar el router, gestionar mods, mundos y jugadores, y explicar en una línea por qué se cayó.
+MC Server Tool simplifica todo el ciclo de crear un servidor, desde descargar el modloader, configurar java y argumentos JVM, tuneles de enrutamiento gratuito mediante playit.gg u otros servicios para jugar con amigos de forma rápida y sencilla sin pagar hosts, gestionar mods, datapacks, plugins, mundos y jugadores, asistente de crashes y recomendaciones para separar mods de cliente vs mods de server, optimizando la experiencia y rendimiento para ambas partes.
 
-Está escrita en **Rust** con interfaz **Slint** renderizada por software: un solo binario, sin dependencias, sin GPU y con unos 30 MB de RAM.
+Escrito en **Rust** con interfaz **Slint** renderizada por software: un solo binario, sin dependencias, sin GPU y un uso de aprox. 30 MB de RAM.
 
 <p align="center">
   <img src="docs/img/consola-crash.png" width="49%" alt="Consola con el análisis de un crash">
@@ -49,7 +49,7 @@ Está escrita en **Rust** con interfaz **Slint** renderizada por software: un so
 | **Mods, plugins y datapacks** | Activar y desactivar, añadir `.jar`, `.zip`, carpetas y modpacks (`.mrpack`, CurseForge) arrastrando, y descargar de **Modrinth** y **CurseForge** con sus propios filtros. |
 | **Pack para clientes** | Detecta los mods de solo cliente, los quita del servidor y genera un `.zip` para los jugadores con [modSyncer](https://github.com/kemonogoat/modSyncer). |
 | **Mundos** | Mundo activo, alternativos, copias de seguridad fechadas con restauración en un clic, importación, exportación y creación con semilla y tipos de mundo de los mods. |
-| **Miembros** | Conectados con ping, whitelist, operadores, baneos e inventario de cualquier jugador. |
+| **Miembros** | Conectados con ping, whitelist, operadores, baneos e inventario de cualquier jugador desde la herramienta. |
 | **Configs y ajustes** | Editor de `server.properties` y de las configuraciones de mods y plugins; ajustes comunes con controles. |
 
 La lista completa, página por página, está en la [guía de uso](docs/guia-de-uso.md).
@@ -64,19 +64,19 @@ Descarga la última versión de [Releases](https://github.com/kemonogoat/mc-serv
 | Linux | `mc-server-tool-linux-x64.tar.gz` | Extrae y ejecuta `mc-server-tool`. |
 | Windows 10/11 | `mc-server-tool-windows-x64.zip` | Extrae y ejecuta `mc-server-tool.exe`. |
 
-No hace falta instalar Java: la aplicación descarga la que necesita cada servidor. En Linux crea su propia entrada en el menú de aplicaciones.
+No hace falta instalar Java: la herramienta descarga la que necesita cada servidor.
 
 ## Primeros pasos
 
 1. Pulsa **Nuevo servidor**, elige el tipo y la versión, y pulsa **Crear servidor**.
-2. Elige cómo entrarán tus amigos en **Host** (playit.gg si no sabes cuál).
-3. Pulsa **Encender**. Cuando esté en marcha, haz clic en la IP de la cabecera para copiarla y pásala.
+2. Elige cómo entrarán tus amigos en **Host** (playit.gg si no sabes cuál ni te quieres complicar).
+3. Pulsa **Encender** y copia la IP en la parte superior y pásasela a tus amigos.
 
-Si ya tienes servidores, pulsa **Añadir** y elige su carpeta: la aplicación detecta el tipo y la versión.
+Si ya tienes servidores en una carpeta, pulsa **Añadir** y elige su carpeta: la aplicación detecta el tipo y la versión.
 
 ## Idiomas
 
-La interfaz sigue el idioma del sistema: **español, inglés, portugués, alemán, ruso, chino y japonés**. Cualquier otro idioma usa el inglés. Para forzar uno: `MCST_LANG=en mc-server-tool`.
+**español, inglés, portugués, alemán, ruso, chino y japonés**. Para forzar uno: `MCST_LANG=en mc-server-tool`.
 
 ## Documentación
 
