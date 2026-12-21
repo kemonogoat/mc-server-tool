@@ -2,6 +2,18 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); las versiones siguen [SemVer](https://semver.org/lang/es/).
 
+## [4.7.0] — 2026-12-21
+
+### Añadido
+- **e4mc** como método de host: la app instala el mod en servidores Fabric, Quilt, Forge y NeoForge si existe para su versión, y muestra la dirección que da al arrancar.
+- Pros y contras de cada método de host en el selector; playit.gg primero (el más fácil) y Tailscale después (la mejor conexión).
+- `tools/i18n_check.py`: comprueba la tabla de traducciones contra el código; el CI lo ejecuta en cada versión.
+- `CONTRIBUTING.md` y secciones del README sobre cómo entran tus amigos, la clave de API de CurseForge e idiomas.
+
+### Cambiado
+- Limpieza de código sin usar (funciones, propiedades y callbacks de la interfaz) y de traducciones que ya no se usaban.
+- La ayuda del host en el asistente tiene sitio para cuatro líneas.
+
 ## [4.6.1] — 2026-12-21
 
 ### Documentación

@@ -62,7 +62,7 @@ El asistente pide, en orden:
 | **RAM** | En GB. Se convierte en `-Xms`/`-Xmx`. |
 | **Recolector** | G1 con los flags de Aikar (recomendado) o ZGC generacional (Java 21+, para mucha RAM). |
 | **Cuentas** | Premium (`online-mode=true`) o no premium. |
-| **Host** | Cómo entrarán tus amigos. Ver [host y conexión](host.md). |
+| **Host** | Cómo entrarán tus amigos: playit.gg, Tailscale, ZeroTier, e4mc, IP propia o solo LAN, cada uno con sus pros y contras en el propio selector. Ver [host y conexión](host.md). |
 | **Puerto** | 25565 por defecto. |
 
 Al pulsar **Crear servidor**, la aplicación:
@@ -74,7 +74,7 @@ Al pulsar **Crear servidor**, la aplicación:
    2. Una Java ya instalada en el sistema con la versión correcta.
    3. Eclipse Temurin o Azul Zulu, descargadas (Zulu cubre Java 8).
 
-   Las Java descargadas se guardan en `runtimes/` y se comparten entre servidores.
+   Las Java descargadas se guardan en `runtimes/` y se comparten entre servidores. Se descomprimen ahí sin instalarse en el sistema, así que no aparecen en el menú de aplicaciones.
 4. Escribe la EULA aceptada, `server.properties`, los flags JVM y los scripts `start.sh` y `start.bat`, para poder arrancar el servidor sin la aplicación (por ejemplo, en una VPS).
 
 **Calcite** es un servidor vanilla escrito en Rust ([tinuxongit/calcite](https://github.com/tinuxongit/calcite)): no usa Java, gasta mucha menos RAM y admite datapacks, pero no mods y solo versiones modernas.

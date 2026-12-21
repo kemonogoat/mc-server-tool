@@ -227,7 +227,6 @@ export component AppWindow inherits Window {
     callback add-folder();
     callback open-location();
     callback new-server();
-    callback change-icon(int);
     callback rename-done(int, string);
     callback server-menu(int);
 
@@ -277,7 +276,6 @@ export component AppWindow inherits Window {
     in property <[ConLine]> con-lines;
     in-out property <string> con-cmd;
     in-out property <length> con-y;
-    in property <bool> con-follow: true;
     callback con-send(string);
     callback con-copy();
     callback con-clear();
@@ -2159,7 +2157,8 @@ export component AppWindow inherits Window {
                     spacing: 10px;
                     Rectangle { width: T.lw + 6px; }
                     Label {
-                        height: 36px;
+                        height: 64px;
+                        vertical-alignment: top;
                         text: root.wz-host >= 0 ? root.host-helps[root.wz-host] : @tr("Cómo entran tus amigos. MC Server Tool instala y conecta el servicio y te da la IP.");
                         color: T.dim;
                         wrap: word-wrap;

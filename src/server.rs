@@ -244,6 +244,7 @@ impl Server {
             let mut g = self.inner.lock().unwrap();
             g.lines.clear();
         }
+        crate::host::e4mc_reset(&self.dir);
         self.emit(trf!("[mc-server-tool] Encendiendo {}...", self.name()));
         let mut c = Command::new(&cmd[0]);
         c.args(&cmd[1..]).current_dir(&self.dir).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
@@ -313,6 +314,7 @@ impl Server {
             } else {
                 trf!("[mc-server-tool] El servidor se cerró con código {}.", code)
             });
+            crate::host::e4mc_reset(&me.dir);
             // ¿crash? resumen al grano al final de la consola y el informe entero en logs/
             let (since, console) = {
                 let g = me.inner.lock().unwrap();
@@ -356,6 +358,9 @@ impl Server {
 
     fn parse(&self, line: &str) {
         let r = re();
+        if let Some(d) = line.split("Domain assigned: ").nth(1) {
+            crate::host::e4mc_domain(&self.dir, d.trim());
+        }
         let mut ping_now = false;
         {
             let mut g = self.inner.lock().unwrap();

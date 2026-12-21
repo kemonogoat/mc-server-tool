@@ -13,7 +13,7 @@ MC Server Tool guarda poco y en texto plano: todo se puede leer y editar a mano,
 | Archivo | Contenido |
 |---|---|
 | `settings.properties` | Ajustes de la aplicación (ver abajo). |
-| `runtimes/` | Las Java descargadas (GraalVM, Temurin, Zulu), compartidas por todos los servidores. |
+| `runtimes/` | Las Java descargadas (GraalVM, Temurin, Zulu), compartidas por todos los servidores. Son archivos comprimidos descomprimidos aquí: no se instala nada en el sistema ni se añaden entradas al menú de aplicaciones. |
 | `modrinth-sides.json` | Caché de qué lado (cliente o servidor) es cada mod según Modrinth. |
 | `icon.png` | Icono de la entrada del menú de aplicaciones (Linux). |
 
@@ -54,7 +54,7 @@ Además de los archivos normales de Minecraft (`server.properties`, `eula.txt`, 
 | `ramMb` | RAM máxima en MB. |
 | `gc` | Recolector: `AIKAR` (G1) o `ZGC`. |
 | `premium` | `true` para cuentas premium (`online-mode=true`). |
-| `host` | `playit`, `tailscale`, `zerotier`, `own` o `lan`. |
+| `host` | `playit`, `tailscale`, `zerotier`, `e4mc`, `own` o `lan`. |
 | `zerotierNet` | ID de la red de ZeroTier. |
 | `jar` | Jar del servidor (Vanilla, Paper, Purpur, Fabric, Quilt). |
 | `unixArgs` / `winArgs` | Archivo de argumentos de Forge y NeoForge modernos (`@libraries/…/unix_args.txt`). |

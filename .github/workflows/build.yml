@@ -32,6 +32,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
+      - name: Traducciones completas
+        run: python3 tools/i18n_check.py
       - name: Dependencias
         run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-dev
       - name: Compilar

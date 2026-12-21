@@ -19,10 +19,15 @@ Los mods de solo cliente (Sodium, Iris, OptiFine, minimapas…) son una causa fr
 1. Comprueba que el servidor está **encendido** y que copias la IP de la cabecera, no otra.
 2. Con **playit.gg**, acepta el agente la primera vez (la cabecera lo pide).
 3. Con **Tailscale** o **ZeroTier**, tus amigos tienen que estar en tu red (invitados o autorizados con **Auth**).
-4. Con **IP propia**, si UPnP falla abre el puerto a mano. Con CGNAT no funciona: cambia a playit.gg.
-5. En servidores **no premium**, los jugadores con launcher no oficial deben usar la misma versión del juego.
+4. Con **e4mc**, la dirección cambia en cada arranque: copia la nueva de la cabecera después de encender.
+5. Con **IP propia**, si UPnP falla abre el puerto a mano. Con CGNAT no funciona: cambia a playit.gg.
+6. En servidores **no premium**, los jugadores con launcher no oficial deben usar la misma versión del juego.
 
 Detalles de cada método en [host y conexión](host.md).
+
+## Me aparecen entradas de Java en el menú de aplicaciones
+
+No las crea MC Server Tool: las Java que descarga se descomprimen en su carpeta `runtimes/` y no se instalan en el sistema. Las entradas como «OpenJDK Java», «JConsole» o «JShell» vienen de paquetes de Java instalados con el gestor de paquetes de tu distro (por ejemplo `jdk21-openjdk`). La única entrada que crea la app es la suya, «MC Server Tool».
 
 ## «No se pudo iniciar» o falta Java
 
@@ -34,7 +39,7 @@ Si el servidor no se apaga en 60 segundos, la aplicación pregunta si forzarlo. 
 
 ## El buscador de CurseForge no muestra nada
 
-CurseForge necesita una clave de API gratuita de [console.curseforge.com](https://console.curseforge.com) → *API keys*. Pégala cuando el buscador la pida.
+CurseForge exige una clave de API propia y gratuita; el proyecto no incluye ninguna. Créala en [console.curseforge.com](https://console.curseforge.com) → *API keys* y pégala cuando el buscador la pida. Si dice *la clave de CurseForge no es válida*, genera otra y vuelve a pegarla. La clave solo se guarda en tu equipo.
 
 ## La interfaz sale en otro idioma
 

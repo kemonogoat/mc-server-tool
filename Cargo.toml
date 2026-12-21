@@ -1,6 +1,6 @@
 [package]
 name = "mc-server-tool"
-version = "4.6.1"
+version = "4.7.0"
 edition = "2021"
 description = "Crea, configura y administra servidores de Minecraft desde una sola ventana"
 license = "Apache-2.0"

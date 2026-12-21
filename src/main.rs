@@ -784,11 +784,6 @@ pub fn ram_gb(mb: i32) -> String {
     format!("{:.1}", mb as f32 / 1024.0)
 }
 
-#[allow(dead_code)]
-pub fn ram_label(mb: i32) -> String {
-    fmt_ram(mb as i64)
-}
-
 pub fn port_choices(current: Option<i32>) -> Vec<i32> {
     let used: Vec<i32> = with(|st| st.servers.clone()).iter().map(|d| server::of(d).port().parse().unwrap_or(0)).filter(|p| Some(*p) != current).collect();
     let mut v = Vec::new();
@@ -803,14 +798,6 @@ pub fn port_choices(current: Option<i32>) -> Vec<i32> {
         p += 1;
     }
     v
-}
-
-pub fn port_label(p: i32) -> String {
-    if p == 25565 {
-        tr("25565 (el normal de Minecraft)").into()
-    } else {
-        p.to_string()
-    }
 }
 
 pub fn java_label(j: &JavaChoice) -> String {
@@ -1241,7 +1228,6 @@ fn main() {
     ui_.on_add_folder(add_folder);
     ui_.on_open_location(|| open_path(&location()));
     ui_.on_new_server(open_wizard);
-    ui_.on_change_icon(|i| change_icon(i as usize));
     ui_.on_rename_done(|i, t| rename_server(i as usize, t.to_string()));
     ui_.on_server_menu(|i| server_menu(i as usize));
     ui_.on_power(power);

@@ -1,5 +1,5 @@
-//! Cómo entran los amigos: playit.gg, ZeroTier, Tailscale o IP propia (UPnP). Instala lo que haga falta,
-//! conecta y deja la dirección para compartir en `status(dir).addr`.
+//! Cómo entran los amigos: playit.gg, Tailscale, ZeroTier, e4mc, IP propia (UPnP) o solo LAN.
+//! Instala lo que haga falta, conecta y deja la dirección para compartir en `status(dir).addr`.
 
 use crate::i18n::tr;
 use crate::trf;
@@ -19,10 +19,12 @@ pub enum Kind {
     Playit,
     ZeroTier,
     Tailscale,
+    E4mc,
     Own,
 }
 
-pub const KINDS: [Kind; 5] = [Kind::Playit, Kind::Tailscale, Kind::ZeroTier, Kind::Own, Kind::Lan];
+/// En el orden del selector: el más fácil primero, luego el de mejor conexión.
+pub const KINDS: [Kind; 6] = [Kind::Playit, Kind::Tailscale, Kind::ZeroTier, Kind::E4mc, Kind::Own, Kind::Lan];
 
 impl Kind {
     pub fn id(self) -> &'static str {
@@ -31,6 +33,7 @@ impl Kind {
             Kind::Playit => "playit",
             Kind::ZeroTier => "zerotier",
             Kind::Tailscale => "tailscale",
+            Kind::E4mc => "e4mc",
             Kind::Own => "own",
         }
     }
@@ -43,25 +46,28 @@ impl Kind {
             Kind::Playit => "playit.gg",
             Kind::ZeroTier => "ZeroTier",
             Kind::Tailscale => "Tailscale",
+            Kind::E4mc => "e4mc",
             Kind::Own => tr("IP propia (abrir puertos)"),
         }
     }
-    /// Qué tiene que hacer cada uno, en corto.
+    /// Qué hace la app, qué hacen tus amigos, y pros y contras.
     pub fn help(self) -> &'static str {
         match self {
             Kind::Lan => tr("Solo entra quien esté en tu misma red. Comparte la IP de arriba."),
-            Kind::Playit => tr("MC Server Tool instalará playit. La primera vez acepta el agente en playit.gg (vale como invitado). Tus amigos no instalan nada."),
-            Kind::ZeroTier => tr("MC Server Tool instalará ZeroTier. Crea una red en my.zerotier.com, pega su ID y marca «Auth» a cada equipo. Tus amigos se unen con el mismo ID."),
-            Kind::Tailscale => tr("MC Server Tool instalará Tailscale y abrirá el inicio de sesión. Tus amigos instalan Tailscale y tú los invitas en login.tailscale.com."),
-            Kind::Own => tr("MC Server Tool abrirá el puerto por UPnP. Si el router no deja, ábrelo a mano (TCP). Con CGNAT no sirve: usa playit."),
+            Kind::Playit => tr("Solo tú instalas el agente de playit (lo hace la app); la primera vez acéptalo en playit.gg, vale como invitado. Tus amigos entran con la dirección sin instalar nada. Pros: lo más fácil y funciona con CGNAT. Contras: el tráfico pasa por playit, con algo más de ping."),
+            Kind::ZeroTier => tr("La app instala ZeroTier. Crea una red en my.zerotier.com, pega su ID y marca «Auth» a cada equipo. Pros: conexión directa entre equipos. Contras: todos instalan ZeroTier y se unen a la red; suele ir algo peor que Tailscale."),
+            Kind::Tailscale => tr("La app instala Tailscale y abre el inicio de sesión; invita a tus amigos en login.tailscale.com. Pros: la mejor conexión, directa y estable. Contras: todos instalan Tailscale e inician sesión."),
+            Kind::E4mc => tr("La app instala el mod e4mc en el servidor si existe para tu versión (solo Fabric, Quilt, Forge y NeoForge). Tus amigos entran con la dirección sin instalar nada. Pros: ligero, de código abierto y sin programas aparte. Contras: la dirección cambia en cada arranque y está pensado para partidas cortas."),
+            Kind::Own => tr("La app abre el puerto por UPnP; si el router no deja, ábrelo a mano (TCP). Pros: conexión directa sin intermediarios. Contras: depende del router, muestra tu IP pública y con CGNAT no funciona."),
         }
     }
     pub fn note(self) -> &'static str {
         match self {
             Kind::Lan => tr("solo tu red local"),
-            Kind::Playit => tr("recomendado · tus amigos no instalan nada"),
-            Kind::ZeroTier => tr("red virtual · tus amigos instalan ZeroTier"),
-            Kind::Tailscale => tr("red privada · tus amigos instalan Tailscale"),
+            Kind::Playit => tr("el más fácil · tus amigos no instalan nada"),
+            Kind::ZeroTier => tr("red virtual · todos instalan ZeroTier"),
+            Kind::Tailscale => tr("la mejor conexión · todos instalan Tailscale"),
+            Kind::E4mc => tr("ligero · solo con mods · tus amigos no instalan nada"),
             Kind::Own => tr("tu IP pública · abre el puerto"),
         }
     }
@@ -155,13 +161,14 @@ pub fn ensure(dir: PathBuf) {
             Kind::Tailscale => tailscale(&dir, port),
             Kind::ZeroTier => zerotier(&dir, port, &net),
             Kind::Own => own(&dir, port),
+            Kind::E4mc => e4mc(&dir),
             Kind::Lan => Ok(String::new()),
         };
         match r {
             Ok(a) => set(&dir, |s| {
                 s.addr = a;
                 s.busy = false;
-                if kind != Kind::Own {
+                if kind != Kind::Own && kind != Kind::E4mc {
                     s.note.clear();
                     s.url.clear();
                 }
@@ -663,4 +670,101 @@ fn own(dir: &Path, port: u16) -> Res<String> {
         None => note(dir, manual, ""),
     }
     Ok(with_port(&public, port))
+}
+
+// ───────────────────────────── e4mc ─────────────────────────────
+
+/// Instala el mod e4mc en el servidor si hace falta. La dirección la da el propio mod al arrancar
+/// («Domain assigned: …» en la consola) y cambia en cada arranque.
+fn e4mc(dir: &Path) -> Res<String> {
+    let meta = crate::core::load_meta(dir);
+    let loader = crate::core::Loader::from_id(meta.get("loader").map(String::as_str).unwrap_or("VANILLA"));
+    if !loader.modded() {
+        return Err(tr("e4mc es un mod: solo funciona con Fabric, Quilt, Forge o NeoForge.").into());
+    }
+    let mods = dir.join("mods");
+    let has = fs::read_dir(&mods).into_iter().flatten().flatten().any(|e| {
+        let n = e.file_name().to_string_lossy().to_lowercase();
+        n.starts_with("e4mc") && n.ends_with(".jar")
+    });
+    if !has {
+        let mc = meta.get("mc").cloned().unwrap_or_default();
+        let l = loader.name().to_lowercase();
+        let loaders = if l == "quilt" { r#"["quilt","fabric"]"#.to_string() } else { format!(r#"["{l}"]"#) };
+        let url = format!(
+            "https://api.modrinth.com/v2/project/e4mc/version?loaders={}&game_versions={}",
+            enc(&loaders),
+            enc(&format!(r#"["{mc}"]"#))
+        );
+        let vs = get_json(&url)?;
+        let arr = vs.as_array().cloned().unwrap_or_default();
+        let v = arr.iter().find(|v| v["version_type"] == "release").or(arr.first()).ok_or_else(|| trf!("e4mc no está disponible para {} {}.", loader.name(), mc))?;
+        let files = v["files"].as_array().cloned().unwrap_or_default();
+        let f = files.iter().find(|f| f["primary"] == true).or(files.first()).ok_or_else(|| tr("la versión no tiene archivos").to_string())?;
+        fs::create_dir_all(&mods).map_err(|e| e.to_string())?;
+        let dest = mods.join(json_str(&f["filename"]));
+        download(&json_str(&f["url"]), &dest, "e4mc")?;
+        let sha = json_str(&f["hashes"]["sha1"]);
+        if !sha.is_empty() {
+            verify(&dest, "SHA-1", &sha)?;
+        }
+    }
+    let addr = status(dir).addr;
+    if addr.is_empty() {
+        note(dir, tr("La dirección de e4mc aparece al encender el servidor y cambia en cada arranque."), "");
+    }
+    Ok(addr)
+}
+
+/// La consola del servidor dio la dirección de e4mc.
+pub fn e4mc_domain(dir: &Path, domain: &str) {
+    if kind_of(dir) == Kind::E4mc {
+        set(dir, |s| {
+            s.addr = domain.to_string();
+            s.note.clear();
+            s.url.clear();
+        });
+    }
+}
+
+/// El servidor se apagó o va a arrancar: la dirección de e4mc ya no vale.
+pub fn e4mc_reset(dir: &Path) {
+    if kind_of(dir) == Kind::E4mc {
+        set(dir, |s| {
+            s.addr.clear();
+            s.note = tr("La dirección de e4mc aparece al encender el servidor y cambia en cada arranque.").into();
+        });
+    }
+}
+
+fn enc(s: &str) -> String {
+    s.bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    /// Necesita red: `cargo test e4mc -- --ignored`.
+    #[test]
+    #[ignore]
+    fn e4mc_installs_mod() {
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let d = std::env::temp_dir().join(format!("mcst-e4mc-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("mc-server-tool.properties"), "loader=FABRIC\nmc=1.21.1\nhost=e4mc\n").unwrap();
+        assert_eq!(super::e4mc(&d).unwrap(), "");
+        let jar = std::fs::read_dir(d.join("mods")).unwrap().flatten().map(|e| e.file_name().to_string_lossy().to_string()).find(|n| n.starts_with("e4mc"));
+        println!("instalado: {jar:?}");
+        assert!(jar.is_some());
+        super::e4mc_domain(&d, "ejemplo.e4mc.link");
+        assert_eq!(super::status(&d).addr, "ejemplo.e4mc.link");
+        std::fs::write(d.join("mc-server-tool.properties"), "loader=PAPER\nmc=1.21.1\nhost=e4mc\n").unwrap();
+        assert!(super::e4mc(&d).is_err());
+        let _ = std::fs::remove_dir_all(&d);
+    }
 }

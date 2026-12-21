@@ -14,7 +14,6 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 #[derive(Clone, Default)]
-#[allow(dead_code)]
 pub struct Hit {
     pub cf: bool,
     pub id: String,

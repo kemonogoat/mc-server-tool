@@ -231,14 +231,6 @@ pub fn fmt_bytes(b: i64) -> String {
     }
 }
 
-pub fn fmt_ram(mb: i64) -> String {
-    if mb % 1024 == 0 {
-        trf!("{} GB", mb / 1024)
-    } else {
-        format!("{:.1} GB", mb as f64 / 1024.0)
-    }
-}
-
 pub fn ago(ms: u128) -> String {
     let s = ms / 1000;
     if s < 60 {

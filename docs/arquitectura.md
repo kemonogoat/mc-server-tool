@@ -10,6 +10,7 @@ ui/
   widgets.slint     Tema (global T) y controles propios: Btn, Field, Combo, Check, Switch, Avatar, Modal…
   app.slint         La ventana: lista de servidores, cabecera, páginas, diálogos y menús
 i18n/strings.tsv    Tabla de textos: es (original) + en, pt, de, ru, zh, ja
+tools/i18n_check.py Comprueba la tabla contra el código (textos que faltan, sobran o con huecos distintos)
 src/
   main.rs           Arranque, estado global, lista de servidores, cabecera, asistente, menús y temporizador
   pages.rs          Páginas del servidor elegido: consola, mods, datapacks, mundos, configs, miembros, ajustes, logs
@@ -19,7 +20,7 @@ src/
   pack.rs           Lado de cada mod, importación de modpacks, pack para clientes y modSyncer
   mods.rs           Lectura de metadatos de mods/plugins/datapacks, detector de mods de cliente, tipos de mundo
   crash.rs          Análisis de crashes y lectura de logs
-  host.rs           playit.gg, Tailscale, ZeroTier, UPnP y detección de CGNAT
+  host.rs           playit.gg, Tailscale, ZeroTier, e4mc, UPnP y detección de CGNAT
   nbt.rs            NBT binario y SNBT, para inventarios
   icons.rs          Iconos de servidor (grande y server-icon.png de 64 px)
   i18n.rs           Idioma, búsqueda de traducciones y la macro trf!

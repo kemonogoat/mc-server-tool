@@ -37,6 +37,7 @@ MCST_LIVE=/ruta/vacía cargo test create_start_stop -- --ignored --nocapture
 | `server::…::captures_stderr` | La consola recoge stdout y stderr del proceso. |
 | `mods::…::world_types_of_dir` | Tipos de mundo de un servidor real (`MCST_TEST_DIR`, `MCST_TEST_MC`). |
 | `server::live::create_start_stop` | Crea un servidor Vanilla real, lo enciende y lo apaga (ignorado por defecto; descarga ~50 MB). |
+| `host::tests::e4mc_installs_mod` | Descarga e4mc de Modrinth en un servidor Fabric temporal y recoge su dirección (ignorado por defecto; necesita red). |
 
 ### Variables de entorno
 
@@ -77,7 +78,7 @@ Todos los textos están en `i18n/strings.tsv`: una fila por texto, columnas sepa
    - Slint: `text: @tr("Abrir logs");` o con huecos `@tr("{} elegido(s): {}", a, b)`.
    - Rust: `tr("Abrir logs")` o `trf!("Jugador: {}", nombre)`.
 2. Añade su fila a `i18n/strings.tsv` con las siete columnas.
-3. Comprueba que cada traducción tiene **los mismos huecos** `{}` / `{n}` y los mismos `\n` que el original.
+3. Ejecuta `python3 tools/i18n_check.py`: avisa de los textos sin fila (**FALTA**), las filas que ya no se usan (**SOBRA**, se borran con `--prune`) y las traducciones con distinto número de huecos `{}` o de `\n` (**MAL**).
 
 Un texto sin fila se muestra en español.
 
@@ -95,7 +96,7 @@ Un texto sin fila se muestra en español.
 
 ## Publicar una versión
 
-1. Sube la versión en `Cargo.toml` y añade la entrada en `CHANGELOG.md`.
+1. Sube la versión en `Cargo.toml`, añade la entrada en `CHANGELOG.md` y comprueba `python3 tools/i18n_check.py`.
 2. Haz commit y sube la rama.
 3. Crea la etiqueta y súbela aparte:
 
