@@ -1,7 +1,7 @@
 //! Fallen Cities: el mod de ciudades abandonadas de la lista de complementarios.
 //!
-//! No está en Modrinth y su repositorio es privado, así que el jar se baja de la API de GitHub con el token
-//! del propio usuario o, si no tiene acceso, se coge de su carpeta de Descargas. Con él van los mods que
+//! No está en Modrinth: el jar se baja de su última release de GitHub o, si no se puede, se coge de la carpeta
+//! de Descargas. Con él van los mods que
 //! necesita (Create y compañía) y los de sus vehículos, estos sí de Modrinth.
 //!
 //! Los jugadores reciben el jar del servidor por modSyncer: no tiene URL de origen porque no podrían bajarlo.
@@ -62,59 +62,28 @@ fn jar_name(version: &str) -> String {
 
 struct Release {
     version: String,
-    /// Dirección del archivo en la API: la de la web no sirve en un repositorio privado.
-    api: String,
+    url: String,
     sha256: String,
     published: String,
-    token: Option<String>,
 }
 
 fn pick(v: &Value) -> Option<Release> {
     v["assets"].as_array()?.iter().find_map(|a| {
         Some(Release {
             version: jar_version(a["name"].as_str()?)?.to_string(),
-            api: json_str(&a["url"]),
+            url: json_str(&a["browser_download_url"]),
             sha256: json_str(&a["digest"]).trim_start_matches("sha256:").to_string(),
             published: json_str(&v["published_at"]),
-            token: None,
         })
     })
 }
 
-/// Las sesiones de GitHub de este equipo. No se guardan ni se escriben en ningún sitio.
-fn tokens() -> Vec<String> {
-    let mut v: Vec<String> = ["GH_TOKEN", "GITHUB_TOKEN"].iter().filter_map(|k| std::env::var(k).ok()).collect();
-    v.extend(crate::host::output(Path::new("gh"), &["auth", "token", "--hostname", "github.com"]));
-    v.retain_mut(|t| {
-        *t = t.trim().to_string();
-        !t.is_empty()
-    });
-    v.dedup();
-    v
-}
-
-/// La última release, con la primera sesión que tenga acceso.
+/// La última release. El repositorio es público: no hace falta sesión.
 fn latest() -> Res<Release> {
-    let url = format!("https://api.github.com/repos/{REPO}/releases/latest");
-    let mut why = String::new();
-    // al final sin sesión, por si algún día es público
-    for t in tokens().into_iter().map(Some).chain([None]) {
-        match github(&url, "application/vnd.github+json", t.as_deref()) {
-            Ok(Gh::Body(b)) => {
-                let v: Value = serde_json::from_slice(&b).ctx(tr("respuesta no válida"))?;
-                let r = pick(&v).ok_or(tr("la versión no tiene archivos"))?;
-                return Ok(Release { token: t, ..r });
-            }
-            Ok(Gh::Moved(_)) => why = tr("respuesta no válida").into(),
-            Err(e) => why = e,
-        }
+    match get_json(&format!("https://api.github.com/repos/{REPO}/releases/latest")) {
+        Ok(v) => pick(&v).ok_or(tr("la versión no tiene archivos").to_string()),
+        Err(e) => err(trf!("no pude consultar GitHub: {}. También puedes dejar su .jar en tu carpeta de Descargas", e)),
     }
-    // 401, 403 y 404: sin sesión o sin acceso. Lo demás es la conexión o GitHub
-    err(if ["HTTP 401", "HTTP 403", "HTTP 404"].contains(&why.as_str()) {
-        tr("su repositorio de GitHub es privado: pide acceso a su autor e inicia sesión con «gh auth login», o deja su .jar en tu carpeta de Descargas").to_string()
-    } else {
-        trf!("no pude consultar GitHub: {}. También puedes dejar su .jar en tu carpeta de Descargas", why)
-    })
 }
 
 /// Es Fallen Cities de verdad, y no una página de error o una descarga a medias.
@@ -126,10 +95,7 @@ fn valid(jar: &Path) -> bool {
 fn fetch(r: &Release, tmp: &Path) -> Res<PathBuf> {
     let name = jar_name(&r.version);
     let to = tmp.join(&name);
-    match github(&r.api, "application/octet-stream", r.token.as_deref())? {
-        Gh::Moved(url) => download(&url, &to, &name)?,
-        Gh::Body(b) => fs::write(&to, b).ctx(tr("no pude escribir"))?,
-    }
+    download(&r.url, &to, &name)?;
     if !r.sha256.is_empty() {
         verify(&to, "SHA-256", &r.sha256)?;
     }
@@ -396,10 +362,10 @@ mod tests {
         for n in ["FallenCities-1.21.1-2.0.0-sources.jar", "FallenCities-1.20.1-2.0.0.jar", "FallenCities-1.21.10-2.0.0.jar", "FallenCities-1.21.1-2.0.0.jar.part", "otro.jar"] {
             assert_eq!(jar_version(n), None, "{n}");
         }
-        let a = |n: &str| json!({"name": n, "url": format!("https://api.github.com/{n}"), "digest": "sha256:ab"});
+        let a = |n: &str| json!({"name": n, "browser_download_url": format!("https://github.com/{n}"), "digest": "sha256:ab"});
         let v = json!({"published_at": "2026-12-22T12:30:56Z", "assets": [a("notas.txt"), a("FallenCities-1.21.1-2.0.0-sources.jar"), a("FallenCities-1.21.1-2.0.0.jar")]});
         let r = pick(&v).unwrap();
-        assert_eq!((r.version.as_str(), r.api.as_str(), r.sha256.as_str()), ("2.0.0", "https://api.github.com/FallenCities-1.21.1-2.0.0.jar", "ab"));
+        assert_eq!((r.version.as_str(), r.url.as_str(), r.sha256.as_str()), ("2.0.0", "https://github.com/FallenCities-1.21.1-2.0.0.jar", "ab"));
         assert_eq!(cap(&r).unwrap(), "2026-12-29T12:30:56Z");
         assert!(pick(&json!({"assets": []})).is_none());
     }

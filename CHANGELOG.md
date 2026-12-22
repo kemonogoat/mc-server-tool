@@ -2,6 +2,11 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); las versiones siguen [SemVer](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+### Cambiado
+- Fallen Cities se descarga directamente de su repositorio, que ahora es público: ya no hace falta una cuenta de GitHub ni se usa tu sesión.
+
 ## [4.12.0] — 2026-12-22
 
 ### Añadido

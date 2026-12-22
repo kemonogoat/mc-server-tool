@@ -18,7 +18,6 @@ Los mods de solo cliente (Sodium, Iris, OptiFine, minimapas…) son una causa fr
 
 | Lo que dice | Qué hacer |
 |---|---|
-| *su repositorio de GitHub es privado* | Pide acceso a su autor e inicia sesión con `gh auth login`, o deja su `.jar` en tu carpeta de Descargas. |
 | *necesita NeoForge … y este servidor tiene …* | El NeoForge del servidor es antiguo. Crea un servidor nuevo con la app: instala el último. |
 | *necesita «create» …* o *no es compatible con «…»* | Un mod que ya tenías no encaja. Actualízalo o desactívalo en **Mods** y vuelve a crear el mundo. |
 
