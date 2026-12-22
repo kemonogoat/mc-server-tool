@@ -854,7 +854,7 @@ pub fn confirm() {
     );
 }
 
-fn downloads_dir() -> PathBuf {
+pub fn downloads_dir() -> PathBuf {
     if let Ok(o) = std::process::Command::new("xdg-user-dir").arg("DOWNLOAD").output() {
         let p = String::from_utf8_lossy(&o.stdout).trim().to_string();
         if !p.is_empty() && Path::new(&p).is_dir() {

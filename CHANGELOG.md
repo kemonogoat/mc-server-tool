@@ -2,6 +2,16 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); las versiones siguen [SemVer](https://semver.org/lang/es/).
 
+## [4.12.0] — 2026-12-22
+
+### Añadido
+- **Fallen Cities** en los mods complementarios, solo en servidores NeoForge 1.21.1: ciudades abandonadas enormes. Instala también Create, Create Deco, Another Furniture y los mods de sus coches (Create Aeronautics, Sable, Copycats+, Create: Connected, Diesel Generators, Crafts & Additions, Drive By Wire y Big Cannons), y reactiva los que estuvieran desactivados. Su repositorio es privado: la app lo descarga con tu sesión de GitHub o usa el `.jar` de tu carpeta de Descargas.
+- Antes de poner Fallen Cities se comprueba que sus mods encajan entre sí y con el NeoForge del servidor. Si no, avisa y no lo deja a medias.
+- Si tienes edificios o vehículos propios en `fallencities/`, dentro de la carpeta de la aplicación, se copian al servidor sin pisar lo que ya haya.
+
+### Arreglado
+- Los jugadores reciben por modSyncer (y en el pack para clientes) los mods que necesita cualquiera de los suyos. Create se quedaba fuera porque Modrinth lo da por opcional en el cliente.
+
 ## [4.11.0] — 2026-12-22
 
 ### Añadido

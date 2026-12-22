@@ -208,7 +208,7 @@ pub fn classify(mods_dir: &Path, files: &[PathBuf]) -> Vec<(Side, String)> {
     let saved = read_sides(mods_dir);
     let hashes: Vec<String> = files.iter().map(|p| sha1_of(p)).collect();
     let mr = modrinth(&hashes);
-    files
+    let mut out: Vec<(Side, String)> = files
         .iter()
         .zip(hashes.iter())
         .map(|(p, h)| {
@@ -239,7 +239,15 @@ pub fn classify(mods_dir: &Path, files: &[PathBuf]) -> Vec<(Side, String)> {
             }
             (Side::Both, String::new())
         })
-        .collect()
+        .collect();
+    // si un mod que llevan los jugadores necesita otro, también lo llevan: Modrinth da Create por opcional en el cliente
+    let info: Vec<mods::ModInfo> = files.iter().map(|p| mods::read(p)).collect();
+    while let Some(i) = (0..out.len()).find(|&i| {
+        out[i].0 == Side::Server && !info[i].modid.is_empty() && (0..out.len()).any(|j| out[j].0 == Side::Both && info[j].needs.iter().any(|n| !n.clash && n.modid == info[i].modid))
+    }) {
+        out[i] = (Side::Both, String::new());
+    }
+    out
 }
 
 fn jars_in(dir: &Path) -> Vec<(PathBuf, bool)> {

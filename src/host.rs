@@ -220,7 +220,7 @@ fn hosts_dir() -> PathBuf {
     d
 }
 
-fn quiet(c: &mut Command) -> &mut Command {
+pub fn quiet(c: &mut Command) -> &mut Command {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -229,7 +229,7 @@ fn quiet(c: &mut Command) -> &mut Command {
     c.stdin(Stdio::null())
 }
 
-fn output(prog: &Path, args: &[&str]) -> Option<String> {
+pub fn output(prog: &Path, args: &[&str]) -> Option<String> {
     let o = quiet(&mut Command::new(prog)).args(args).stderr(Stdio::null()).output().ok()?;
     o.status.success().then(|| String::from_utf8_lossy(&o.stdout).trim().to_string())
 }

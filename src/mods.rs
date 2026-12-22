@@ -20,7 +20,18 @@ pub struct ModInfo {
     /// Si es un mod solo de servidor (el cliente no lo necesita), por qué lo sabemos.
     pub server: Option<String>,
     pub modid: String,
+    /// Lo que declara necesitar (NeoForge y Forge modernos).
+    pub needs: Vec<Need>,
     pub icon: Option<SharedPixelBuffer<Rgba8Pixel>>,
+}
+
+/// Una dependencia de `neoforge.mods.toml`: obligatoria o, si es `clash`, incompatible.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Need {
+    pub modid: String,
+    /// Rango de Maven: `[6.0.7,6.1.0)`. Vacío: cualquiera.
+    pub range: String,
+    pub clash: bool,
 }
 
 static CACHE: Mutex<Option<HashMap<String, ModInfo>>> = Mutex::new(None);
@@ -78,6 +89,60 @@ fn toml_kv(t: &str) -> HashMap<String, String> {
     m
 }
 
+/// Dependencias obligatorias e incompatibles; las opcionales y las que son solo del cliente no cuentan.
+fn needs(toml: &str) -> Vec<Need> {
+    let mut blocks: Vec<String> = Vec::new();
+    let mut inside = false;
+    for l in toml.lines() {
+        if l.trim_start().starts_with('[') {
+            inside = l.trim_start().starts_with("[[dependencies");
+            if inside {
+                blocks.push(String::new());
+            }
+        } else if inside {
+            if let Some(b) = blocks.last_mut() {
+                b.push_str(l);
+                b.push('\n');
+            }
+        }
+    }
+    blocks
+        .iter()
+        .filter_map(|b| {
+            let kv = toml_kv(b);
+            let get = |k: &str| kv.get(k).map(|v| v.to_lowercase()).unwrap_or_default();
+            let clash = get("type") == "incompatible";
+            let required = get("type") == "required" || (get("type").is_empty() && get("mandatory") != "false");
+            let modid = kv.get("modId").cloned().filter(|m| !m.is_empty())?;
+            ((clash || required) && get("side") != "client").then(|| Need { modid, range: kv.get("versionRange").cloned().unwrap_or_default(), clash })
+        })
+        .collect()
+}
+
+/// La versión cae en ese rango de Maven. Compara solo la parte numérica: ante la duda, vale.
+pub fn in_range(version: &str, range: &str) -> bool {
+    let base = |v: &str| {
+        // «1.21.1-6.0.10» y «mc1.21.1-6.0.10»: la primera es la de Minecraft
+        let v = v.trim().trim_start_matches("mc");
+        let v = v.strip_prefix("1.21.1-").unwrap_or(v);
+        let mut n: Vec<u64> = v.split(['-', '+']).next().unwrap_or("").split('.').map_while(|x| x.parse().ok()).collect();
+        while n.last() == Some(&0) {
+            n.pop();
+        }
+        n
+    };
+    let (v, r) = (base(version), range.trim());
+    // varios rangos seguidos («[1,2),[3,)»): no se juzgan
+    if v.is_empty() || r.is_empty() || r.matches(['[', '(']).count() > 1 {
+        return true;
+    }
+    let Some(inner) = r.strip_prefix(['[', '(']) else { return v >= base(r) };
+    let inner = inner.trim_end_matches([']', ')']);
+    let Some((lo, hi)) = inner.split_once(',') else { return v == base(inner) };
+    let (lo, hi) = (lo.trim(), hi.trim());
+    (lo.is_empty() || v > base(lo) || (r.starts_with('[') && v == base(lo))) && (hi.is_empty() || v < base(hi) || (r.ends_with(']') && v == base(hi)))
+}
+
 fn yaml(y: &str, key: &str) -> String {
     y.lines()
         .find_map(|l| l.strip_prefix(key).and_then(|r| r.trim_start().strip_prefix(':')))
@@ -107,6 +172,7 @@ fn jar(p: &Path) -> Option<ModInfo> {
     let mut modid = String::new();
     let toml = text(&mut z, "META-INF/neoforge.mods.toml").or_else(|| text(&mut z, "META-INF/mods.toml"));
     if let Some(t) = toml {
+        m.needs = needs(&t);
         let (head, body) = match t.find("[[mods]]") {
             Some(i) => (&t[..i], &t[i..]),
             None => ("", t.as_str()),
@@ -382,6 +448,30 @@ fn pretty(id: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn maven_ranges() {
+        use super::in_range;
+        assert!(in_range("6.0.10", "[6.0.7,6.1.0)"));
+        assert!(!in_range("6.1.0", "[6.0.7,6.1.0)"));
+        assert!(!in_range("6.0.6", "[6.0.7,6.1.0)"));
+        assert!(in_range("3.0.11+mc.1.21.1-neoforge", "[3.0.0,)"));
+        assert!(in_range("1.21.1-6.0.10", "[6.0.10-0,)"));
+        assert!(in_range("21.1.268", "21.1.228"));
+        assert!(!in_range("21.1.200", "21.1.228"));
+        assert!(in_range("2.1", "[2.1.0]"));
+        assert!(!in_range("0.8.15", "(,0.8.14-beta.3+mc1.21.1)"));
+        // lo que no se entiende no bloquea
+        assert!(in_range("", "[1,)"));
+        assert!(in_range("5", "[1,2),[4,)"));
+    }
+
+    #[test]
+    fn toml_needs() {
+        let t = "modLoader=\"javafml\"\n[[mods]]\nmodId=\"a\"\n[[dependencies.a]]\n modId = \"create\"\n mandatory=true\n versionRange=\"[6,)\"\n[[dependencies.a]]\nmodId=\"jei\"\ntype=\"optional\"\n[[dependencies.a]]\nmodId=\"flywheel\"\ntype=\"required\"\nside=\"CLIENT\"\n[[dependencies.a]]\nmodId=\"scalablelux\"\ntype=\"incompatible\"\n[x]\nmodId=\"no\"\n";
+        let n = super::needs(t);
+        assert_eq!(n.iter().map(|n| (n.modid.as_str(), n.range.as_str(), n.clash)).collect::<Vec<_>>(), [("create", "[6,)", false), ("scalablelux", "", true)]);
+    }
+
     #[test]
     fn world_types_of_dir() {
         if let Ok(d) = std::env::var("MCST_TEST_DIR") {

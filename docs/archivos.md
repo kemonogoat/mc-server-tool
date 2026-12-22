@@ -16,6 +16,7 @@ MC Server Tool guarda poco y en texto plano: todo se puede leer y editar a mano,
 | `runtimes/` | Las Java descargadas (GraalVM, Temurin, Zulu), compartidas por todos los servidores. Son archivos comprimidos descomprimidos aquí: no se instala nada en el sistema ni se añaden entradas al menú de aplicaciones. |
 | `modrinth-sides.json` | Caché de qué lado (cliente o servidor) es cada mod según Modrinth. |
 | `rtf-presets.json` | Presets propios del editor de ReTerraForged. |
+| `fallencities/` | Opcional, lo pones tú: edificios (`packs/`) y vehículos (`vehicles/`) para Fallen Cities. Se copian a `config/fallencities/` de cada servidor donde se instala. |
 | `logo.png` | Icono de la entrada del menú de aplicaciones (Linux). |
 
 ### settings.properties

@@ -4,6 +4,7 @@
 mod browse;
 mod core;
 mod crash;
+mod fallen;
 mod host;
 mod i18n;
 mod icons;

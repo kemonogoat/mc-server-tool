@@ -353,6 +353,37 @@ pub fn get_json_h(url: &str, headers: &[(&str, &str)]) -> Res<serde_json::Value>
     serde_json::from_str(&t).ctx(tr("respuesta no válida"))
 }
 
+/// Respuesta de la API de GitHub.
+pub enum Gh {
+    Body(Vec<u8>),
+    /// La dirección final de un archivo: ya va firmada y se descarga sin token.
+    Moved(String),
+}
+
+/// GET a la API de GitHub con el token del usuario, si lo hay. El token solo sale hacia api.github.com:
+/// las redirecciones no se siguen aquí y los errores llevan solo el código HTTP.
+pub fn github(url: &str, accept: &str, token: Option<&str>) -> Res<Gh> {
+    const API: &str = "https://api.github.com/";
+    let mut url = url.to_string();
+    for _ in 0..4 {
+        if !url.starts_with(API) {
+            return Ok(Gh::Moved(url));
+        }
+        let mut req = agent().get(&url).config().max_redirects(0).http_status_as_error(false).build().header("Accept", accept);
+        if let Some(t) = token {
+            req = req.header("Authorization", format!("Bearer {t}"));
+        }
+        let mut r = req.call().map_err(|e| e.to_string())?;
+        match r.status().as_u16() {
+            200 => return r.body_mut().with_config().limit(256 << 20).read_to_vec().map(Gh::Body).ctx(tr("respuesta no válida")),
+            // también redirige dentro de la API si el repositorio cambió de nombre
+            300..=399 => url = r.headers().get("location").and_then(|l| l.to_str().ok()).filter(|l| l.starts_with("https://")).ok_or(tr("respuesta no válida"))?.to_string(),
+            n => return err(format!("HTTP {n}")),
+        }
+    }
+    err(tr("respuesta no válida"))
+}
+
 pub fn get_bytes(url: &str, max: u64) -> Res<Vec<u8>> {
     let mut r = agent().get(url).call().map_err(|e| e.to_string())?;
     r.body_mut().with_config().limit(max).read_to_vec().ctx(tr("respuesta no válida"))
@@ -489,6 +520,22 @@ pub fn copy_tree(from: &Path, to: &Path) -> Res<()> {
         copy_tree(&e.path(), &to.join(e.file_name()))?;
     }
     Ok(())
+}
+
+/// Copia una carpeta sin tocar lo que ya exista en el destino. Devuelve cuántos archivos nuevos hay.
+pub fn copy_missing(from: &Path, to: &Path) -> Res<usize> {
+    let mut n = 0;
+    fs::create_dir_all(to).ctx(tr("no pude crear carpeta"))?;
+    for e in fs::read_dir(from).ctx(tr("no pude leer la carpeta"))?.flatten() {
+        let (src, dst) = (e.path(), to.join(e.file_name()));
+        if src.is_dir() {
+            n += copy_missing(&src, &dst)?;
+        } else if !dst.exists() {
+            fs::copy(&src, &dst).ctx(tr("no pude copiar"))?;
+            n += 1;
+        }
+    }
+    Ok(n)
 }
 
 pub fn folder_size(p: &Path) -> i64 {

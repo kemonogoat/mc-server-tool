@@ -19,6 +19,7 @@ src/
   browse.rs         Buscador de Modrinth y CurseForge: filtros, resultados, iconos y descarga con dependencias
   pack.rs           Lado de cada mod, importación de modpacks, pack para clientes y modSyncer
   mods.rs           Lectura de metadatos de mods/plugins/datapacks, detector de mods de cliente, tipos de mundo
+  fallen.rs         Fallen Cities: su jar (GitHub privado o Descargas), sus dependencias y la comprobación de versiones
   crash.rs          Análisis de crashes y lectura de logs
   host.rs           playit.gg, Tailscale, ZeroTier, e4mc, UPnP y detección de CGNAT
   nbt.rs            NBT binario y SNBT, para inventarios
@@ -81,6 +82,7 @@ Las líneas que empiezan por el carácter `\u{1}` (`crash::BIG`) se dibujan en g
 
 - Un único `ureq::Agent` compartido (`util::agent`), con TLS por rustls y reutilización de conexiones.
 - Las fuentes oficiales: Mojang (piston-meta), PaperMC, Purpur, Fabric, Quilt, Forge, NeoForge, Modrinth, CurseForge, Adoptium, Azul y Oracle GraalVM.
+- La sesión de GitHub del usuario (`GH_TOKEN`, `GITHUB_TOKEN` o `gh auth token`) solo se usa para Fallen Cities y solo se envía a `api.github.com` (`util::github`). El archivo final se descarga aparte, de una dirección ya firmada, sin token.
 - Las descargas se verifican con SHA-1, SHA-256 o MD5 cuando la fuente publica el hash.
 
 ## Memoria

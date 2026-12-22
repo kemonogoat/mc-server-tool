@@ -812,13 +812,11 @@ fn open_with(kind: Kind, from: Option<(String, String, bool)>, draft: Option<Dra
     // qué mods tienen versión para este servidor
     let (mc, loader) = (sv.meta().get("mc").cloned().unwrap_or_default(), sv.loader());
     bg(
-        move || worldgen::available(&mc, loader),
-        move |res: Res<HashSet<String>>| {
+        move || worldgen::available(&mc, loader).unwrap_or_else(|_| worldgen::maybe_available(&mc, loader)),
+        move |list: HashSet<String>| {
             if ed(|e| e.gen) != Some(gen) {
                 return;
             }
-            // sin conexión se enseñan todos: al crear el mundo ya se dirá cuál falla
-            let list = res.unwrap_or_else(|_| worldgen::MODS.iter().filter(|m| m.slug != worldgen::UNTOLD).map(|m| m.slug.to_string()).collect());
             ed(|e| {
                 // de fábrica, uno sin versión no puede quedarse marcado
                 e.want.retain(|w| list.contains(w));
@@ -826,6 +824,13 @@ fn open_with(kind: Kind, from: Option<(String, String, bool)>, draft: Option<Dra
             });
             if ed(|e| e.tab == 0 && e.query.is_empty()).unwrap_or(false) {
                 build_rows();
+            }
+            // pruebas: MCST_RTF_HOVER=<slug> baja hasta ese mod y enseña su descripción
+            if let Some(m) = std::env::var("MCST_RTF_HOVER").ok().and_then(|m| worldgen::get(&m)) {
+                if let Some(i) = ed(|e| e.refs.iter().position(|f| matches!(f, Ref::Mod(s) if *s == m.slug))).flatten() {
+                    g().set_desc(s((m.desc)()));
+                    slint::Timer::single_shot(Duration::from_secs(2), move || g().set_scroll(-28.0 * i.saturating_sub(6) as f32));
+                }
             }
         },
     );

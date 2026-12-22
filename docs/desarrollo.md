@@ -38,6 +38,8 @@ MCST_LIVE=/ruta/vacía cargo test create_start_stop -- --ignored --nocapture
 | `mods::…::world_types_of_dir` | Tipos de mundo de un servidor real (`MCST_TEST_DIR`, `MCST_TEST_MC`). |
 | `server::live::create_start_stop` | Crea un servidor Vanilla real, lo enciende y lo apaga (ignorado por defecto; descarga ~50 MB). |
 | `host::tests::e4mc_installs_mod` | Descarga e4mc de Modrinth en un servidor Fabric temporal y recoge su dirección (ignorado por defecto; necesita red). |
+| `fallen::tests::*` | Cuándo sale Fallen Cities, qué archivo de la release se elige, versiones de sus dependencias y que no se pisan los archivos del usuario. |
+| `fallen::tests::installs` | Instala Fallen Cities con todos sus mods en el servidor NeoForge 1.21.1 de `MCST_TEST_DIR` (ignorado por defecto; necesita red y acceso al repositorio, o el jar en Descargas). |
 
 ### Variables de entorno
 
@@ -48,6 +50,7 @@ MCST_LIVE=/ruta/vacía cargo test create_start_stop -- --ignored --nocapture
 | `MCST_OPEN` | Abre algo al arrancar: `wizard`, `world`, `browse` o `power` (enciende el servidor elegido). |
 | `MCST_OPEN=rtf` | Abre el editor de ReTerraForged del servidor elegido. |
 | `MCST_RTF_TAB`, `MCST_RTF_MODE`, `MCST_RTF_MOD`, `MCST_RTF_SAVE`, `MCST_RTF_PRESET` | Con el editor abierto: página inicial, modo del mapa, mods que marcar (slugs de Modrinth separados por comas) y, en cuanto la vista previa esté lista, guardar el mundo o un preset con ese nombre. |
+| `MCST_RTF_HOVER` | Con el editor abierto: baja hasta ese mod (slug) y enseña su descripción. |
 | `MCST_OPEN=draft`, `MCST_OPEN=generate` | Configura o crea el mundo guardado `MCST_WORLD`; con `MCST_START` enciende el servidor al acabar. |
 | `MCST_NW_TYPE`, `MCST_RTF_NEW` | Con `MCST_OPEN=world`: tipo de mundo elegido (1 ReTerraForged, 2 Epic Terrain) y versión de ReTerraForged que instalar (0 la más nueva). |
 | `MCST_SNAP` | Guarda una captura de la ventana en ese PNG cada 2 s (sirve aunque la ventana esté tapada). |

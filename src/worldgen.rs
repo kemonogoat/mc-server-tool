@@ -5,6 +5,7 @@
 //! Stardust Labs (opcional, por modSyncer), el espaciado de estructuras, el punto de aparición y la pregeneración.
 
 use crate::core::Loader;
+use crate::fallen;
 use crate::i18n::tr;
 use crate::trf;
 use crate::util::*;
@@ -114,7 +115,7 @@ const fn c(name: &'static str, slug: &'static str, pat: &'static str, desc: fn()
 }
 
 /// Fuera a propósito: Continents, Tectonic y demás generadores de relieve, que chocan con el del mundo.
-pub static MODS: [Complement; 17] = [
+pub static MODS: [Complement; 18] = [
     Complement { preview: true, stardust: true, ..c("Terralith", "terralith", "terralith", || tr("Terralith: casi 100 biomas nuevos hechos con bloques de vanilla. La vista previa «Biomas» enseña los suyos.")) },
     Complement { preview: true, ..c("Biomes O' Plenty", "biomes-o-plenty", "biomesoplenty", || tr("Biomes O' Plenty: más de 50 biomas. Salen en el mundo, pero no en la vista previa «Biomas», igual que dentro del juego.")) },
     Complement { preview: true, ..c("Regions Unexplored", "regions-unexplored", "regionsunexplored", || tr("Regions Unexplored: unos 80 biomas. Salen en el mundo, pero no en la vista previa «Biomas».")) },
@@ -127,6 +128,7 @@ pub static MODS: [Complement; 17] = [
     c("Dungeons and Taverns", "dungeons-and-taverns", "dungeonsandtaverns", || tr("Tabernas, mazmorras y muchas estructuras más para explorar.")),
     c("Towns and Towers", "towns-and-towers", "tandt", || tr("Aldeas y puestos de saqueadores nuevos para cada bioma, y barcos.")),
     c("Explorify", "explorify", "explorify", || tr("Estructuras pequeñas al estilo de vanilla.")),
+    c("Fallen Cities", fallen::SLUG, fallen::PAT, || tr("Ciudades abandonadas enormes: afueras, rascacielos en ruinas, metro y carreteras. Instala también los mods que necesita: Create, Create Deco, Another Furniture y los de sus coches (Create Aeronautics, Sable, Copycats+, Big Cannons…). Tus jugadores también los necesitan (modSyncer se los envía). Solo para 1.21.1 y mundos nuevos. Su repositorio es privado: hace falta acceso en GitHub o tener su .jar en Descargas.")),
     c("Dynamic Waters: Flowing Rivers", "dynamic-waters-realistic-flowing-rivers", "dynamicwaters", || tr("Ríos con corriente de verdad. Con ReTerraForged usa los ríos del terreno y solo les pone corriente; con Epic Terrain añade también los suyos. Tus jugadores también lo necesitan (modSyncer se lo envía).")),
     c("Create: Infinite Railways", "create-infinite-railways", "createinfiniterailways", || tr("Una red de trenes por todo el mundo, entre aldeas. Va ajustado para que las vías sigan el suelo y solo haya puentes altos o túneles cuando no quede otra. Instala también Create y Railways Untold, que tus jugadores necesitan. Úsalo solo en mundos nuevos.")),
     c("Railways Untold (Create)", UNTOLD, "railwaysuntold", || tr("Vías de Create que se generan solas por el mundo y pasan por las aldeas. Es lo que hay para tu versión: Infinite Railways todavía no la tiene. Instala también Create; tus jugadores necesitan los dos.")),
@@ -148,6 +150,9 @@ fn project(slug: &str, loader: Loader) -> &str {
 }
 
 pub fn page(slug: &str, loader: Loader) -> String {
+    if slug == fallen::SLUG {
+        return fallen::page();
+    }
     format!("https://modrinth.com/mod/{}", project(slug, loader))
 }
 
@@ -221,7 +226,7 @@ pub fn installed(dir: &Path) -> BTreeSet<String> {
 
 /// De una sola consulta: los que tienen versión para este Minecraft y loader.
 pub fn available(mc: &str, loader: Loader) -> Res<HashSet<String>> {
-    let ids: Vec<&str> = MODS.iter().map(|m| project(m.slug, loader)).collect();
+    let ids: Vec<&str> = MODS.iter().filter(|m| m.slug != fallen::SLUG).map(|m| project(m.slug, loader)).collect();
     let v = get_json(&format!("https://api.modrinth.com/v2/projects?ids={}", urlenc(&json!(ids).to_string())))?;
     let has = |v: &Value, k: &str| v.as_array().is_some_and(|a| a.iter().any(|x| x == k));
     let ok: HashSet<String> = v
@@ -231,7 +236,17 @@ pub fn available(mc: &str, loader: Loader) -> Res<HashSet<String>> {
         .filter(|p| has(&p["game_versions"], mc) && has(&p["loaders"], &loader.id().to_lowercase()))
         .map(|p| json_str(&p["slug"]))
         .collect();
-    Ok(MODS.iter().filter(|m| ok.contains(project(m.slug, loader)) && !(m.slug == UNTOLD && ok.contains(INFINITE))).map(|m| m.slug.to_string()).collect())
+    let has = |m: &Complement| match m.slug {
+        fallen::SLUG => fallen::fits(mc, loader),
+        UNTOLD if ok.contains(INFINITE) => false,
+        _ => ok.contains(project(m.slug, loader)),
+    };
+    Ok(MODS.iter().filter(|m| has(m)).map(|m| m.slug.to_string()).collect())
+}
+
+/// Sin conexión con Modrinth: todos los que podrían servir. Al crear el mundo ya se dirá cuál falla.
+pub fn maybe_available(mc: &str, loader: Loader) -> HashSet<String> {
+    MODS.iter().filter(|m| m.slug != UNTOLD && (m.slug != fallen::SLUG || fallen::fits(mc, loader))).map(|m| m.slug.to_string()).collect()
 }
 
 /// Por qué este equipo no puede usar el módulo de GPU de C2ME (None: puede).
@@ -286,23 +301,53 @@ fn main_file(v: &Value) -> Option<&Value> {
 
 /// Descarga de Modrinth, para el loader y la versión del servidor, estos proyectos y sus dependencias obligatorias que falten.
 pub fn install_modrinth(dir: &Path, mc: &str, projects: &[&str]) -> Res<Vec<String>> {
+    let files = fetch_modrinth(dir, mc, projects, None)?;
+    place(dir, &files)?;
+    Ok(files.iter().map(|(p, _)| crate::pack::plain_name(p)).collect())
+}
+
+/// Solo los descarga, a una carpeta temporal: (archivo, URL). Con `until` coge versiones publicadas hasta esa fecha.
+pub fn fetch_modrinth(dir: &Path, mc: &str, projects: &[&str], until: Option<&str>) -> Res<Vec<(PathBuf, String)>> {
+    let mut files = Vec::new();
+    let r = fetch_into(dir, mc, projects, until, &mut files);
+    if r.is_err() {
+        for (p, _) in &files {
+            let _ = fs::remove_file(p);
+        }
+    }
+    r.map(|_| files)
+}
+
+/// Pasa a la carpeta mods lo que bajó `fetch_modrinth`.
+pub fn place(dir: &Path, files: &[(PathBuf, String)]) -> Res<()> {
+    if files.is_empty() {
+        return Ok(());
+    }
+    let rep = crate::pack::import(dir, files.iter().map(|f| f.0.clone()).collect(), false)?;
+    for (p, url) in files {
+        crate::pack::record_source(&mods_dir(dir), &crate::pack::plain_name(p), url);
+        let _ = fs::remove_file(p);
+    }
+    rep.failed.into_iter().next().map_or(Ok(()), Err)
+}
+
+fn fetch_into(dir: &Path, mc: &str, projects: &[&str], until: Option<&str>, files: &mut Vec<(PathBuf, String)>) -> Res<()> {
     let mods = mods_dir(dir);
     let loader = crate::server::of(dir).loader();
     let mut have = crate::pack::installed_projects(&mods);
     let tmp = dir.join(".mcst-downloads");
     let _ = fs::create_dir_all(&tmp);
     // proyecto y, si importa, la fecha tope de la versión
-    let mut queue: Vec<(String, Option<String>)> = projects.iter().map(|p| (p.to_string(), None)).collect();
+    let mut queue: Vec<(String, Option<String>)> = projects.iter().map(|p| (p.to_string(), until.map(String::from))).collect();
     let mut seen = HashSet::new();
-    let mut files: Vec<(PathBuf, String)> = Vec::new();
     while let Some((p, until)) = queue.pop() {
         if !seen.insert(p.clone()) {
             continue;
         }
         let none = || trf!("{} no tiene versión para {} {}", p, loader.name(), mc);
         let mut vs = versions(&p, Some(&loader.id().to_lowercase()), mc)?;
-        if let Some(t) = until {
-            let old: Vec<Value> = vs.iter().filter(|v| json_str(&v["date_published"]) <= t).cloned().collect();
+        if let Some(t) = &until {
+            let old: Vec<Value> = vs.iter().filter(|v| json_str(&v["date_published"]) <= *t).cloned().collect();
             if !old.is_empty() {
                 vs = old;
             }
@@ -332,21 +377,13 @@ pub fn install_modrinth(dir: &Path, mc: &str, projects: &[&str]) -> Res<Vec<Stri
                 let id = json_str(&d["project_id"]);
                 if !id.is_empty() {
                     // Infinite Railways modifica Railways Untold por dentro: una versión más nueva que él no arranca
-                    let until = (id == RAILWAYS_UNTOLD).then(|| json_str(&v["date_published"]));
+                    let until = if id == RAILWAYS_UNTOLD { Some(json_str(&v["date_published"])) } else { until.clone() };
                     queue.push((id, until));
                 }
             }
         }
     }
-    let names: Vec<String> = files.iter().map(|(p, _)| crate::pack::plain_name(p)).collect();
-    if !files.is_empty() {
-        crate::pack::import(dir, files.iter().map(|f| f.0.clone()).collect(), false)?;
-        for (p, url) in &files {
-            crate::pack::record_source(&mods, &crate::pack::plain_name(p), url);
-            let _ = fs::remove_file(p);
-        }
-    }
-    Ok(names)
+    Ok(())
 }
 
 /// Activa o desactiva lo que ya está en la carpeta mods.
@@ -387,7 +424,11 @@ pub fn apply(dir: &Path, want: &BTreeSet<String>, only: impl Fn(&Complement) -> 
     }
     for m in list.iter().filter(|m| want.contains(m.slug)) {
         let (on, off) = mod_state(dir, m.pat);
-        let r = if on {
+        let r = if m.slug == fallen::SLUG {
+            // también cuando ya está: puede faltar o estar desactivado algo de lo que necesita
+            log(m.name);
+            fallen::install(dir).map(|warn| bad.extend(warn))
+        } else if on {
             Ok(())
         } else if off {
             rename_mod(dir, m.pat, true)
@@ -705,6 +746,9 @@ pub fn wake(dir: &Path, world: &str) -> Res<()> {
         rename_mod(dir, m.pat, true)?;
         if m.slug == INFINITE {
             rename_mod(dir, "railwaysuntold", true)?;
+        }
+        if m.slug == fallen::SLUG {
+            fallen::wake(dir)?;
         }
     }
     Ok(())
