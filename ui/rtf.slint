@@ -18,11 +18,19 @@ export struct RtfRow {
     index: int,
     changed: bool,
     enabled: bool,
+    // con botón (i) que abre su página
+    link: bool,
 }
 
 export global Rtf {
     in-out property <bool> open;
     in property <string> title;
+    // «ReTerraForged» o «Epic Terrain»; sin vista previa solo hay la página «Mundo nuevo»
+    in property <string> engine;
+    in property <bool> preview: true;
+    in property <bool> has-spawn;
+    in property <length> spawn-x;
+    in property <length> spawn-y;
     in property <string> status;
     in property <bool> busy;
     in property <bool> ready;
@@ -46,6 +54,9 @@ export global Rtf {
     in-out property <length> ox;
     in-out property <length> oy;
     in property <bool> can-create;
+    // dónde se abre el menú del mapa, en la ventana
+    in-out property <length> menu-x;
+    in-out property <length> menu-y;
     callback preset-changed(int);
     callback search(string);
     callback tab-changed(int);
@@ -64,6 +75,8 @@ export global Rtf {
     callback wheel(float);
     callback hover(length, length);
     callback map-click(length, length);
+    callback map-menu(length, length);
+    callback link(int);
     callback cancel();
     callback create();
 }
@@ -212,7 +225,25 @@ component RowView inherits Rectangle {
             Toggle {
                 y: (parent.height - self.height) / 2;
                 on: data.value > 0.5;
-                clicked => { Rtf.toggle(root.index); }
+                opacity: data.enabled ? 1 : 0.4;
+                clicked => {
+                    if data.enabled {
+                        Rtf.toggle(root.index);
+                    }
+                }
+            }
+            if data.link: Rectangle {
+                width: 30px;
+                Glyph {
+                    x: 10px;
+                    y: (parent.height - self.height) / 2;
+                    name: "info";
+                    color: ita.has-hover ? T.accent : T.muted;
+                }
+                ita := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { Rtf.link(root.index); }
+                }
             }
             Text {
                 text: "  " + data.text;
@@ -269,26 +300,26 @@ export component RtfEditor inherits Rectangle {
                 padding-bottom: 10px;
                 spacing: 10px;
                 Heading {
-                    text: "ReTerraForged";
+                    text: Rtf.engine;
                 }
                 Label {
                     text: Rtf.title;
                     horizontal-stretch: 0;
                 }
                 Rectangle { width: 6px; }
-                Label {
+                if Rtf.preview: Label {
                     text: @tr("Preset");
                     color: T.muted;
                     font-size: T.fs;
                 }
-                Combo {
+                if Rtf.preview: Combo {
                     width: 230px;
                     model: Rtf.presets;
                     current-index <=> Rtf.preset;
                     enabled: Rtf.ready;
                     selected(i) => { Rtf.preset-changed(i); }
                 }
-                Field {
+                if Rtf.preview: Field {
                     width: 200px;
                     text <=> Rtf.query;
                     placeholder: @tr("Buscar ajuste…");
@@ -308,8 +339,8 @@ export component RtfEditor inherits Rectangle {
                     clicked => { Rtf.cancel(); }
                 }
                 Btn {
-                    text: @tr("Crear mundo");
-                    glyph: "check";
+                    text: @tr("Guardar mundo");
+                    glyph: "save";
                     kind: 1;
                     enabled: Rtf.can-create;
                     clicked => { Rtf.create(); }
@@ -395,9 +426,9 @@ export component RtfEditor inherits Rectangle {
                     }
                 }
             }
-            Rectangle { width: 1px; background: T.border; }
+            if Rtf.preview: Rectangle { width: 1px; background: T.border; }
             // ── vista previa ──
-            Rectangle {
+            if Rtf.preview: Rectangle {
                 width: 548px;
                 background: T.panel;
                 VerticalLayout {
@@ -456,6 +487,16 @@ export component RtfEditor inherits Rectangle {
                             height: 11px;
                             background: #ffffff60;
                         }
+                        // punto de aparición elegido
+                        if Rtf.has-map && Rtf.has-spawn: Rectangle {
+                            x: 4px + Rtf.ox + Rtf.spawn-x - 6px;
+                            y: 4px + Rtf.oy + Rtf.spawn-y - 6px;
+                            width: 12px;
+                            height: 12px;
+                            background: #ff3b30;
+                            border-width: 2px;
+                            border-color: #ffffff;
+                        }
                         if Rtf.map-msg != "": Rectangle {
                             background: Rtf.has-map ? #000000a0 : transparent;
                             Text {
@@ -474,6 +515,11 @@ export component RtfEditor inherits Rectangle {
                         mta := TouchArea {
                             mouse-cursor: self.pressed ? grabbing : crosshair;
                             pointer-event(e) => {
+                                if e.button == PointerEventButton.right && e.kind == PointerEventKind.down {
+                                    Rtf.menu-x = self.absolute-position.x + self.mouse-x;
+                                    Rtf.menu-y = self.absolute-position.y + self.mouse-y;
+                                    Rtf.map-menu(self.mouse-x - 4px, self.mouse-y - 4px);
+                                }
                                 if e.button == PointerEventButton.left {
                                     if e.kind == PointerEventKind.down {
                                         map.px = self.mouse-x;
@@ -551,7 +597,7 @@ export component RtfEditor inherits Rectangle {
                     }
                     Rectangle { vertical-stretch: 1; }
                     Text {
-                        text: @tr("Arrastra para moverte, rueda para acercar, clic para copiar las coordenadas.");
+                        text: @tr("Arrastra para moverte, rueda para acercar, clic para copiar las coordenadas, clic derecho para elegir dónde se aparece.");
                         color: T.dim;
                         font-size: T.small;
                         wrap: word-wrap;

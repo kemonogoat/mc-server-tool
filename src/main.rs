@@ -11,9 +11,11 @@ mod mods;
 mod nbt;
 mod pack;
 mod pages;
+mod presets;
 mod rtf;
 mod server;
 mod util;
+mod worldgen;
 
 use crate::core::{Gc, JavaChoice, Loader, LOADERS};
 use crate::server::State as SState;
@@ -1227,6 +1229,8 @@ fn main() {
         Ok("power") => power(),
         Ok("browse") => browse::open(),
         Ok("rtf") => rtf::open(),
+        Ok("draft") => rtf::configure(&std::env::var("MCST_WORLD").unwrap_or_default()),
+        Ok("generate") => worldgen::generate(std::env::var("MCST_WORLD").unwrap_or_default()),
         _ => {}
     }
 
@@ -1390,5 +1394,6 @@ fn main() {
         });
     }
     ui_.run().expect(tr("error en la ventana"));
+    rtf::shutdown();
     save_settings();
 }

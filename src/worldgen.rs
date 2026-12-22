@@ -1,0 +1,848 @@
+//! Mundos preparados desde la app: el catálogo de mods complementarios, los mundos guardados sin generar
+//! (`<mundo>/mc-server-tool-world.json`) y todo lo que se hace al pulsar «Crear mundo».
+//!
+//! El editor (`rtf.rs`) solo decide y guarda; aquí se instalan los mods, el terreno, el resource pack de
+//! Stardust Labs (opcional, por modSyncer), el espaciado de estructuras, el punto de aparición y la pregeneración.
+
+use crate::core::Loader;
+use crate::i18n::tr;
+use crate::trf;
+use crate::util::*;
+use crate::*;
+use serde_json::{json, Map, Value};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::fs;
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+
+pub const DRAFT_FILE: &str = "mc-server-tool-world.json";
+/// Lo que falta por hacer cuando el mundo termine de arrancar por primera vez (aparición y Chunky).
+pub const PREGEN_FILE: &str = "mc-server-tool-pregen.txt";
+const SPACING_PACK: &str = "mc-server-tool-structures.zip";
+/// Proyecto de Modrinth de Sparkles, el resource pack de Stardust Labs.
+const SPARKLES: &str = "HfNmMQ9E";
+const RAILWAYS_UNTOLD: &str = "R7r9n6Wu";
+const INFINITE: &str = "create-infinite-railways";
+/// Se ofrece solo donde no hay Infinite Railways, que lo lleva por debajo (no arranca sin él).
+pub const UNTOLD: &str = "railways-untold";
+/// Radios de pregeneración (bloques).
+pub const PREGEN: [u32; 6] = [0, 1000, 2000, 3000, 5000, 10000];
+
+// ───────────────────────────── catálogo ─────────────────────────────
+
+pub struct Complement {
+    pub name: &'static str,
+    pub slug: &'static str,
+    /// Trozo del nombre del archivo, sin signos.
+    pat: &'static str,
+    /// Cambia los biomas de la superficie: la vista previa tiene que cargarlo.
+    pub preview: bool,
+    stardust: bool,
+    /// Sirve con Epic Terrain.
+    pub epic: bool,
+    pub desc: fn() -> &'static str,
+}
+
+const fn c(name: &'static str, slug: &'static str, pat: &'static str, desc: fn() -> &'static str) -> Complement {
+    Complement { name, slug, pat, preview: false, stardust: false, epic: true, desc }
+}
+
+/// Fuera a propósito: Continents, Tectonic y demás generadores de relieve, que chocan con el del mundo.
+pub static MODS: [Complement; 21] = [
+    Complement { preview: true, stardust: true, ..c("Terralith", "terralith", "terralith", || tr("Terralith: casi 100 biomas nuevos hechos con bloques de vanilla. La vista previa «Biomas» enseña los suyos.")) },
+    Complement { preview: true, ..c("Biomes O' Plenty", "biomes-o-plenty", "biomesoplenty", || tr("Biomes O' Plenty: más de 50 biomas. Salen en el mundo, pero no en la vista previa «Biomas», igual que dentro del juego.")) },
+    Complement { preview: true, ..c("Regions Unexplored", "regions-unexplored", "regionsunexplored", || tr("Regions Unexplored: unos 80 biomas. Salen en el mundo, pero no en la vista previa «Biomas».")) },
+    Complement { preview: true, epic: false, ..c("William Wythers' Overhauled Overworld", "wwoo", "wwoo", || tr("Rehace todos los biomas de vanilla, con sus propios árboles. No se combina con Terralith.")) },
+    Complement { stardust: true, ..c("Incendium", "incendium", "incendium", || tr("Incendium rehace el Nether: 8 biomas, estructuras, jefes y objetos. No es compatible con Amplified Nether. Para 1.21 sus autores lo publican como versión alfa, sin soporte.")) },
+    Complement { stardust: true, ..c("Amplified Nether", "amplified-nether", "amplifiednether", || tr("Amplified Nether sube el Nether a 256 bloques de alto, con sus biomas de siempre. No es compatible con Incendium: al marcar uno se desactiva el otro.")) },
+    Complement { stardust: true, ..c("Nullscape", "nullscape", "nullscape", || tr("Nullscape rehace el End: islas enormes, relieve nuevo y biomas propios.")) },
+    Complement { stardust: true, ..c("Structory", "structory", "structory", || tr("Structory añade estructuras con ambiente: ruinas, campamentos, cementerios, casas…")) },
+    Complement { stardust: true, ..c("Structory: Towers", "structory-towers", "structorytowers", || tr("Structory: Towers añade torres distintas según el bioma, también en el Nether y el End.")) },
+    c("Dungeons and Taverns", "dungeons-and-taverns", "dungeonsandtaverns", || tr("Tabernas, mazmorras y muchas estructuras más para explorar.")),
+    c("Towns and Towers", "towns-and-towers", "tandt", || tr("Aldeas y puestos de saqueadores nuevos para cada bioma, y barcos.")),
+    c("Explorify", "explorify", "explorify", || tr("Estructuras pequeñas al estilo de vanilla.")),
+    c("YUNG's Better Dungeons", "yungs-better-dungeons", "yungsbetterdungeons", || tr("Rehace las mazmorras de Minecraft.")),
+    c("YUNG's Better Mineshafts", "yungs-better-mineshafts", "yungsbettermineshafts", || tr("Rehace las minas abandonadas.")),
+    c("YUNG's Better Nether Fortresses", "yungs-better-nether-fortresses", "yungsbetternetherfortresses", || tr("Rehace las fortalezas del Nether.")),
+    c("YUNG's Better End Island", "yungs-better-end-island", "yungsbetterendisland", || tr("Rehace la isla del dragón.")),
+    c("Dynamic Waters: Flowing Rivers", "dynamic-waters-realistic-flowing-rivers", "dynamicwaters", || tr("Ríos con corriente de verdad. Con ReTerraForged usa los ríos del terreno y solo les pone corriente; con Epic Terrain añade también los suyos. Tus jugadores también lo necesitan (modSyncer se lo envía).")),
+    c("Create: Infinite Railways", "create-infinite-railways", "createinfiniterailways", || tr("Una red de trenes por todo el mundo, entre aldeas. Va ajustado para que las vías sigan el suelo y solo haya puentes altos o túneles cuando no quede otra. Instala también Create y Railways Untold, que tus jugadores necesitan. Úsalo solo en mundos nuevos.")),
+    c("Railways Untold (Create)", UNTOLD, "railwaysuntold", || tr("Vías de Create que se generan solas por el mundo y pasan por las aldeas. Es lo que hay para tu versión: Infinite Railways todavía no la tiene. Instala también Create; tus jugadores necesitan los dos.")),
+    c("C2ME", "c2me", "c2me", || tr("C2ME reparte la generación de chunks entre todos los núcleos del procesador.")),
+    c("C2ME OpenCL (GPU)", "c2me-ocl", "accelopencl", || tr("Genera terreno con la tarjeta gráfica. Experimental. Con ReTerraForged acelera el Nether y el End; la superficie la sigue haciendo el procesador. Necesita C2ME, que se marca solo.")),
+];
+
+pub fn get(slug: &str) -> Option<&'static Complement> {
+    MODS.iter().find(|m| m.slug == slug)
+}
+
+/// Proyecto de Modrinth: el de C2ME cambia según el loader.
+fn project(slug: &str, loader: Loader) -> &str {
+    match (slug, loader) {
+        ("c2me", Loader::Fabric) => "c2me-fabric",
+        ("c2me", _) => "c2me-neoforge",
+        _ => slug,
+    }
+}
+
+pub fn page(slug: &str, loader: Loader) -> String {
+    format!("https://modrinth.com/mod/{}", project(slug, loader))
+}
+
+/// Los que no pueden ir a la vez con este.
+pub fn clashes(slug: &str) -> &'static [&'static str] {
+    match slug {
+        "incendium" => &["amplified-nether"],
+        "amplified-nether" => &["incendium"],
+        "terralith" => &["wwoo"],
+        "wwoo" => &["terralith"],
+        _ => &[],
+    }
+}
+
+/// Marca o desmarca uno, con lo que arrastra: incompatibles fuera, C2ME con su módulo de GPU.
+pub fn flip(want: &mut BTreeSet<String>, slug: &str) {
+    if want.remove(slug) {
+        if slug == "c2me" {
+            want.remove("c2me-ocl");
+        }
+        return;
+    }
+    for x in clashes(slug) {
+        want.remove(*x);
+    }
+    if slug == "c2me-ocl" {
+        want.insert("c2me".into());
+    }
+    want.insert(slug.into());
+}
+
+pub fn mods_dir(dir: &Path) -> PathBuf {
+    dir.join("mods")
+}
+
+pub fn squash(n: &str) -> String {
+    n.to_lowercase().chars().filter(|c| c.is_ascii_alphanumeric()).collect()
+}
+
+/// El archivo es de ese mod («structory» no cuenta para Structory: Towers, ni «c2me» para su módulo de GPU).
+pub fn is_mod(file: &str, pat: &str) -> bool {
+    let n = squash(file);
+    n.contains(pat) && !(pat == "structory" && n.contains("structorytowers")) && !(pat == "c2me" && n.contains("opencl")) && !(pat == "tandt" && !n.starts_with("tandt"))
+}
+
+/// (activo, desactivado) por trozo de nombre.
+pub fn mod_state(dir: &Path, pat: &str) -> (bool, bool) {
+    let (mut on, mut off) = (false, false);
+    for e in fs::read_dir(mods_dir(dir)).into_iter().flatten().flatten() {
+        let n = e.file_name().to_string_lossy().to_lowercase();
+        if is_mod(&n, pat) {
+            on |= n.ends_with(".jar");
+            off |= n.ends_with(".jar.disabled");
+        }
+    }
+    (on, off)
+}
+
+pub fn active(m: &Complement, dir: &Path) -> bool {
+    mod_state(dir, m.pat).0
+}
+
+/// Los del catálogo que el servidor ya tiene activos.
+pub fn installed(dir: &Path) -> BTreeSet<String> {
+    let mut v: BTreeSet<String> = MODS.iter().filter(|m| active(m, dir)).map(|m| m.slug.to_string()).collect();
+    if v.contains(INFINITE) {
+        v.remove(UNTOLD);
+    }
+    v
+}
+
+/// De una sola consulta: los que tienen versión para este Minecraft y loader.
+pub fn available(mc: &str, loader: Loader) -> Res<HashSet<String>> {
+    let ids: Vec<&str> = MODS.iter().map(|m| project(m.slug, loader)).collect();
+    let v = get_json(&format!("https://api.modrinth.com/v2/projects?ids={}", urlenc(&json!(ids).to_string())))?;
+    let has = |v: &Value, k: &str| v.as_array().is_some_and(|a| a.iter().any(|x| x == k));
+    let ok: HashSet<String> = v
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|p| has(&p["game_versions"], mc) && has(&p["loaders"], &loader.id().to_lowercase()))
+        .map(|p| json_str(&p["slug"]))
+        .collect();
+    Ok(MODS.iter().filter(|m| ok.contains(project(m.slug, loader)) && !(m.slug == UNTOLD && ok.contains(INFINITE))).map(|m| m.slug.to_string()).collect())
+}
+
+/// Por qué este equipo no puede usar el módulo de GPU de C2ME (None: puede).
+pub fn gpu_block(dir: &Path) -> Option<&'static str> {
+    let java: i32 = crate::server::of(dir).meta().get("javaMajor").and_then(|j| j.parse().ok()).unwrap_or(0);
+    if java < 25 {
+        return Some(tr("necesita Java 25"));
+    }
+    // el de Mesa (rusticl) puede generar terreno corrupto: no cuenta como compatible
+    #[cfg(target_os = "linux")]
+    let driver = fs::read_dir("/etc/OpenCL/vendors").into_iter().flatten().flatten().any(|e| !e.file_name().to_string_lossy().contains("rusticl"));
+    #[cfg(windows)]
+    let driver = Path::new("C:\\Windows\\System32\\OpenCL.dll").exists();
+    #[cfg(not(any(target_os = "linux", windows)))]
+    let driver = false;
+    (!driver).then(|| tr("tu gráfica no tiene un driver OpenCL compatible"))
+}
+
+// ───────────────────────────── descargas de Modrinth ─────────────────────────────
+
+pub fn urlenc(s: &str) -> String {
+    s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
+}
+
+/// El jar declara `modLoader`: sin él, NeoForge 1.21 no arranca («is not a valid mod file»).
+/// Pasa con versiones publicadas para varios Minecraft a la vez (Structory: Towers 1.0.17).
+fn neoforge_accepts(jar: &Path) -> bool {
+    let Some(mut z) = fs::File::open(jar).ok().and_then(|f| zip::ZipArchive::new(f).ok()) else { return false };
+    let mut t = String::new();
+    // sin ese archivo es una librería u otro tipo de jar: no se juzga aquí
+    let Ok(mut e) = z.by_name("META-INF/neoforge.mods.toml") else { return true };
+    e.read_to_string(&mut t).is_ok() && declares_loader(&t)
+}
+
+fn declares_loader(toml: &str) -> bool {
+    toml.lines().take_while(|l| !l.trim_start().starts_with("[[")).any(|l| l.split('=').next().is_some_and(|k| k.trim() == "modLoader"))
+}
+
+/// Versiones de un proyecto para ese loader y Minecraft, las estables primero.
+fn versions(project: &str, loader: Option<&str>, mc: &str) -> Res<Vec<Value>> {
+    let l = loader.map(|l| format!("&loaders={}", urlenc(&json!([l]).to_string()))).unwrap_or_default();
+    let v = get_json(&format!("https://api.modrinth.com/v2/project/{project}/version?game_versions={}{l}", urlenc(&json!([mc]).to_string())))?;
+    let (mut stable, rest): (Vec<Value>, Vec<Value>) = v.as_array().cloned().unwrap_or_default().into_iter().partition(|v| v["version_type"] == "release");
+    stable.extend(rest);
+    Ok(stable)
+}
+
+fn main_file(v: &Value) -> Option<&Value> {
+    let f = v["files"].as_array()?;
+    f.iter().find(|f| f["primary"] == true).or(f.first())
+}
+
+/// Descarga de Modrinth, para el loader y la versión del servidor, estos proyectos y sus dependencias obligatorias que falten.
+pub fn install_modrinth(dir: &Path, mc: &str, projects: &[&str]) -> Res<Vec<String>> {
+    let mods = mods_dir(dir);
+    let loader = crate::server::of(dir).loader();
+    let mut have = crate::pack::installed_projects(&mods);
+    let tmp = dir.join(".mcst-downloads");
+    let _ = fs::create_dir_all(&tmp);
+    // proyecto y, si importa, la fecha tope de la versión
+    let mut queue: Vec<(String, Option<String>)> = projects.iter().map(|p| (p.to_string(), None)).collect();
+    let mut seen = HashSet::new();
+    let mut files: Vec<(PathBuf, String)> = Vec::new();
+    while let Some((p, until)) = queue.pop() {
+        if !seen.insert(p.clone()) {
+            continue;
+        }
+        let none = || trf!("{} no tiene versión para {} {}", p, loader.name(), mc);
+        let mut vs = versions(&p, Some(&loader.id().to_lowercase()), mc)?;
+        if let Some(t) = until {
+            let old: Vec<Value> = vs.iter().filter(|v| json_str(&v["date_published"]) <= t).cloned().collect();
+            if !old.is_empty() {
+                vs = old;
+            }
+        }
+        let pid = json_str(&vs.first().ok_or_else(none)?["project_id"]);
+        if have.contains(&pid) {
+            continue;
+        }
+        have.insert(pid);
+        // si el jar viene mal hecho se prueba con la versión anterior
+        let mut found = None;
+        for v in vs.iter().take(6) {
+            let f = main_file(v).ok_or(tr("la versión no tiene archivos"))?;
+            let (furl, name) = (json_str(&f["url"]), json_str(&f["filename"]));
+            let to = tmp.join(&name);
+            download(&furl, &to, &name)?;
+            if loader != Loader::NeoForge || cmp_ver(mc, "26").is_ge() || neoforge_accepts(&to) {
+                found = Some((v, to, furl));
+                break;
+            }
+            let _ = fs::remove_file(&to);
+        }
+        let (v, to, furl) = found.ok_or_else(none)?;
+        files.push((to, furl));
+        for d in v["dependencies"].as_array().into_iter().flatten() {
+            if d["dependency_type"] == "required" {
+                let id = json_str(&d["project_id"]);
+                if !id.is_empty() {
+                    // Infinite Railways modifica Railways Untold por dentro: una versión más nueva que él no arranca
+                    let until = (id == RAILWAYS_UNTOLD).then(|| json_str(&v["date_published"]));
+                    queue.push((id, until));
+                }
+            }
+        }
+    }
+    let names: Vec<String> = files.iter().map(|(p, _)| crate::pack::plain_name(p)).collect();
+    if !files.is_empty() {
+        crate::pack::import(dir, files.iter().map(|f| f.0.clone()).collect(), false)?;
+        for (p, url) in &files {
+            crate::pack::record_source(&mods, &crate::pack::plain_name(p), url);
+            let _ = fs::remove_file(p);
+        }
+    }
+    Ok(names)
+}
+
+/// Activa o desactiva lo que ya está en la carpeta mods.
+pub fn rename_mod(dir: &Path, pat: &str, on: bool) -> Res<()> {
+    for e in fs::read_dir(mods_dir(dir)).into_iter().flatten().flatten() {
+        let n = e.file_name().to_string_lossy().to_string();
+        let low = n.to_lowercase();
+        if !is_mod(&low, pat) {
+            continue;
+        }
+        if !on && low.ends_with(".jar") {
+            fs::rename(e.path(), e.path().with_file_name(format!("{n}.disabled"))).map_err(|e| format!("{n}: {e}"))?;
+        } else if on && low.ends_with(".jar.disabled") {
+            fs::rename(e.path(), e.path().with_file_name(n.trim_end_matches(".disabled"))).map_err(|e| format!("{n}: {e}"))?;
+        }
+    }
+    Ok(())
+}
+
+/// Deja activos justo los marcados, de entre los que cumplan `only`. Devuelve los que no se pudieron poner.
+pub fn apply(dir: &Path, want: &BTreeSet<String>, only: impl Fn(&Complement) -> bool) -> Vec<String> {
+    let sv = crate::server::of(dir);
+    let mc = sv.meta().get("mc").cloned().unwrap_or_default();
+    let mut bad = Vec::new();
+    let list: Vec<&Complement> = MODS.iter().filter(|m| only(m)).collect();
+    // Infinite Railways necesita el suyo activo; si falta, se baja con él
+    let base = want.contains(INFINITE);
+    if base {
+        if let Err(e) = rename_mod(dir, "railwaysuntold", true) {
+            bad.push(format!("Railways Untold ({e})"));
+        }
+    }
+    // primero lo que sobra: así los incompatibles nunca coinciden
+    for m in list.iter().filter(|m| !want.contains(m.slug) && !(base && m.slug == UNTOLD)) {
+        if let Err(e) = rename_mod(dir, m.pat, false) {
+            bad.push(format!("{} ({e})", m.name));
+        }
+    }
+    for m in list.iter().filter(|m| want.contains(m.slug)) {
+        let (on, off) = mod_state(dir, m.pat);
+        let r = if on {
+            Ok(())
+        } else if off {
+            rename_mod(dir, m.pat, true)
+        } else {
+            log(m.name);
+            install_modrinth(dir, &mc, &[project(m.slug, sv.loader())]).map(|_| ())
+        };
+        if let Err(e) = r {
+            bad.push(format!("{} ({e})", m.name));
+        }
+    }
+    bad
+}
+
+/// Sparkles va con los mods de Stardust Labs: opcional para cada jugador, por modSyncer.
+pub fn sync_sparkles(dir: &Path, mc: &str) -> Res<()> {
+    let packs = dir.join("modsyncer").join("resourcepacks");
+    let ours = |n: &str| n.to_lowercase().starts_with("sparkles") && n.ends_with(".zip");
+    let have: Vec<PathBuf> = fs::read_dir(&packs).into_iter().flatten().flatten().filter(|e| ours(&e.file_name().to_string_lossy())).map(|e| e.path()).collect();
+    if MODS.iter().any(|m| m.stardust && active(m, dir)) {
+        if have.is_empty() {
+            let vs = versions(SPARKLES, None, mc)?;
+            let f = vs.first().and_then(main_file).ok_or_else(|| trf!("{} no tiene versión para {} {}", "Sparkles", "Minecraft", mc))?;
+            fs::create_dir_all(&packs).ctx(tr("no pude crear la carpeta"))?;
+            let mut name = json_str(&f["filename"]);
+            if !ours(&name) {
+                name = "Sparkles.zip".into();
+            }
+            let to = packs.join(&name);
+            download(&json_str(&f["url"]), &to, &name)?;
+            verify(&to, "SHA-1", &json_str(&f["hashes"]["sha1"]))?;
+        }
+    } else {
+        for p in have {
+            let _ = fs::remove_file(p);
+        }
+    }
+    // la 4.9.0 lo ponía en server.properties para todos
+    let props = dir.join("server.properties");
+    if read_props(&props).get("resource-pack").is_some_and(|u| u.contains(SPARKLES)) {
+        set_props(&props, &[("resource-pack", String::new()), ("resource-pack-sha1", String::new())])?;
+    }
+    crate::pack::write_manifest(dir, &crate::pack::client_pack(dir));
+    Ok(())
+}
+
+// ───────────────────────────── mundos guardados ─────────────────────────────
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Kind {
+    Rtf,
+    Epic,
+}
+
+/// Un mundo preparado en el editor. Se guarda en su carpeta y se genera con «Crear mundo».
+#[derive(Clone, Debug)]
+pub struct Draft {
+    pub kind: Kind,
+    pub seed: String,
+    pub structures: bool,
+    pub mods: BTreeSet<String>,
+    /// Multiplicador del espaciado de todas las estructuras (1 = el de cada mod).
+    pub spacing: f64,
+    pub pregen: usize,
+    pub spawn: Option<(i32, i32)>,
+    pub preset_name: String,
+    /// Lo que necesita el editor para volver a abrirlo.
+    pub editor: Value,
+}
+
+impl Draft {
+    pub fn load(dir: &Path, world: &str) -> Option<Draft> {
+        let v: Value = serde_json::from_str(&fs::read_to_string(dir.join(world).join(DRAFT_FILE)).ok()?).ok()?;
+        let xz = |k: usize| v["spawn"][k].as_i64().map(|n| n as i32);
+        Some(Draft {
+            kind: if v["kind"] == "epic" { Kind::Epic } else { Kind::Rtf },
+            seed: json_str(&v["seed"]),
+            structures: v["structures"].as_bool().unwrap_or(true),
+            mods: v["mods"].as_array().into_iter().flatten().map(json_str).collect(),
+            spacing: v["spacing"].as_f64().unwrap_or(1.0).clamp(0.25, 4.0),
+            pregen: (v["pregen"].as_u64().unwrap_or(0) as usize).min(PREGEN.len() - 1),
+            spawn: xz(0).zip(xz(1)),
+            preset_name: json_str(&v["preset"]),
+            editor: v["editor"].clone(),
+        })
+    }
+
+    pub fn save(&self, dir: &Path, world: &str) -> Res<()> {
+        let v = json!({
+            "kind": if self.kind == Kind::Epic { "epic" } else { "rtf" },
+            "seed": self.seed, "structures": self.structures, "mods": self.mods, "spacing": self.spacing, "pregen": self.pregen,
+            "spawn": self.spawn.map(|(x, z)| json!([x, z])), "preset": self.preset_name, "editor": self.editor,
+        });
+        let d = dir.join(world);
+        fs::create_dir_all(&d).ctx(tr("no pude crear la carpeta"))?;
+        fs::write(d.join(DRAFT_FILE), serde_json::to_string_pretty(&v).unwrap_or_default()).ctx(tr("no pude guardar el mundo"))
+    }
+}
+
+/// Está preparado pero sin generar todavía.
+pub fn is_draft(dir: &Path, world: &str) -> bool {
+    let d = dir.join(world);
+    d.join(DRAFT_FILE).is_file() && !d.join("level.dat").exists()
+}
+
+// ───────────────────────────── ajustes de compatibilidad ─────────────────────────────
+
+type Tune = (&'static str, &'static str, &'static str);
+
+/// Los ríos los pone ReTerraForged; Dynamic Waters solo les da corriente. Con los suyos activados le pide al terreno
+/// regiones enteras y el mundo no llega a generarse (más de 3 minutos sin pasar del 0 %).
+const WATERS_CURRENT: [Tune; 3] = [("Generation", "normalRiverMode", "\"VANILLA\""), ("Generation", "enableWatersheds", "false"), ("Generation", "enableMountainLakes", "false")];
+const WATERS_FULL: [Tune; 3] = [("Generation", "normalRiverMode", "\"DYNAMIC\""), ("Generation", "enableWatersheds", "true"), ("Generation", "enableMountainLakes", "true")];
+
+/// Vías pegadas al suelo: rodear o subir cuesta poco y cada bloque de puente o túnel cuesta mucho.
+/// Con el radio de fábrica (30 km) planificar la red sobre ReTerraForged lleva muchos minutos; con 10 km, menos de uno.
+const RAILWAYS: [Tune; 16] = [
+    ("Scanning", "precomputeRadius", "10000"),
+    ("Scanning", "rescanDistance", "3000"),
+    ("MainLines", "terrainFollowPenalty", "10.0"),
+    ("MainLines", "distancePenalty", "0.6"),
+    ("MainLines", "elevationWeight", "10.0"),
+    ("BranchLines", "terrainFollowPenalty", "12.0"),
+    ("BranchLines", "distancePenalty", "0.6"),
+    ("BranchLines", "elevationWeight", "25.0"),
+    ("Pathfinding", "terrainHugDiscount", "1.0"),
+    ("Pathfinding", "slopeThreshold", "4"),
+    ("Pathfinding", "gradeReversalPenalty", "40.0"),
+    ("Pathfinding", "gradeChangePenalty", "15.0"),
+    ("Pathfinding", "waterClearanceOcean", "10"),
+    ("Pathfinding", "waterClearanceRiver", "4"),
+    ("Pathfinding", "waterClearancePenaltyPerBlock", "0.5"),
+    ("Pathfinding", "waterCrossFraction", "2.0"),
+];
+
+/// Cambia esos valores en un .toml de NeoForge sin tocar lo demás. Lo que falte lo completa el mod al arrancar.
+fn tune(old: &str, set: &[Tune]) -> String {
+    let mut out = Vec::new();
+    let mut left: Vec<&Tune> = set.iter().collect();
+    let mut section = String::new();
+    // las claves nuevas van al final de su sección, antes de la siguiente
+    let flush = |section: &str, left: &mut Vec<&Tune>, out: &mut Vec<String>| {
+        left.retain(|t| {
+            if t.0 == section {
+                out.push(format!("\t{} = {}", t.1, t.2));
+            }
+            t.0 != section
+        });
+    };
+    for l in old.lines() {
+        let tr = l.trim();
+        if tr.starts_with('[') && tr.ends_with(']') {
+            flush(&section, &mut left, &mut out);
+            section = tr.trim_matches(|c| c == '[' || c == ']' || c == '"').to_string();
+        } else if let Some(i) = left.iter().position(|t| t.0 == section && tr.split('=').next().is_some_and(|k| k.trim() == t.1)) {
+            let t = left.remove(i);
+            out.push(format!("\t{} = {}", t.1, t.2));
+            continue;
+        }
+        out.push(l.to_string());
+    }
+    flush(&section, &mut left, &mut out);
+    while let Some(t) = left.first().copied() {
+        out.push(format!("[{}]", t.0));
+        flush(t.0, &mut left, &mut out);
+    }
+    out.join("\n") + "\n"
+}
+
+fn tune_config(dir: &Path, file: &str, set: &[Tune]) -> Res<()> {
+    let f = dir.join("config").join(file);
+    let old = fs::read_to_string(&f).unwrap_or_default();
+    fs::create_dir_all(dir.join("config")).ctx(tr("no pude crear la carpeta"))?;
+    fs::write(&f, tune(&old, set)).ctx(tr("no pude guardar el mundo"))
+}
+
+// ───────────────────────────── crear el mundo ─────────────────────────────
+
+/// Datapack de Epic Terrain en el mundo: el normal, o el «Compatible» si hay mods de biomas (el normal no admite TerraBlender).
+fn install_epic(dir: &Path, world: &str, mc: &str) -> Res<()> {
+    let packs = dir.join(world).join("datapacks");
+    fs::create_dir_all(&packs).ctx(tr("no pude crear la carpeta"))?;
+    let biomes = mod_state(dir, "terrablender").0 || MODS.iter().any(|m| m.preview && active(m, dir));
+    let mut order = vec!["epicterrain", "epic-terrain_compatible"];
+    if biomes {
+        order.remove(0);
+    }
+    for p in order {
+        let vs = versions(p, Some("datapack"), mc)?;
+        // las «configured» piden otro mod más para sus ajustes
+        let Some(f) = vs.iter().filter_map(main_file).find(|f| !json_str(&f["filename"]).contains("configured")) else { continue };
+        for e in fs::read_dir(&packs).into_iter().flatten().flatten() {
+            if squash(&e.file_name().to_string_lossy()).contains("epicterrain") {
+                let _ = fs::remove_file(e.path());
+            }
+        }
+        let name = json_str(&f["filename"]).replace(['~', ' '], "-");
+        let to = packs.join(&name);
+        download(&json_str(&f["url"]), &to, &name)?;
+        return verify(&to, "SHA-1", &json_str(&f["hashes"]["sha1"]));
+    }
+    Err(trf!("{} no tiene versión para {} {}", "Epic Terrain", "Minecraft", mc))
+}
+
+/// «Crear mundo»: instala lo elegido, deja el mundo como activo y ofrece encender el servidor.
+pub fn generate(world: String) {
+    let Some(dir) = cur_dir() else { return };
+    let Some(d) = Draft::load(&dir, &world) else { return };
+    let sv = crate::server::of(&dir);
+    if sv.running() {
+        error(tr("Apaga el servidor antes de crear el mundo: hay que cambiar sus mods."));
+        return;
+    }
+    let mc = sv.meta().get("mc").cloned().unwrap_or_default();
+    let (dir2, w) = (dir.clone(), world.clone());
+    let bad = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let bad2 = bad.clone();
+    task(
+        &trf!("Creando «{}»", world),
+        move || {
+            let blocked = gpu_block(&dir2).is_some();
+            let mut want = d.mods.clone();
+            if blocked {
+                want.remove("c2me-ocl");
+            }
+            let mut failed = apply(&dir2, &want, |_| true);
+            if d.kind == Kind::Rtf {
+                rename_mod(&dir2, "reterraforged", true)?;
+            } else {
+                // los dos rehacen el relieve de la superficie
+                rename_mod(&dir2, "reterraforged", false)?;
+                install_epic(&dir2, &w, &mc)?;
+                // sin este arreglo los lagos de Epic Terrain fallan desde 1.21
+                if cmp_ver(&mc, "1.21").is_ge() {
+                    install_modrinth(&dir2, &mc, &["worldgenfeaturefix"])?;
+                }
+            }
+            if sv.loader() == Loader::Fabric {
+                install_modrinth(&dir2, &mc, &["fabric-api"])?;
+            }
+            if want.contains("dynamic-waters-realistic-flowing-rivers") {
+                tune_config(&dir2, "dynamicwaters-common.toml", if d.kind == Kind::Rtf { &WATERS_CURRENT } else { &WATERS_FULL })?;
+            }
+            if want.contains(INFINITE) {
+                tune_config(&dir2, "infiniterailways-common.toml", &RAILWAYS)?;
+            }
+            let radius = PREGEN[d.pregen];
+            if radius > 0 {
+                if let Err(e) = install_modrinth(&dir2, &mc, &["chunky"]) {
+                    failed.push(format!("Chunky ({e})"));
+                }
+            }
+            if let Err(e) = sync_sparkles(&dir2, &mc) {
+                failed.push(format!("Sparkles ({e})"));
+            }
+            let todo = dir2.join(PREGEN_FILE);
+            let _ = fs::remove_file(&todo);
+            if radius > 0 || d.spawn.is_some() {
+                let v = json!({"world": w, "radius": radius, "spawn": d.spawn.map(|(x, z)| json!([x, z]))});
+                fs::write(&todo, v.to_string()).ctx(tr("no pude guardar la pregeneración"))?;
+            }
+            set_props(
+                &dir2.join("server.properties"),
+                &[
+                    ("level-name", w.clone()),
+                    ("level-seed", d.seed.clone()),
+                    ("level-type", "minecraft:normal".into()),
+                    ("generate-structures", d.structures.to_string()),
+                ],
+            )?;
+            *bad2.lock().unwrap() = failed;
+            Ok(String::new())
+        },
+        move |ok| {
+            crate::pages::load_worlds();
+            if !ok {
+                return;
+            }
+            let bad = bad.lock().unwrap().join("\n");
+            // pruebas: MCST_START enciende el servidor sin preguntar
+            if std::env::var("MCST_START").is_ok() {
+                eprintln!("sin instalar: {bad}");
+                if let Err(e) = crate::server::of(&dir).start() {
+                    eprintln!("{e}");
+                }
+                return;
+            }
+            let mut q = trf!("«{}» es ahora el mundo activo. Se genera al encender el servidor.", world);
+            if !bad.is_empty() {
+                q = format!("{q}\n\n{}", trf!("No pude instalar:\n{}", bad));
+            }
+            dialog(tr("Mundo creado"), &q, &[tr("Encender ahora"), tr("Más tarde")], -1, None, move |b, _| {
+                if b == 0 {
+                    if let Err(e) = crate::server::of(&dir).start() {
+                        error(&e);
+                    }
+                }
+            });
+        },
+    );
+}
+
+/// Al volver a un mundo hecho aquí, reactiva lo que otro mundo hubiera desactivado (sin sus mods no cargaría).
+pub fn wake(dir: &Path, world: &str) -> Res<()> {
+    let Some(d) = Draft::load(dir, world) else { return Ok(()) };
+    rename_mod(dir, "reterraforged", d.kind == Kind::Rtf)?;
+    for m in d.mods.iter().filter_map(|m| get(m)) {
+        for x in clashes(m.slug).iter().filter_map(|x| get(x)) {
+            rename_mod(dir, x.pat, false)?;
+        }
+        rename_mod(dir, m.pat, true)?;
+        if m.slug == INFINITE {
+            rename_mod(dir, "railwaysuntold", true)?;
+        }
+    }
+    Ok(())
+}
+
+/// El servidor terminó de arrancar: punto de aparición elegido y pregeneración con Chunky.
+pub fn on_online(sv: &crate::server::Server, dir: &Path) {
+    let f = dir.join(PREGEN_FILE);
+    let Ok(t) = fs::read_to_string(&f) else { return };
+    // hasta la 4.9 era solo el radio
+    let v: Value = serde_json::from_str(t.trim()).unwrap_or(Value::Null);
+    let radius = v["radius"].as_u64().or(v.as_u64()).unwrap_or(0);
+    // se pidió para otro mundo: se queda esperando al suyo
+    if v["world"].as_str().is_some_and(|w| w != crate::core::level_name(dir)) {
+        return;
+    }
+    let _ = fs::remove_file(&f);
+    let mut cmds = Vec::new();
+    let mut center = "chunky spawn".to_string();
+    if let (Some(x), Some(z)) = (v["spawn"][0].as_i64(), v["spawn"][1].as_i64()) {
+        sv.emit(trf!("[mc-server-tool] Punto de aparición: {} {}", x, z));
+        cmds.push(format!("setworldspawn {x} 100 {z}"));
+        cmds.push(format!("forceload add {x} {z}"));
+        // la altura del suelo solo se sabe con el chunk cargado, y generarlo tarda: se reintenta
+        let dir = dir.to_path_buf();
+        std::thread::spawn(move || {
+            let sv = crate::server::of(&dir);
+            for wait in [4, 8, 20, 40] {
+                std::thread::sleep(std::time::Duration::from_secs(wait));
+                if sv.state() != crate::server::State::Online {
+                    return;
+                }
+                sv.send(&format!("execute in minecraft:overworld if loaded {x} 0 {z} positioned {x} 0 {z} positioned over motion_blocking_no_leaves run setworldspawn ~ ~ ~"), false);
+            }
+            sv.send(&format!("forceload remove {x} {z}"), false);
+        });
+        center = format!("chunky center {x} {z}");
+    }
+    if radius > 0 {
+        sv.emit(trf!("[mc-server-tool] Pregenerando {} bloques de radio con Chunky…", radius));
+        cmds.extend(["chunky world minecraft:overworld".to_string(), "chunky shape square".into(), center, format!("chunky radius {radius}"), "chunky quiet 15".into(), "chunky start".into()]);
+        // si Chunky recordaba una tarea de otro mundo, «start» pide confirmación para empezar la nueva
+        cmds.push("chunky confirm".into());
+    }
+    for c in cmds {
+        sv.send(&c, true);
+    }
+}
+
+// ───────────────────────────── espaciado de estructuras ─────────────────────────────
+
+/// `spacing` y `separation` por el multiplicador, sin salirse de lo que admite el juego.
+pub fn scale(spacing: i64, separation: i64, k: f64) -> (i64, i64) {
+    let sp = ((spacing as f64 * k).round() as i64).clamp(1, 4096);
+    (sp, ((separation as f64 * k).round() as i64).clamp(0, sp - 1))
+}
+
+/// Antes de encender: rehace el datapack que reparte las estructuras del mundo activo con los mods que haya ahora
+/// (así no nombra estructuras de un mod quitado, que impedirían cargar el mundo).
+pub fn before_start(dir: &Path) {
+    let world = crate::core::level_name(dir);
+    let Some(d) = Draft::load(dir, &world) else { return };
+    let packs = dir.join(&world).join("datapacks");
+    let out = packs.join(SPACING_PACK);
+    let _ = fs::remove_file(&out);
+    if (d.spacing - 1.0).abs() < 0.001 {
+        return;
+    }
+    let sets = scaled_sets(&jars_with_data(dir), &packs, d.spacing);
+    let _ = fs::create_dir_all(&packs);
+    if !sets.is_empty() {
+        let _ = write_pack(&out, &sets);
+    }
+}
+
+/// Jars que pueden traer conjuntos de estructuras: Minecraft y los mods activos.
+fn jars_with_data(dir: &Path) -> (Vec<PathBuf>, Vec<PathBuf>) {
+    let mut vanilla = Vec::new();
+    let mut st = vec![dir.join("libraries/net/minecraft/server"), dir.join("versions"), dir.join(".fabric/server")];
+    while let Some(d) = st.pop() {
+        for p in fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path()) {
+            if p.is_dir() {
+                st.push(p);
+            } else if p.extension().is_some_and(|x| x == "jar") {
+                vanilla.push(p);
+            }
+        }
+    }
+    let mods = fs::read_dir(mods_dir(dir)).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "jar")).collect();
+    (vanilla, mods)
+}
+
+/// Conjuntos de un zip: ruta dentro del datapack → JSON.
+fn sets_in(p: &Path) -> BTreeMap<String, Value> {
+    let mut out = BTreeMap::new();
+    let Some(mut z) = fs::File::open(p).ok().and_then(|f| zip::ZipArchive::new(std::io::BufReader::new(f)).ok()) else { return out };
+    let names: Vec<String> = z.file_names().filter_map(|n| n.ok()).map(|n| n.to_string()).filter(|n| n.starts_with("data/") && n.contains("/worldgen/structure_set/") && n.ends_with(".json")).collect();
+    for n in names {
+        let mut t = String::new();
+        if z.by_name(&n).ok().and_then(|mut e| e.read_to_string(&mut t).ok()).is_some() {
+            if let Ok(v) = serde_json::from_str(&t) {
+                out.insert(n, v);
+            }
+        }
+    }
+    out
+}
+
+fn scaled_sets(jars: &(Vec<PathBuf>, Vec<PathBuf>), world_packs: &Path, k: f64) -> BTreeMap<String, Value> {
+    let mut sets = BTreeMap::new();
+    for j in &jars.0 {
+        sets.extend(sets_in(j));
+    }
+    // un mod manda sobre Minecraft; si dos mods tocan el mismo no se sabe cuál gana: se deja como está
+    let mut from_mod = BTreeMap::new();
+    let mut twice = HashSet::new();
+    for j in &jars.1 {
+        for (n, v) in sets_in(j) {
+            if from_mod.insert(n.clone(), v).is_some() {
+                twice.insert(n);
+            }
+        }
+    }
+    sets.extend(from_mod);
+    // los datapacks del mundo mandan sobre todos
+    for p in fs::read_dir(world_packs).into_iter().flatten().flatten().map(|e| e.path()) {
+        if p.is_file() {
+            sets.extend(sets_in(&p));
+        }
+    }
+    sets.retain(|n, v| {
+        let p = &mut v["placement"];
+        let (Some(a), Some(b)) = (p["spacing"].as_i64(), p["separation"].as_i64()) else { return false };
+        let (sp, se) = scale(a, b, k);
+        p["spacing"] = json!(sp);
+        p["separation"] = json!(se);
+        !twice.contains(n)
+    });
+    sets
+}
+
+fn write_pack(out: &Path, sets: &BTreeMap<String, Value>) -> Res<()> {
+    let mut z = zip::ZipWriter::new(fs::File::create(out).ctx(tr("no pude crear el zip"))?);
+    let o = zip::write::SimpleFileOptions::default();
+    let mut meta = Map::new();
+    // vale para cualquier versión: solo lleva conjuntos de estructuras, que no han cambiado de forma
+    meta.insert("pack".into(), json!({"description": "mc-server-tool", "pack_format": 48, "supported_formats": [15, 9999], "min_format": 15, "max_format": 9999}));
+    z.start_file("pack.mcmeta", o).ctx("zip")?;
+    z.write_all(Value::Object(meta).to_string().as_bytes()).ctx("zip")?;
+    for (n, v) in sets {
+        z.start_file(n, o).ctx("zip")?;
+        z.write_all(v.to_string().as_bytes()).ctx("zip")?;
+    }
+    z.finish().ctx("zip")?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn file_names() {
+        let hit = |f: &str| MODS.iter().filter(|m| is_mod(f, m.pat)).map(|m| m.slug).collect::<Vec<_>>();
+        assert_eq!(hit("Structory_26.2_v1.3.7.jar"), ["structory"]);
+        assert_eq!(hit("Structory_Towers_1.21.x_v1.0.15.jar"), ["structory-towers"]);
+        assert_eq!(hit("c2me-neoforge-mc1.21.1-0.4.0-alpha.0.124.jar"), ["c2me"]);
+        assert_eq!(hit("c2me-neoforge-opts-accel-opencl-mc1.21.1-0.4.0-alpha.0.124.jar"), ["c2me-ocl"]);
+        assert_eq!(hit("t_and_t-fabric-neoforge-1.13.11.jar"), ["towns-and-towers"]);
+        assert_eq!(hit("dynamicwaters-15.0.1-neoforge+1.21.1.jar"), ["dynamic-waters-realistic-flowing-rivers"]);
+    }
+
+    #[test]
+    fn flipping() {
+        let mut w = BTreeSet::new();
+        flip(&mut w, "amplified-nether");
+        flip(&mut w, "incendium");
+        flip(&mut w, "c2me-ocl");
+        assert_eq!(w.iter().map(|s| s.as_str()).collect::<Vec<_>>(), ["c2me", "c2me-ocl", "incendium"]);
+        flip(&mut w, "c2me");
+        assert_eq!(w.len(), 1);
+    }
+
+    #[test]
+    fn tuning() {
+        let set: [Tune; 3] = [("A", "x", "1"), ("A", "y", "2"), ("B", "x", "3")];
+        assert_eq!(tune("", &set), "[A]\n\tx = 1\n\ty = 2\n[B]\n\tx = 3\n");
+        assert_eq!(tune("[A]\n\t#x = 0\n\tx = 9\n\tz = 5\n[C]\n\tx = 7\n", &set), "[A]\n\t#x = 0\n\tx = 1\n\tz = 5\n\ty = 2\n[C]\n\tx = 7\n[B]\n\tx = 3\n");
+    }
+
+    #[test]
+    fn spacing_stays_valid() {
+        assert_eq!(scale(34, 8, 1.0), (34, 8));
+        assert_eq!(scale(34, 8, 2.0), (68, 16));
+        assert_eq!(scale(2, 1, 0.25), (1, 0));
+        for k in [0.25, 0.3, 0.77, 4.0] {
+            let (a, b) = scale(3, 2, k);
+            assert!(b < a);
+        }
+    }
+
+    #[test]
+    fn jars_without_mod_loader() {
+        assert!(declares_loader("modLoader = \"javafml\"\nloaderVersion=\"[1,)\"\n[[mods]]\nmodId=\"a\""));
+        assert!(!declares_loader("license=\"x\"\n[[mods]]\nmodId=\"a\"\nmodLoader=\"tarde\""));
+    }
+}

@@ -222,6 +222,7 @@ impl Server {
         if self.running() {
             return Ok(());
         }
+        crate::worldgen::before_start(&self.dir);
         let cmd = core::start_command(&self.dir);
         std::fs::write(self.dir.join("eula.txt"), "# Aceptada automáticamente por mc-server-tool: https://aka.ms/MinecraftEULA\neula=true\n").ctx(tr("no pude preparar el arranque"))?;
         let max_heap = core::read_flags(&self.dir)
@@ -369,7 +370,7 @@ impl Server {
                 drop(g);
                 self.send("list", false);
                 // pregeneración pedida al crear un mundo (Chunky)
-                crate::rtf::on_online(self, &self.dir);
+                crate::worldgen::on_online(self, &self.dir);
                 g = self.inner.lock().unwrap();
             }
             let new = |n: &str| Online { name: n.to_string(), ip: String::new(), since: now_ms(), ping: -1 };

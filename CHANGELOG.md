@@ -2,6 +2,39 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); las versiones siguen [SemVer](https://semver.org/lang/es/).
 
+## [4.10.0] — 2026-12-22
+
+### Añadido
+- **Epic Terrain** como tipo de mundo (NeoForge y Fabric, de 1.20 a 1.21.8), con sus mods complementarios y sin vista previa. Con mods de biomas usa solo su variante compatible.
+- **Guardar mundo**: el editor deja el mundo preparado en la lista de Mundos, y allí eliges **Crear mundo** o **Configurar**. Los mods se instalan al crearlo.
+- **Mods complementarios** en una sola lista, solo con los que tienen versión para tu servidor y un botón (i) que abre la página de cada uno. Nuevos: William Wythers' Overhauled Overworld, Dungeons and Taverns, Towns and Towers, Explorify, YUNG's (mazmorras, minas, fortalezas del Nether e isla del End), Dynamic Waters, Create: Infinite Railways (o Railways Untold donde no exista) y C2ME OpenCL (GPU), este último solo si hay Java 25 y un driver compatible.
+- **Separación de estructuras**: un deslizador de ×0.25 a ×4 para todas, también las de los mods.
+- **Punto de aparición** con clic derecho en el mapa; la pregeneración se centra ahí.
+- **22 presets propios** para ReTerraForged: 10 serios y 12 «Fun».
+
+### Cambiado
+- El resource pack **Sparkles** va solo con cualquier mod de Stardust Labs y llega a los jugadores por modSyncer, opcional. Ya no se pone en `server.properties`.
+- Dynamic Waters con ReTerraForged usa los ríos del terreno y solo les da corriente: con los suyos el mundo no llegaba a generarse.
+- Infinite Railways se ajusta para que las vías sigan el suelo, y se instala con una versión de Railways Untold que sí funciona con él.
+- Volver a un mundo creado desde la app reactiva los mods que otro mundo hubiera desactivado.
+- Icono nuevo: el bloque solo, más grande, sin fondo y con colores vivos.
+
+### Arreglado
+- La dirección IP ya no se monta sobre la CPU en la cabecera: las gráficas ceden el ancho necesario.
+- La pregeneración empieza aunque Chunky recordara una tarea de otro mundo.
+
+## [4.9.0] — 2026-12-22
+
+### Añadido
+- **ReTerraForged como tipo de mundo** en «Mundos → Nuevo mundo»: eliges la versión (salen todas las de su repositorio para tu Minecraft y loader), la app la descarga, comprueba su huella y abre el editor con el nombre y la semilla que pusiste. En NeoForge y Fabric de otras versiones (desde 1.21.1) crea el mundo con el preset por defecto.
+- **Mods de Stardust Labs** en el editor: Incendium, Nullscape, Structory, Structory: Towers y Amplified Nether, además de Terralith. «Todo Stardust Labs» los pone de una vez (menos Amplified Nether, incompatible con Incendium).
+- **Sparkles**, su resource pack: se pone en `server.properties` y cada jugador lo recibe al entrar.
+
+### Arreglado
+- La vista previa ya no reserva de golpe toda la RAM del servidor, y se cierra en el acto si cancelas o cierras la app mientras arranca.
+- Los jars que NeoForge 1.21 rechazaría (como Structory: Towers 1.0.17) se cambian por la versión anterior que sí funciona.
+- Los errores de la vista previa enseñan la causa en vez de la traza de Java.
+
 ## [4.8.0] — 2026-12-21
 
 ### Añadido

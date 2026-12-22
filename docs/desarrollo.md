@@ -47,7 +47,9 @@ MCST_LIVE=/ruta/vacía cargo test create_start_stop -- --ignored --nocapture
 | `MCST_PAGE` | Abre una página al arrancar (0 consola … 6 ajustes). |
 | `MCST_OPEN` | Abre algo al arrancar: `wizard`, `world`, `browse` o `power` (enciende el servidor elegido). |
 | `MCST_OPEN=rtf` | Abre el editor de ReTerraForged del servidor elegido. |
-| `MCST_RTF_TAB`, `MCST_RTF_MODE`, `MCST_RTF_MOD` | Con el editor abierto: página inicial, modo del mapa y mod de biomas que activar al arrancar (0 Terralith). |
+| `MCST_RTF_TAB`, `MCST_RTF_MODE`, `MCST_RTF_MOD`, `MCST_RTF_SAVE` | Con el editor abierto: página inicial, modo del mapa, mods que marcar (slugs de Modrinth separados por comas) y guardar el mundo en cuanto la vista previa esté lista. |
+| `MCST_OPEN=draft`, `MCST_OPEN=generate` | Configura o crea el mundo guardado `MCST_WORLD`; con `MCST_START` enciende el servidor al acabar. |
+| `MCST_NW_TYPE`, `MCST_RTF_NEW` | Con `MCST_OPEN=world`: tipo de mundo elegido (1 ReTerraForged, 2 Epic Terrain) y versión de ReTerraForged que instalar (0 la más nueva). |
 | `MCST_SNAP` | Guarda una captura de la ventana en ese PNG cada 2 s (sirve aunque la ventana esté tapada). |
 | `XDG_DATA_HOME` | (Linux) Carpeta de datos alternativa: útil para probar con ajustes limpios. |
 

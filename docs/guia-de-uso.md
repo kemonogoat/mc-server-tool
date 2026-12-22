@@ -178,16 +178,27 @@ Lista los datapacks del mundo activo (`<mundo>/datapacks`). Funciona como la pá
 | Clic derecho en una copia | Restaurarla sobre su mundo, usarla como mundo activo con el nombre de la copia, mostrarla en la carpeta o borrarla. |
 | Clic derecho en un archivo del explorador | Abrirlo, abrir su carpeta, copiar la ruta, ver el inventario (archivos de `playerdata`) o borrarlo. |
 
-### Mundos con ReTerraForged
+### Mundos con ReTerraForged o Epic Terrain
 
-Si el servidor es **NeoForge 1.21.1** y tiene [ReTerraForged](https://github.com/Vladeezyy/reterraforged) en `mods/`, el diálogo de **Nuevo mundo** ofrece **Abrir su editor**. Es el mismo creador de mundos que trae el mod dentro del juego:
+En **Nuevo mundo** elige el tipo y pulsa **Configurar**:
 
-- **Presets** del mod y sus **11 páginas** de ajustes (Mundo, Superficie, Cuevas, Clima, Terreno, Biomas de agua, Islas, Ríos, Erosión, Estructuras, Otros), con los nombres y descripciones del propio mod. El buscador encuentra un ajuste en cualquier página; el clic derecho lo devuelve al valor del preset.
-- **Vista previa** dibujada por el mod: tipos de bioma, biomas, transiciones, temperatura, humedad, regiones de bioma, ruido macro y regiones de terreno. Arrastra para moverte, usa la rueda para el zoom y haz clic para copiar las coordenadas.
-- **Mods de biomas:** al marcar Terralith, Biomes O' Plenty o Regions Unexplored se descargan de Modrinth (con Lithostitched o TerraBlender si hacen falta) y la vista previa se reinicia. Terralith aparece también en el modo «Biomas»; los otros dos usan TerraBlender y solo se ven en el mundo, igual que dentro del juego.
-- **Pregenerar el terreno:** elige un radio y la app instala Chunky (y C2ME si lo marcas). Al encender el servidor manda `chunky start` alrededor del spawn y verás el avance en la consola. `chunky pause` lo detiene, y tras un reinicio sigue solo.
+- **[ReTerraForged](https://github.com/Vladeezyy/reterraforged):** la app descarga de su repositorio la versión que elijas (con el servidor apagado). En **NeoForge 1.21.1** se abre su editor completo con vista previa del mapa. En las demás versiones usa su preset por defecto y solo eliges los complementos.
+- **[Epic Terrain](https://modrinth.com/datapack/epicterrain):** montañas enormes, sin vista previa.
 
-Para la vista previa, la app arranca tu servidor en un modo especial que no abre puerto ni carga ningún mundo. Usa los mismos mods y tarda entre 30 y 60 s la primera vez. **Crear mundo** guarda el preset como datapack en `<mundo>/datapacks/reterraforged-preset-1.zip` y deja ese mundo como activo.
+En el editor:
+
+- **Páginas de ajustes y vista previa:** las mismas que dentro del juego, con buscador; el clic derecho devuelve un ajuste al valor del preset. En el mapa, arrastra para moverte, usa la rueda para el zoom y haz clic para copiar las coordenadas.
+- **Preset:** los del mod y 22 de la app. Los que empiezan por «Fun» son mundos raros a propósito.
+- **Separación de estructuras:** ×1 es lo normal, ×2 las separa el doble. Afecta a todas, también a las de los mods.
+- **Mods complementarios:** solo salen los que tienen versión para tu servidor; la (i) abre su página. Los de biomas de la superficie se instalan al momento para verlos en el mapa; el resto, al crear el mundo. Los incompatibles se desmarcan solos.
+- **Stardust Labs:** con cualquiera de sus mods, tus jugadores reciben por modSyncer el resource pack Sparkles, opcional.
+- **C2ME OpenCL (GPU):** necesita Java 25 y un driver OpenCL compatible. Si no se puede usar, la lista dice por qué.
+- **Punto de aparición:** clic derecho en el mapa → **Aparecer aquí**.
+- **Pregenerar el terreno:** elige un radio y la app instala Chunky. Al encender el servidor empieza sola, centrada en el punto de aparición; `chunky pause` la detiene.
+
+**Guardar mundo** lo deja en la lista de Mundos sin generarlo. Elígelo allí y pulsa **Crear mundo** (instala los mods y lo pone como activo) o **Configurar** para cambiar algo. Los mods del catálogo que no marques se desactivan, no se borran; al volver a otro mundo creado así con **Usar este mundo**, se reactivan los suyos.
+
+Para la vista previa, la app arranca tu servidor en un modo especial que no abre puerto ni carga ningún mundo. Tarda entre 30 y 60 s la primera vez, y al cerrar el editor esa memoria se libera.
 
 El explorador explica qué es cada carpeta del mundo: `region` (Overworld), `DIM-1` (Nether), `DIM1` (End), `playerdata`, `advancements`, `stats`, `data`…
 

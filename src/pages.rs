@@ -394,12 +394,29 @@ pub fn init(u: &AppWindow) {
     });
     u.on_tree_menu(|i| tree_menu(i as usize));
     u.on_world_new(world_new);
-    u.on_nw_rtf_open(crate::rtf::open);
     crate::rtf::init();
     u.on_nw_create(nw_create);
+    u.on_draft_create(|| crate::worldgen::generate(selected_world()));
+    u.on_draft_edit(|| crate::rtf::configure(&selected_world()));
     u.on_nw_type_changed(|i| {
         let t = with(|st| st.p.nw_types.get(i as usize).cloned());
         let u = ui();
+        let rtf = t.as_ref().is_some_and(|t| t.1 == crate::rtf::WORLD_TYPE);
+        let epic = t.as_ref().is_some_and(|t| t.1 == crate::rtf::EPIC_TYPE);
+        let n = if epic {
+            3
+        } else if rtf {
+            cur_dir().map(|d| crate::rtf::offered(&d)).unwrap_or(0)
+        } else {
+            0
+        };
+        u.set_nw_rtf(n);
+        u.set_nw_rtf_note(s(match n {
+            3 => tr("Montañas enormes y paisajes de fantasía sobre los biomas de siempre. Sin vista previa del mapa. En el paso siguiente eliges los mods complementarios, la separación de estructuras y la pregeneración."),
+            1 => tr("Relieve realista: montañas, ríos y continentes. En el paso siguiente ves el mapa y eliges el preset, los mods complementarios, la separación de estructuras y la pregeneración."),
+            _ => tr("Relieve realista: montañas, ríos y continentes, con su preset por defecto. En el paso siguiente eliges los mods complementarios. El mapa y los demás presets son solo para NeoForge 1.21.1."),
+        }));
+        u.set_nw_note(s(if n != 0 { tr("Se guarda en la lista de mundos. Allí pulsas «Crear mundo» cuando esté a tu gusto.").to_string() } else { new_world_note() }));
         u.set_nw_custom(t.as_ref().is_some_and(|t| t.1.is_empty()));
         u.set_nw_type_from(s(t.map(|t| if t.1.is_empty() { t.2 } else { trf!("De: {}", t.2) }).unwrap_or_default()));
     });
@@ -1087,10 +1104,17 @@ pub fn load_worlds() {
     let mut items = vec![WItem::Header];
     for w in &worlds {
         let exists = dir.join(w).join("level.dat").exists();
+        let draft = crate::worldgen::is_draft(&dir, w) && *w != active;
         rows.push(WorldRow {
             kind: 0,
             name: s(w),
-            info: s(if exists { "…" } else { tr("sin generar: se crea al encender") }),
+            info: s(if exists {
+                "…"
+            } else if draft {
+                tr("guardado, falta crearlo")
+            } else {
+                tr("sin generar: se crea al encender")
+            }),
             active: *w == active,
             exists,
             selected: false,
@@ -1144,6 +1168,29 @@ pub fn load_worlds() {
     );
 }
 
+/// Elige un mundo de la lista por su nombre.
+pub fn pick_world(name: &str) {
+    let Some(i) = with(|st| st.p.world_items.iter().position(|w| matches!(w, WItem::World(n) if n == name))) else { return };
+    ui().invoke_worlds_press(i as i32, false, false);
+}
+
+/// Barra de «Crear mundo» y «Configurar» del mundo elegido, si está guardado sin generar.
+fn show_draft(dir: &Path, world: &str) {
+    let u = ui();
+    if !crate::worldgen::is_draft(dir, world) {
+        u.set_draft(0);
+        return;
+    }
+    let what = crate::worldgen::Draft::load(dir, world).map(|d| d.preset_name).unwrap_or_default();
+    let active = core::level_name(dir) == world;
+    u.set_draft(if active { 2 } else { 1 });
+    u.set_draft_info(s(if active {
+        trf!("«{}»  ·  {}  ·  se genera al encender el servidor. Si lo cambias, vuelve a pulsar «Crear mundo».", world, what)
+    } else {
+        trf!("«{}»  ·  {}  ·  guardado, todavía sin crear.", world, what)
+    }));
+}
+
 fn selected_world() -> String {
     with(|st| st.p.tree_world.clone())
 }
@@ -1162,6 +1209,7 @@ fn children(p: &Path) -> Vec<PathBuf> {
 
 fn load_tree(world: &str) {
     let Some(dir) = cur_dir() else { return };
+    show_draft(&dir, world);
     let mut nodes = Vec::new();
     for p in core::world_parts(&dir, world) {
         nodes.push(Node { path: p, depth: 0, dir: true, open: false });
@@ -1332,7 +1380,13 @@ fn worlds_menu(i: usize) {
             load_tree(&w);
             let active = core::level_name(&dir) == w;
             let mut items = Vec::new();
-            if !active {
+            let draft = crate::worldgen::is_draft(&dir, &w);
+            if draft {
+                let (w1, w2) = (w.clone(), w.clone());
+                items.push(act(tr("Crear mundo"), "check", move || crate::worldgen::generate(w1.clone())));
+                items.push(act(tr("Configurar"), "settings", move || crate::rtf::configure(&w2)));
+            }
+            if !active && !draft {
                 let w2 = w.clone();
                 items.push(act(tr("Usar este mundo"), "check", move || use_world(&w2)));
             }
@@ -1408,6 +1462,11 @@ fn use_world(w: &str) {
     if let Err(e) = set_props(&sv.dir.join("server.properties"), &[("level-name", w.to_string())]) {
         error(&e);
         return;
+    }
+    if !sv.running() {
+        if let Err(e) = crate::worldgen::wake(&sv.dir, w) {
+            error(&e);
+        }
     }
     load_worlds();
     if sv.running() {
@@ -1573,21 +1632,13 @@ fn world_new() {
     u.set_nw_type_from(s(""));
     u.set_nw_custom(false);
     u.set_nw_custom_type(s(""));
-    u.set_nw_note(s(if server::of(&dir).running() {
-        tr("Se generará al reiniciar el servidor. El mundo actual no se borra: sigue en la lista.")
-    } else {
-        tr("Se generará la próxima vez que enciendas el servidor. El mundo actual no se borra: sigue en la lista.")
-    }));
-    match crate::rtf::unsupported(&dir) {
-        None => {
-            u.set_nw_rtf(1);
-            u.set_nw_rtf_note(s(tr("Sus mismas páginas de ajustes y su vista previa (mapas de altura, biomas, temperatura, humedad…), dibujada por el propio mod. Puedes sumarle Terralith y pregenerar el terreno.")));
-        }
-        Some(why) if crate::rtf::rtf_jar(&dir).is_some() => {
-            u.set_nw_rtf(0);
-            u.set_nw_note(s(format!("{}\n{}", u.get_nw_note(), why)));
-        }
-        Some(_) => u.set_nw_rtf(0),
+    u.set_nw_note(s(new_world_note()));
+    let epic = crate::rtf::epic_offered(&dir);
+    let offered = crate::rtf::offered(&dir);
+    let installed = crate::rtf::rtf_jar(&dir).is_some();
+    u.set_nw_rtf(0);
+    if offered != 0 {
+        crate::rtf::load_versions(dir.clone());
     }
     u.set_nw_open(true);
     bg(
@@ -1596,14 +1647,34 @@ fn world_new() {
             v.push((tr("Custom").into(), String::new(), tr("escribe tú el level-type").into()));
             v
         },
-        |v: Vec<(String, String, String)>| {
+        move |mut v: Vec<(String, String, String)>| {
             let u = ui();
+            if epic {
+                v.insert(1.min(v.len()), ("Epic Terrain".into(), crate::rtf::EPIC_TYPE.into(), "Modrinth".into()));
+            }
+            if offered != 0 {
+                v.insert(1.min(v.len()), ("ReTerraForged".into(), crate::rtf::WORLD_TYPE.into(), "GitHub".into()));
+            }
             u.set_nw_types(strings(v.iter().map(|t| if t.2 == "Minecraft" { t.0.clone() } else { format!("{}  ·  {}", t.0, t.2) })));
-            u.set_nw_type(0);
-            u.set_nw_type_from(s(trf!("De: {}", v.first().map(|t| t.2.as_str()).unwrap_or(""))));
+            // si ya está instalado, lo normal es querer otro mundo suyo
+            let i = if offered != 0 && installed { 1 } else { 0 };
+            // pruebas: MCST_NW_TYPE=<n> elige ese tipo de mundo
+            let i = std::env::var("MCST_NW_TYPE").ok().and_then(|n| n.parse().ok()).unwrap_or(i);
             with(|st| st.p.nw_types = v);
+            u.set_nw_type(i);
+            u.invoke_nw_type_changed(i);
         },
     );
+}
+
+fn new_world_note() -> String {
+    let running = cur_server().is_some_and(|sv| sv.running());
+    if running {
+        tr("Se generará al reiniciar el servidor. El mundo actual no se borra: sigue en la lista.")
+    } else {
+        tr("Se generará la próxima vez que enciendas el servidor. El mundo actual no se borra: sigue en la lista.")
+    }
+    .into()
 }
 
 fn nw_create() {
@@ -1618,6 +1689,15 @@ fn nw_create() {
         return;
     }
     let Some(mut t) = with(|st| st.p.nw_types.get(u.get_nw_type() as usize).cloned()) else { return };
+    let kind = match t.1.as_str() {
+        crate::rtf::WORLD_TYPE => Some(crate::worldgen::Kind::Rtf),
+        crate::rtf::EPIC_TYPE => Some(crate::worldgen::Kind::Epic),
+        _ => None,
+    };
+    if let Some(kind) = kind {
+        crate::rtf::from_dialog(sv.dir.clone(), name, kind);
+        return;
+    }
     if t.1.is_empty() {
         t.1 = u.get_nw_custom_type().trim().to_string();
         t.0 = t.1.clone();

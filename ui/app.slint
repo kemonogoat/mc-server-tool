@@ -254,7 +254,7 @@ export component AppWindow inherits Window {
     in property <string> s-ram-fill: "M0 30 L100 30 Z";
     in property <string> s-temp;
     /// Hueco entre el nombre/resumen y los botones: ahí se centran CPU y RAM; las gráficas crecen con él.
-    property <length> head-left: 58px + max(sname.width + 12px + 170px, sline.width);
+    property <length> head-left: 58px + max(sname.width + 12px + ipb.width, sline.width) + 14px;
     property <length> head-free: btns.x - 16px - root.head-left;
     property <length> graph-w: clamp((root.head-free - 230px) / 2, 70px, 220px);
     property <length> pw-w: max(112px, rbtn.natural, pbtn.natural);
@@ -354,6 +354,11 @@ export component AppWindow inherits Window {
     in property <[WorldRow]> worlds;
     in property <[TreeRow]> tree;
     in property <string> worlds-info;
+    // mundo elegido guardado sin generar: 0 no, 1 falta crearlo, 2 creado (se genera al encender)
+    in property <int> draft;
+    in property <string> draft-info;
+    callback draft-create();
+    callback draft-edit();
     callback worlds-press(int, bool, bool);
     callback worlds-drag(int);
     callback worlds-menu(int);
@@ -513,10 +518,11 @@ export component AppWindow inherits Window {
     in-out property <string> nw-custom-type;
     in-out property <bool> nw-structures: true;
     in property <string> nw-note;
-    /// ReTerraForged en este servidor: 0 no, 1 sí (se ofrece su editor con vista previa)
+    /// ReTerraForged elegido como tipo de mundo: 0 no, 1 con su editor, 2 con el preset por defecto
     in property <int> nw-rtf;
+    in property <[string]> nw-rtf-vers;
+    in-out property <int> nw-rtf-ver;
     in property <string> nw-rtf-note;
-    callback nw-rtf-open();
     callback nw-type-changed(int);
     callback nw-create();
 
@@ -696,14 +702,15 @@ export component AppWindow inherits Window {
             sname := Text {
                 x: 58px;
                 y: 9px;
-                width: min(self.preferred-width, parent.width - 58px - btns.width - 24px - 520px);
+                width: min(self.preferred-width, max(60px, parent.width - 58px - btns.width - 24px - ipb.width - 12px - 400px));
                 text: root.has-server ? root.s-name : @tr("Ningún servidor seleccionado");
                 color: root.has-server ? T.text : T.dim;
                 font-size: 16px;
                 font-weight: 700;
                 overflow: elide;
             }
-            if root.has-server: Rectangle {
+            ipb := Rectangle {
+                visible: root.has-server;
                 x: sname.x + sname.width + 12px;
                 y: 9px;
                 width: ipl.preferred-width + 16px;
@@ -1414,6 +1421,36 @@ export component AppWindow inherits Window {
                         text: @tr("Copias");
                         glyph: "folder";
                         clicked => { root.backups-dir(); }
+                    }
+                }
+                if root.draft != 0: Rectangle {
+                    height: 44px;
+                    background: #141a11;
+                    border-width: 1px;
+                    border-color: #2f4a22;
+                    HorizontalLayout {
+                        padding: 8px;
+                        padding-left: 12px;
+                        spacing: 8px;
+                        Text {
+                            horizontal-stretch: 1;
+                            text: root.draft-info;
+                            color: T.text;
+                            font-size: T.fs;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        Btn {
+                            text: @tr("Configurar");
+                            glyph: "settings";
+                            clicked => { root.draft-edit(); }
+                        }
+                        Btn {
+                            text: @tr("Crear mundo");
+                            glyph: "check";
+                            kind: 1;
+                            clicked => { root.draft-create(); }
+                        }
                     }
                 }
                 HorizontalLayout {
@@ -2607,35 +2644,31 @@ export component AppWindow inherits Window {
                         }
                     }
                 }
-                if root.nw-rtf == 1: Rectangle {
+                if root.nw-rtf != 0: Rectangle {
                     height: rl.preferred-height;
                     background: #141a11;
                     border-width: 1px;
                     border-color: #2f4a22;
-                    rl := HorizontalLayout {
+                    rl := VerticalLayout {
                         padding: 10px;
-                        spacing: 10px;
-                        VerticalLayout {
-                            spacing: 3px;
+                        spacing: 8px;
+                        HorizontalLayout {
+                            spacing: 10px;
                             Text {
-                                text: @tr("ReTerraForged está instalado");
+                                text: root.nw-rtf == 3 ? "Epic Terrain" : "ReTerraForged";
                                 color: T.accent;
                                 font-size: T.fs;
                                 font-weight: 700;
+                                vertical-alignment: center;
                             }
-                            Label {
-                                text: root.nw-rtf-note;
-                                wrap: word-wrap;
+                            if root.nw-rtf != 3: Combo {
+                                model: root.nw-rtf-vers;
+                                current-index <=> root.nw-rtf-ver;
                             }
                         }
-                        VerticalLayout {
-                            alignment: center;
-                            Btn {
-                                text: @tr("Abrir su editor");
-                                glyph: "world";
-                                kind: 1;
-                                clicked => { root.nw-rtf-open(); }
-                            }
+                        Label {
+                            text: root.nw-rtf-note;
+                            wrap: word-wrap;
                         }
                     }
                 }
@@ -2651,8 +2684,8 @@ export component AppWindow inherits Window {
                         clicked => { root.nw-open = false; }
                     }
                     Btn {
-                        text: @tr("Crear");
-                        glyph: "check";
+                        text: root.nw-rtf != 0 ? @tr("Configurar") : @tr("Crear");
+                        glyph: root.nw-rtf != 0 ? "settings" : "check";
                         kind: 1;
                         clicked => { root.nw-create(); }
                     }

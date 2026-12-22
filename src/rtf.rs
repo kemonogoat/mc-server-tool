@@ -12,18 +12,21 @@
 use crate::core::Loader;
 use crate::i18n::{lang, tr};
 use crate::trf;
+use crate::presets;
 use crate::util::*;
+use crate::worldgen::{self, mods_dir, squash, Draft, Kind, PREGEN};
 use crate::*;
 use serde_json::{json, Map, Value};
 use slint::{ComponentHandle, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecModel};
 use std::cell::RefCell;
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -32,14 +35,7 @@ pub const BRIDGE_NAME: &str = "mcst-bridge.jar";
 static SCHEMA_JSON: &str = include_str!("../assets/rtf/schema.json");
 /// Lo que la app recuerda del editor de cada servidor (preset, valores, modo y zoom).
 pub const STATE_FILE: &str = "mc-server-tool-rtf.json";
-/// Pregeneración pendiente: se lanza con Chunky en cuanto el servidor termina de arrancar.
-pub const PREGEN_FILE: &str = "mc-server-tool-pregen.txt";
-
-/// Mods de biomas que se pueden sumar a ReTerraForged desde el editor: (nombre, proyecto de Modrinth, trozo del archivo).
-const BIOME_MODS: [(&str, &str, &str); 3] =
-    [("Terralith", "terralith", "terralith"), ("Biomes O' Plenty", "biomes-o-plenty", "biomesoplenty"), ("Regions Unexplored", "regions-unexplored", "regionsunexplored")];
-/// Radios de pregeneración (bloques).
-const PREGEN: [u32; 6] = [0, 1000, 2000, 3000, 5000, 10000];
+const REPO: &str = "Vladeezyy/reterraforged";
 /// RenderMode del mod, en su orden.
 const MODES: [&str; 8] = ["BIOME_TYPE", "BIOMES", "TRANSITION_POINTS", "TEMPERATURE", "MOISTURE", "BIOME", "MACRO_NOISE", "TERRAIN_REGION"];
 const MAP_PX: f32 = 512.0;
@@ -166,51 +162,12 @@ fn pretty_id(id: &str) -> String {
 
 // ───────────────────────────── qué servidores lo admiten ─────────────────────────────
 
-fn mods_dir(dir: &Path) -> PathBuf {
-    dir.join("mods")
-}
-
-fn squash(n: &str) -> String {
-    n.to_lowercase().chars().filter(|c| c.is_ascii_alphanumeric()).collect()
-}
-
 /// Jar activo de ReTerraForged.
 pub fn rtf_jar(dir: &Path) -> Option<PathBuf> {
     fs::read_dir(mods_dir(dir)).ok()?.flatten().map(|e| e.path()).find(|p| {
         let n = p.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
         n.ends_with(".jar") && squash(&n).contains("reterraforged")
     })
-}
-
-/// Por qué no se puede abrir el editor en este servidor (None: sí se puede).
-pub fn unsupported(dir: &Path) -> Option<String> {
-    let sv = crate::server::of(dir);
-    let mc = sv.meta().get("mc").cloned().unwrap_or_default();
-    if rtf_jar(dir).is_none() {
-        return Some(tr("ReTerraForged no está instalado en este servidor.").into());
-    }
-    if sv.loader() != Loader::NeoForge || mc != "1.21.1" {
-        return Some(trf!("El editor con vista previa funciona con NeoForge 1.21.1; este servidor es {} {}.", sv.loader().name(), mc));
-    }
-    None
-}
-
-/// (activo, desactivado) de un mod de biomas.
-fn mod_state(dir: &Path, pat: &str) -> (bool, bool) {
-    let mut on = false;
-    let mut off = false;
-    for e in fs::read_dir(mods_dir(dir)).into_iter().flatten().flatten() {
-        let n = e.file_name().to_string_lossy().to_lowercase();
-        if !squash(&n).contains(pat) {
-            continue;
-        }
-        if n.ends_with(".jar") {
-            on = true;
-        } else if n.ends_with(".jar.disabled") {
-            off = true;
-        }
-    }
-    (on, off)
 }
 
 // ───────────────────────────── el servidor de vista previa ─────────────────────────────
@@ -224,7 +181,7 @@ struct Session {
 }
 
 impl Session {
-    fn start(dir: &Path, tag: u64, status: &dyn Fn(String)) -> Res<Session> {
+    fn start(dir: &Path, gen: u64, tag: u64, status: &dyn Fn(String)) -> Res<Session> {
         let jar = mods_dir(dir).join(BRIDGE_NAME);
         fs::write(&jar, BRIDGE).ctx(tr("no pude preparar la vista previa"))?;
         let tmp = std::env::temp_dir().join(format!("mcst-rtf-{}-{tag}", std::process::id()));
@@ -240,7 +197,10 @@ impl Session {
         // las opciones de Java van antes de los argfiles (y -Xmx al final de las del usuario: gana la última)
         let at = cmd.iter().position(|a| a.starts_with('@') || a == "-jar").unwrap_or(1);
         let extra = vec![
-            "-Xmx3G".to_string(),
+            // sin reservar de golpe la RAM del servidor: solo la que use el mapa
+            "-Xms128M".to_string(),
+            "-Xmx3G".into(),
+            "-XX:-AlwaysPreTouch".into(),
             "-Dmcst.bridge.port=0".into(),
             format!("-Dlog4j2.configurationFile={}", xml.display()),
             format!("-Dlog4j.configurationFile={}", xml.display()),
@@ -267,6 +227,9 @@ impl Session {
                     if l.starts_with("MCST-BRIDGE-READY") {
                         let _ = tx.send(l.clone());
                     }
+                    if l.trim_start().starts_with("at ") {
+                        continue; // la traza de Java taparía la causa
+                    }
                     let mut t = tail.lock().unwrap();
                     t.push_back(l);
                     if t.len() > 40 {
@@ -286,9 +249,13 @@ impl Session {
             format!("{msg}\n\n{}", last.iter().map(|s| s.as_str()).collect::<Vec<_>>().join("\n"))
         };
         let line = loop {
-            match ready_rx.recv_timeout(Duration::from_secs(1)) {
+            match ready_rx.recv_timeout(Duration::from_millis(500)) {
                 Ok(l) => break l,
                 Err(_) => {
+                    // el editor se cerró mientras arrancaba: fuera ya, sin esperar a que termine
+                    if ALIVE.load(Ordering::SeqCst) != gen {
+                        return Err(fail(&mut child, String::new()));
+                    }
                     if let Ok(Some(code)) = child.try_wait() {
                         return Err(fail(&mut child, trf!("El servidor de vista previa se cerró al arrancar (código {}).", code.code().unwrap_or(-1))));
                     }
@@ -368,11 +335,34 @@ fn post(gen: u64, ev: Ev) {
     let _ = slint::invoke_from_event_loop(move || on_event(gen, ev));
 }
 
+/// Editor abierto ahora mismo (0: ninguno). Un arranque que no sea el suyo se cancela.
+static ALIVE: AtomicU64 = AtomicU64::new(0);
+/// Hilos de vista previa que siguen con un proceso de Java.
+static WORKERS: AtomicUsize = AtomicUsize::new(0);
+
+/// La app se cierra: apaga la vista previa y espera a que el proceso termine.
+pub fn shutdown() {
+    close_session();
+    for _ in 0..60 {
+        if WORKERS.load(Ordering::SeqCst) == 0 {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
 fn worker(dir: PathBuf, gen: u64, rx: mpsc::Receiver<Job>) {
+    session_loop(dir, gen, rx);
+    // la sesión ya se apagó y limpió
+    WORKERS.fetch_sub(1, Ordering::SeqCst);
+    trim_memory();
+}
+
+fn session_loop(dir: PathBuf, gen: u64, rx: mpsc::Receiver<Job>) {
     let mut tag = 0u64;
     let open = |tag: u64| -> Option<Session> {
         let st = |s: String| post(gen, Ev::Status(s));
-        match Session::start(&dir, gen * 100 + tag, &st) {
+        match Session::start(&dir, gen, gen * 100 + tag, &st) {
             Ok(mut s) => {
                 st(tr("Leyendo los presets…").into());
                 match s.call(&json!({"op": "hello", "enums": schema().enums, "paths": paths()})) {
@@ -420,9 +410,9 @@ enum Ref {
     Struct(String, u8),
     Name,
     Structures,
-    Mod(usize),
+    Mod(&'static str),
     Pregen,
-    C2me,
+    Spacing,
     None,
 }
 
@@ -446,6 +436,19 @@ struct PresetInfo {
 
 struct Ed {
     dir: PathBuf,
+    kind: Kind,
+    /// Con mapa: ReTerraForged en NeoForge 1.21.1. Los demás solo tienen la página «Mundo nuevo».
+    preview: bool,
+    /// Mundo guardado que se está cambiando.
+    orig: Option<String>,
+    /// Versión de ReTerraForged elegida (para bajar su preset cuando no hay vista previa).
+    release: Option<Release>,
+    want: BTreeSet<String>,
+    /// Mods con versión para este servidor (None: todavía preguntando).
+    avail: Option<HashSet<String>>,
+    gpu_block: Option<&'static str>,
+    spacing: f64,
+    spawn: Option<(i32, i32)>,
     gen: u64,
     tx: mpsc::Sender<Job>,
     ready: bool,
@@ -467,7 +470,8 @@ struct Ed {
     name: String,
     gen_structures: bool,
     pregen: usize,
-    c2me: bool,
+    /// Descargando o cambiando mods.
+    installing: bool,
     map: Option<MapData>,
     rendering: bool,
     pending: bool,
@@ -529,7 +533,7 @@ fn blocks_per_px(zoom_value: i32) -> i32 {
 pub fn init() {
     let r = g();
     r.on_cancel(close);
-    r.on_create(create);
+    r.on_create(save_world);
     r.on_tab_changed(|i| {
         ed(|e| {
             e.tab = i.max(0) as usize;
@@ -616,6 +620,12 @@ pub fn init() {
             g().set_legend(s(l));
         }
     });
+    r.on_map_menu(map_menu);
+    r.on_link(|i| {
+        if let Some((Ref::Mod(m), dir)) = ed(|e| e.refs.get(i as usize).cloned().map(|f| (f, e.dir.clone()))).flatten() {
+            open_url(&worldgen::page(m, crate::server::of(&dir).loader()));
+        }
+    });
     r.on_map_click(|x, y| {
         let c = ed(|e| point(e, x, y)).flatten();
         if let Some((bx, bz, _)) = c {
@@ -625,12 +635,29 @@ pub fn init() {
     });
 }
 
-/// Abre el editor para el servidor elegido (desde «Mundo nuevo»).
+/// Abre el editor de ReTerraForged para el servidor elegido (pruebas: MCST_OPEN=rtf).
 pub fn open() {
+    open_with(Kind::Rtf, None, None);
+}
+
+/// Vuelve a abrir un mundo guardado sin generar.
+pub fn configure(world: &str) {
     let Some(dir) = cur_dir() else { return };
-    if let Some(why) = unsupported(&dir) {
-        error(&why);
-        return;
+    if let Some(d) = Draft::load(&dir, world) {
+        open_with(d.kind, Some((world.to_string(), d.seed.clone(), d.structures)), Some(d));
+    }
+}
+
+/// Con el nombre, la semilla y las estructuras de «Mundo nuevo», o con un mundo guardado.
+fn open_with(kind: Kind, from: Option<(String, String, bool)>, draft: Option<Draft>) {
+    let Some(dir) = cur_dir() else { return };
+    let preview = kind == Kind::Rtf && offered(&dir) == 1;
+    if preview && rtf_jar(&dir).is_none() {
+        // el mundo se guardó y luego se quitó el mod
+        if worldgen::rename_mod(&dir, "reterraforged", true).is_err() || rtf_jar(&dir).is_none() {
+            error(tr("ReTerraForged no está instalado en este servidor."));
+            return;
+        }
     }
     close_session();
     let gen = GEN.with(|c| {
@@ -638,7 +665,11 @@ pub fn open() {
         c.get()
     });
     // lo que se dejó la última vez en este servidor
-    let saved: Value = fs::read_to_string(dir.join(STATE_FILE)).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
+    let saved: Value = match &draft {
+        Some(d) => d.editor.clone(),
+        None => fs::read_to_string(dir.join(STATE_FILE)).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null),
+    };
+    let orig = draft.as_ref().and(from.as_ref()).map(|f| f.0.clone());
     let mut name = "world2".to_string();
     let mut i = 3;
     while dir.join(&name).exists() {
@@ -646,9 +677,20 @@ pub fn open() {
         i += 1;
     }
     let (tx, rx) = mpsc::channel();
-    let seed = random_seed();
+    let (name, seed_text, gen_structures) = from.unwrap_or((name, String::new(), true));
+    let seed = parse_seed(&seed_text).unwrap_or_else(random_seed);
+    let seed_text = if seed_text.is_empty() { seed.to_string() } else { seed_text };
     let e = Ed {
         dir: dir.clone(),
+        kind,
+        preview,
+        orig,
+        release: RELEASE.with(|r| r.borrow_mut().take()),
+        want: draft.as_ref().map(|d| d.mods.clone()).unwrap_or_else(|| worldgen::installed(&dir)),
+        avail: None,
+        gpu_block: worldgen::gpu_block(&dir),
+        spacing: draft.as_ref().map(|d| d.spacing).unwrap_or(1.0),
+        spawn: draft.as_ref().and_then(|d| d.spawn),
         gen,
         tx,
         ready: false,
@@ -668,9 +710,9 @@ pub fn open() {
         cz: 0,
         seed,
         name,
-        gen_structures: true,
-        pregen: saved["pregen"].as_u64().unwrap_or(0).min(PREGEN.len() as u64 - 1) as usize,
-        c2me: saved["c2me"].as_bool().unwrap_or(false),
+        gen_structures,
+        pregen: draft.as_ref().map(|d| d.pregen as u64).or(saved["pregen"].as_u64()).unwrap_or(0).min(PREGEN.len() as u64 - 1) as usize,
+        installing: false,
         map: None,
         rendering: false,
         pending: false,
@@ -678,7 +720,11 @@ pub fn open() {
         next_call: 1,
     };
     let r = g();
-    r.set_title(s(crate::server::of(&dir).name()));
+    let sv = crate::server::of(&dir);
+    r.set_title(s(sv.name()));
+    r.set_engine(s(if kind == Kind::Epic { "Epic Terrain" } else { "ReTerraForged" }));
+    r.set_preview(preview);
+    r.set_has_spawn(false);
     r.set_presets(strings(vec![tr("Cargando…").to_string()]));
     r.set_preset(0);
     r.set_query(s(""));
@@ -689,7 +735,7 @@ pub fn open() {
     r.set_modes(strings((0..MODES.len()).map(|i| mode_name(i).to_string())));
     r.set_mode(e.mode as i32);
     r.set_zoom(e.zoom);
-    r.set_seed(s(seed.to_string()));
+    r.set_seed(s(seed_text));
     r.set_legend(s(""));
     r.set_area(s(""));
     r.set_ox(0.0);
@@ -699,22 +745,56 @@ pub fn open() {
     r.set_can_create(false);
     r.set_status(s(tr("Arrancando el servidor en modo vista previa…")));
     let mut tabs = vec![tr("Mundo nuevo").to_string()];
-    tabs.extend(schema().pages.iter().map(|p| text(&p.key)));
+    if preview {
+        tabs.extend(schema().pages.iter().map(|p| text(&p.key)));
+    }
     r.set_tabs(strings(tabs));
     r.set_rows(ModelRc::from(e.rows.clone()));
     ED.with(|x| *x.borrow_mut() = Some(e));
     build_rows();
     ui().set_nw_open(false);
     r.set_open(true);
+    // qué mods tienen versión para este servidor
+    let (mc, loader) = (sv.meta().get("mc").cloned().unwrap_or_default(), sv.loader());
+    bg(
+        move || worldgen::available(&mc, loader),
+        move |res: Res<HashSet<String>>| {
+            if ed(|e| e.gen) != Some(gen) {
+                return;
+            }
+            // sin conexión se enseñan todos: al crear el mundo ya se dirá cuál falla
+            let list = res.unwrap_or_else(|_| worldgen::MODS.iter().filter(|m| m.slug != worldgen::UNTOLD).map(|m| m.slug.to_string()).collect());
+            ed(|e| {
+                // de fábrica, uno sin versión no puede quedarse marcado
+                e.want.retain(|w| list.contains(w));
+                e.avail = Some(list);
+            });
+            if ed(|e| e.tab == 0 && e.query.is_empty()).unwrap_or(false) {
+                build_rows();
+            }
+        },
+    );
+    if !preview {
+        r.set_busy(false);
+        r.set_can_create(true);
+        r.set_status(s(""));
+        return;
+    }
+    ALIVE.store(gen, Ordering::SeqCst);
+    WORKERS.fetch_add(1, Ordering::SeqCst);
     std::thread::spawn(move || worker(dir, gen, rx));
 }
 
+fn editor_state(e: &Ed) -> Value {
+    json!({"base": e.base, "values": e.values, "mode": e.mode, "zoom": e.zoom, "pregen": e.pregen})
+}
+
 fn save_state(e: &Ed) {
-    let v = json!({"base": e.base, "values": e.values, "mode": e.mode, "zoom": e.zoom, "pregen": e.pregen, "c2me": e.c2me});
-    let _ = fs::write(e.dir.join(STATE_FILE), serde_json::to_string_pretty(&v).unwrap_or_default());
+    let _ = fs::write(e.dir.join(STATE_FILE), serde_json::to_string_pretty(&editor_state(e)).unwrap_or_default());
 }
 
 fn close_session() {
+    ALIVE.store(0, Ordering::SeqCst);
     if let Some(e) = ED.with(|x| x.borrow_mut().take()) {
         if e.ready {
             save_state(&e);
@@ -726,7 +806,13 @@ fn close_session() {
 
 pub fn close() {
     close_session();
-    g().set_open(false);
+    let r = g();
+    r.set_open(false);
+    // soltar el mapa y las filas: la ventana vive lo que el programa
+    r.set_has_map(false);
+    r.set_map(slint::Image::default());
+    r.set_rows(ModelRc::default());
+    trim_memory();
 }
 
 // ───────────────────────────── eventos del servidor de vista previa ─────────────────────────────
@@ -774,12 +860,20 @@ fn on_event(gen: u64, ev: Ev) {
             }
             build_rows();
             render();
-            // pruebas: MCST_RTF_MOD=<n> activa ese mod de biomas (0 Terralith) una vez arrancada la vista previa
-            if let Some(k) = std::env::var("MCST_RTF_MOD").ok().and_then(|t| t.parse::<usize>().ok()) {
+            // pruebas: MCST_RTF_MOD=<slug,slug> marca esos mods una vez arrancada la vista previa; MCST_RTF_SAVE guarda el mundo
+            if let Ok(list) = std::env::var("MCST_RTF_MOD") {
                 std::env::remove_var("MCST_RTF_MOD");
-                if k < BIOME_MODS.len() {
-                    toggle_mod(k, 0);
-                }
+                ed(|e| {
+                    for m in list.split(',').filter(|m| worldgen::get(m).is_some()) {
+                        if !e.want.contains(m) {
+                            worldgen::flip(&mut e.want, m);
+                        }
+                    }
+                });
+                apply_preview();
+            } else if std::env::var("MCST_RTF_SAVE").is_ok() {
+                std::env::remove_var("MCST_RTF_SAVE");
+                save_world();
             }
         }
         Ev::Reply(id, res) => {
@@ -798,6 +892,17 @@ fn ready(e: &mut Ed, h: &Value) {
         .flatten()
         .map(|p| PresetInfo { id: json_str(&p["id"]), name: text(&json_str(&p["name"])), values: p["values"].as_object().cloned().unwrap_or_default() })
         .collect();
+    if let Some(def) = e.presets.iter().find(|p| p.id == "default").map(|p| p.values.clone()) {
+        // los propios, detrás de los modernos del mod y delante de los antiguos de TerraForged
+        let at = e.presets.iter().position(|p| p.id == "beautiful").unwrap_or(e.presets.len());
+        let own = presets::ALL.iter().map(|o| {
+            let mut values = def.clone();
+            // una versión vieja del mod puede no tener todos los ajustes
+            values.extend(o.values().filter(|(k, _)| def.contains_key(*k)).map(|(k, v)| (k.to_string(), v)));
+            PresetInfo { id: o.id.into(), name: (o.name)().into(), values }
+        });
+        e.presets.splice(at..at, own);
+    }
     if let Some(m) = h["enums"].as_object() {
         for (cls, vals) in m {
             e.enums.insert(cls.clone(), vals.as_object().map(|o| o.keys().cloned().collect()).unwrap_or_default());
@@ -820,6 +925,15 @@ fn ready(e: &mut Ed, h: &Value) {
         }
     }
     e.base_values = base;
+}
+
+/// El preset del mod del que parte (los propios salen de «default»).
+fn base_of(id: &str) -> &str {
+    if id.starts_with(presets::PREFIX) {
+        "default"
+    } else {
+        id
+    }
 }
 
 fn call(req: Value, cb: impl FnOnce(Res<(Value, Vec<u8>)>) + 'static) {
@@ -845,7 +959,7 @@ fn render() {
         e.rendering = true;
         e.pending = false;
         Some(json!({
-            "op": "render", "base": e.base, "values": e.values, "seed": e.seed,
+            "op": "render", "base": base_of(&e.base), "values": e.values, "seed": e.seed,
             "mode": MODES[e.mode], "x": e.cx, "z": e.cz, "zoom": blocks_per_px(e.zoom),
         }))
     })
@@ -901,9 +1015,51 @@ fn show_map(h: &Value, bytes: Vec<u8>) {
         heights: bytes[n * n * 7..n * n * 9].chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]])).collect(),
     };
     ed(|e| e.map = Some(m));
+    show_spawn();
+    // pruebas: MCST_RTF_MENU fija un punto de aparición y abre el menú del mapa
+    if std::env::var("MCST_RTF_MENU").is_ok() {
+        std::env::remove_var("MCST_RTF_MENU");
+        set_spawn(ed(|e| point(e, 380.0, 330.0).map(|p| (p.0, p.1))).flatten());
+        g().set_menu_x(1000.0);
+        g().set_menu_y(300.0);
+        map_menu(170.0, 200.0);
+    }
     let land = h["land"].as_f64().unwrap_or(0.0) * 100.0;
     let mountains = h["mountains"].as_f64().unwrap_or(0.0) * 100.0;
     r.set_status(s(trf!("Listo en {} ms · tierra {}% · montañas {}% de la tierra", h["ms"].as_i64().unwrap_or(0), land.round(), mountains.round())));
+}
+
+/// Marca del punto de aparición elegido sobre el mapa.
+fn show_spawn() {
+    let at = ed(|e| {
+        let (m, (x, z)) = (e.map.as_ref()?, e.spawn?);
+        let px = |v: i32, c: i32| ((v - c) as f32 / m.zoom as f32 + m.size as f32 / 2.0) * MAP_PX / m.size as f32;
+        Some((px(x, m.x), px(z, m.z)))
+    })
+    .flatten();
+    let r = g();
+    r.set_has_spawn(at.is_some());
+    if let Some((x, y)) = at {
+        r.set_spawn_x(x);
+        r.set_spawn_y(y);
+    }
+}
+
+fn set_spawn(at: Option<(i32, i32)>) {
+    ed(|e| e.spawn = at);
+    show_spawn();
+    refresh_general();
+}
+
+/// Clic derecho en el mapa.
+fn map_menu(x: f32, y: f32) {
+    let Some((bx, bz, _)) = ed(|e| point(e, x, y)).flatten() else { return };
+    // elegir otro punto sustituye al anterior
+    let items = vec![act(tr("Aparecer aquí"), "world", move || set_spawn(Some((bx, bz))))];
+    let (u, r) = (ui(), g());
+    u.set_menu_x(r.get_menu_x());
+    u.set_menu_y(r.get_menu_y());
+    menu(items);
 }
 
 /// Bloque bajo el ratón: (x, z, índice en el mapa).
@@ -1050,24 +1206,44 @@ fn general_rows(e: &Ed, rows: &mut Vec<RtfRow>, refs: &mut Vec<Ref>) {
     r.text = s(if e.gen_structures { tr("Sí") } else { tr("No") });
     r.desc = s(tr("Aldeas, templos, minas… (generate-structures en server.properties)."));
     push(r, Ref::Structures);
-    push(row(0, tr("Mods de biomas").into()), Ref::None);
-    for (k, (name, _, pat)) in BIOME_MODS.iter().enumerate() {
-        let (on, _) = mod_state(&e.dir, pat);
-        let mut r = row(2, name.to_string());
-        r.value = if on { 1.0 } else { 0.0 };
-        r.text = s(if on { tr("instalado") } else { tr("no") });
-        r.desc = s(match k {
-            0 => tr("Terralith: casi 100 biomas nuevos hechos con bloques de vanilla. Con ReTerraForged, la vista previa «Biomas» ya enseña los de Terralith."),
-            1 => tr("Biomes O' Plenty: más de 50 biomas (con TerraBlender). Entran en el mundo, pero la vista previa «Biomas» solo enseña la tabla del mundo normal, igual que dentro del juego."),
-            _ => tr("Regions Unexplored: unos 80 biomas (con TerraBlender). Igual que BOP: salen en el mundo, no en la vista previa «Biomas»."),
+    let mut r = row(1, tr("Separación de estructuras").into());
+    r.value = e.spacing as f32;
+    (r.min, r.max, r.step) = (0.25, 4.0, 0.05);
+    r.text = s(format!("×{:.2}", e.spacing));
+    r.changed = (e.spacing - 1.0).abs() > 0.001;
+    r.desc = s(tr("Afecta a todas por igual, también a las de los mods: ×1 es lo normal, ×2 las separa el doble y ×0.50 pone el doble de juntas. Clic derecho: volver a ×1."));
+    push(r, Ref::Spacing);
+    push(row(0, tr("Mods complementarios").into()), Ref::None);
+    let Some(avail) = &e.avail else {
+        push(row(6, tr("Buscando mods para tu versión…").into()), Ref::None);
+        return;
+    };
+    for m in worldgen::MODS.iter().filter(|m| avail.contains(m.slug) && (e.kind == Kind::Rtf || m.epic)) {
+        let blocked = if m.slug == "c2me-ocl" { e.gpu_block } else { None };
+        let (want, have) = (e.want.contains(m.slug) && blocked.is_none(), worldgen::active(m, &e.dir));
+        let mut r = row(2, m.name.to_string());
+        r.value = if want { 1.0 } else { 0.0 };
+        r.enabled = blocked.is_none();
+        r.link = true;
+        r.text = s(match (blocked, want, have) {
+            (Some(why), ..) => why,
+            (_, true, true) => tr("instalado"),
+            (_, true, false) => tr("se instala al crear el mundo"),
+            (_, false, true) => tr("se quita al crear el mundo"),
+            _ => "",
         });
-        push(r, Ref::Mod(k));
+        r.desc = s((m.desc)());
+        push(r, Ref::Mod(m.slug));
     }
     push(
         row(
             6,
-            tr("Al marcar uno se descarga de Modrinth a la carpeta mods (con lo que necesite) y la vista previa se reinicia para cargarlo; al desmarcarlo se desactiva. El relieve, los ríos y los continentes siguen siendo de ReTerraForged.")
-                .into(),
+            if e.preview {
+                tr("Los de biomas de la superficie se instalan al momento y reinician el mapa para que los veas. Con cualquiera de Stardust Labs, tus jugadores reciben por modSyncer su resource pack Sparkles, opcional.")
+            } else {
+                tr("Se instalan al crear el mundo. Con cualquiera de Stardust Labs, tus jugadores reciben por modSyncer su resource pack Sparkles, opcional.")
+            }
+            .into(),
         ),
         Ref::None,
     );
@@ -1077,15 +1253,17 @@ fn general_rows(e: &Ed, rows: &mut Vec<RtfRow>, refs: &mut Vec<Ref>) {
     r.index = e.pregen as i32;
     r.desc = s(tr("Con Chunky: al encender el servidor genera todos los chunks dentro de ese radio desde el spawn, antes de que entre nadie. Así nadie nota tirones al explorar. Se puede pausar con «chunky pause» y sigue sola tras reiniciar."));
     push(r, Ref::Pregen);
-    let mut r = row(2, tr("Acelerar con C2ME").into());
-    r.value = if e.c2me { 1.0 } else { 0.0 };
-    r.text = s(if e.c2me { tr("Sí") } else { tr("No") });
-    r.desc = s(tr("C2ME reparte la generación de chunks entre todos los núcleos del procesador. ReTerraForged es compatible desde su versión 0.0.23."));
-    push(r, Ref::C2me);
     push(
         row(6, tr("Consejo: pregenera con el servidor vacío. Con 3000 bloques de radio son unos 140 000 chunks; en un procesador de 8 núcleos tarda del orden de una hora.").into()),
         Ref::None,
     );
+    if e.preview {
+        let l = match e.spawn {
+            Some((x, z)) => trf!("Punto de aparición: X {}  Z {}. La pregeneración se centra ahí.", x, z),
+            None => tr("Clic derecho en el mapa para elegir dónde aparecen los jugadores; la pregeneración se centra ahí.").into(),
+        };
+        push(row(6, l), Ref::None);
+    }
 }
 
 fn build_rows() {
@@ -1236,6 +1414,10 @@ fn set_value(i: i32, v: f32) {
                 e.values.insert(it.path.clone(), nv);
                 Some(true)
             }
+            Ref::Spacing => {
+                e.spacing = ((v as f64 / 0.05).round() * 0.05).clamp(0.25, 4.0);
+                Some(false)
+            }
             Ref::Struct(id, k) => {
                 let m = struct_entry(e, &id);
                 match k {
@@ -1315,11 +1497,18 @@ fn toggle(i: i32) {
             ed(|e| e.gen_structures = !e.gen_structures);
             refresh_row(i);
         }
-        Ref::C2me => {
-            ed(|e| e.c2me = !e.c2me);
-            refresh_row(i);
+        Ref::Mod(m) => {
+            if ed(|e| e.installing).unwrap_or(true) {
+                g().set_status(s(tr("Espera: todavía se están instalando los mods.")));
+                return;
+            }
+            if m == "c2me-ocl" && ed(|e| e.gpu_block.is_some()).unwrap_or(true) {
+                return;
+            }
+            ed(|e| worldgen::flip(&mut e.want, m));
+            refresh_general();
+            apply_preview();
         }
-        Ref::Mod(k) => toggle_mod(k, i),
         _ => {}
     }
 }
@@ -1336,6 +1525,10 @@ fn reset(i: i32) {
                     None => e.values.remove(&it.path),
                 };
                 Some(true)
+            }
+            Ref::Spacing => {
+                e.spacing = 1.0;
+                Some(false)
             }
             Ref::Struct(id, _) => {
                 let base = e.base_values.get("structures").and_then(|s| s.get(&id)).cloned();
@@ -1361,120 +1554,304 @@ fn reset(i: i32) {
 
 // ───────────────────────────── mods de biomas ─────────────────────────────
 
-fn urlenc(s: &str) -> String {
-    s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
-}
-
-/// Descarga de Modrinth (NeoForge 1.21.1) estos proyectos y sus dependencias obligatorias que falten.
-pub fn install_modrinth(dir: &Path, mc: &str, projects: &[&str]) -> Res<Vec<String>> {
-    let mods = mods_dir(dir);
-    let mut have = crate::pack::installed_projects(&mods);
-    let tmp = dir.join(".mcst-downloads");
-    let _ = fs::create_dir_all(&tmp);
-    let mut queue: Vec<String> = projects.iter().map(|p| p.to_string()).collect();
-    let mut seen = std::collections::HashSet::new();
-    let mut files: Vec<(PathBuf, String)> = Vec::new();
-    while let Some(p) = queue.pop() {
-        if !seen.insert(p.clone()) {
-            continue;
-        }
-        let url = format!(
-            "https://api.modrinth.com/v2/project/{p}/version?loaders={}&game_versions={}",
-            urlenc(r#"["neoforge"]"#),
-            urlenc(&format!(r#"["{mc}"]"#))
-        );
-        let vs = get_json(&url)?;
-        let arr = vs.as_array().cloned().unwrap_or_default();
-        let v = arr.iter().find(|v| v["version_type"] == "release").or(arr.first()).ok_or(trf!("{} no tiene versión para NeoForge {}", p, mc))?;
-        let pid = json_str(&v["project_id"]);
-        if have.contains(&pid) {
-            continue;
-        }
-        have.insert(pid);
-        let fl = v["files"].as_array().cloned().unwrap_or_default();
-        let f = fl.iter().find(|f| f["primary"] == true).or(fl.first()).ok_or(tr("la versión no tiene archivos"))?;
-        let (furl, name) = (json_str(&f["url"]), json_str(&f["filename"]));
-        let to = tmp.join(&name);
-        download(&furl, &to, &name)?;
-        files.push((to, furl));
-        for d in v["dependencies"].as_array().into_iter().flatten() {
-            if d["dependency_type"] == "required" {
-                let id = json_str(&d["project_id"]);
-                if !id.is_empty() {
-                    queue.push(id);
-                }
-            }
-        }
-    }
-    let names: Vec<String> = files.iter().map(|(p, _)| crate::pack::plain_name(p)).collect();
-    if !files.is_empty() {
-        crate::pack::import(dir, files.iter().map(|f| f.0.clone()).collect(), false)?;
-        for (p, url) in &files {
-            crate::pack::record_source(&mods, &crate::pack::plain_name(p), url);
-            let _ = fs::remove_file(p);
-        }
-    }
-    Ok(names)
-}
-
-fn toggle_mod(k: usize, row_i: usize) {
-    let Some(dir) = ed(|e| e.dir.clone()) else { return };
-    let (name, slug, pat) = BIOME_MODS[k];
-    let (on, off) = mod_state(&dir, pat);
-    let restart = move |msg: String| {
-        ed(|e| {
-            e.ready = false;
-            e.rendering = false;
-            e.pending = false;
-            let _ = e.tx.send(Job::Restart);
-        });
-        let r = g();
-        r.set_ready(false);
-        r.set_can_create(false);
-        r.set_busy(true);
-        r.set_status(s(msg.clone()));
-        r.set_map_msg(s(msg));
-        refresh_row(row_i);
-    };
-    if on || off {
-        // activar/desactivar lo que ya hay
-        for e in fs::read_dir(mods_dir(&dir)).into_iter().flatten().flatten() {
-            let n = e.file_name().to_string_lossy().to_string();
-            let low = n.to_lowercase();
-            if !squash(&low).contains(pat) {
-                continue;
-            }
-            if on && low.ends_with(".jar") {
-                let _ = fs::rename(e.path(), e.path().with_file_name(format!("{n}.disabled")));
-            } else if !on && low.ends_with(".jar.disabled") {
-                let _ = fs::rename(e.path(), e.path().with_file_name(n.trim_end_matches(".disabled")));
-            }
-        }
-        restart(if on { trf!("{} desactivado. Reiniciando la vista previa…", name) } else { trf!("{} activado. Reiniciando la vista previa…", name) });
+/// Los mods que cambian el mapa se ponen o quitan ya, y la vista previa se reinicia para cargarlos.
+fn apply_preview() {
+    let Some((dir, gen, want, preview)) = ed(|e| (e.dir.clone(), e.gen, e.want.clone(), e.preview)) else { return };
+    if !preview || worldgen::MODS.iter().all(|m| !m.preview || worldgen::active(m, &dir) == want.contains(m.slug)) {
         return;
     }
     let r = g();
+    ed(|e| e.installing = true);
     r.set_busy(true);
-    r.set_status(s(trf!("Descargando {} de Modrinth…", name)));
-    let mc = crate::server::of(&dir).meta().get("mc").cloned().unwrap_or_default();
+    r.set_can_create(false);
+    r.set_status(s(tr("Instalando y activando mods…")));
     bg(
-        move || install_modrinth(&dir, &mc, &[slug]),
-        move |res: Res<Vec<String>>| match res {
-            Ok(names) => restart(trf!("Instalado: {}. Reiniciando la vista previa para cargarlo…", if names.is_empty() { name.to_string() } else { names.join(", ") })),
-            Err(e) => {
-                g().set_busy(false);
-                g().set_status(s(""));
-                error(&trf!("No pude instalar {}: {}", name, e));
+        move || worldgen::apply(&dir, &want, |m| m.preview),
+        move |bad: Vec<String>| {
+            // si el editor se cerró o se abrió otro mientras tanto, no hay nada que reiniciar
+            if ed(|e| e.gen) == Some(gen) {
+                ed(|e| {
+                    e.installing = false;
+                    e.ready = false;
+                    e.rendering = false;
+                    e.pending = false;
+                    // lo que estuviera dibujando ya no vale
+                    e.calls.clear();
+                    let dir = e.dir.clone();
+                    e.want.retain(|w| worldgen::get(w).is_none_or(|m| !m.preview || worldgen::active(m, &dir)));
+                    let _ = e.tx.send(Job::Restart);
+                });
+                let r = g();
+                r.set_ready(false);
+                r.set_busy(true);
+                let m = tr("Mods cambiados. Reiniciando la vista previa para cargarlos…");
+                r.set_status(s(m));
+                r.set_map_msg(s(m));
+                refresh_general();
+            }
+            if !bad.is_empty() {
+                error(&trf!("No pude instalar los mods: {}", bad.join("\n")));
             }
         },
     );
 }
 
-// ───────────────────────────── crear el mundo ─────────────────────────────
+/// Pone al día la página «Mundo nuevo» sin mover el scroll.
+fn refresh_general() {
+    if ed(|e| e.tab == 0 && e.query.is_empty()).unwrap_or(false) {
+        for i in 0..ed(|e| e.refs.len()).unwrap_or(0) {
+            refresh_row(i);
+        }
+    }
+}
 
-fn create() {
-    let Some((dir, name, ready)) = ed(|e| (e.dir.clone(), safe_name(&e.name), e.ready)) else { return };
-    if !ready {
+// ───────────────────────────── ReTerraForged en «Mundo nuevo» ─────────────────────────────
+
+/// Valor con el que sale en la lista de tipos de mundo (no es un level-type).
+pub const WORLD_TYPE: &str = "mcst:reterraforged";
+pub const EPIC_TYPE: &str = "mcst:epicterrain";
+
+#[derive(Clone)]
+struct Asset {
+    name: String,
+    url: String,
+    sha256: String,
+}
+
+/// Una versión publicada: el jar para este servidor y el datapack con el preset por defecto.
+#[derive(Clone)]
+struct Release {
+    ver: String,
+    jar: Asset,
+    preset: Option<Asset>,
+}
+
+thread_local! {
+    /// Versiones que ofrece el diálogo (None: la que ya está instalada, sin conexión para comprobar más).
+    static OFFER: RefCell<Vec<Option<Release>>> = const { RefCell::new(Vec::new()) };
+    /// La elegida, de camino al editor.
+    static RELEASE: RefCell<Option<Release>> = const { RefCell::new(None) };
+}
+
+/// 1: con editor y vista previa; 2: solo con el preset por defecto; 0: no hay ReTerraForged para este servidor.
+pub fn offered(dir: &Path) -> i32 {
+    let sv = crate::server::of(dir);
+    let mc = sv.meta().get("mc").cloned().unwrap_or_default();
+    match sv.loader() {
+        Loader::NeoForge if mc == "1.21.1" => 1,
+        Loader::NeoForge | Loader::Fabric if cmp_ver(&mc, "1.21.1").is_ge() => 2,
+        _ => 0,
+    }
+}
+
+/// Epic Terrain es un datapack, pero necesita un mod que arregla los lagos: solo con loader de mods.
+pub fn epic_offered(dir: &Path) -> bool {
+    let sv = crate::server::of(dir);
+    let mc = sv.meta().get("mc").cloned().unwrap_or_default();
+    matches!(sv.loader(), Loader::NeoForge | Loader::Fabric) && cmp_ver(&mc, "1.20").is_ge() && cmp_ver(&mc, "1.21.8").is_le()
+}
+
+/// Todas las versiones del repositorio para ese loader y Minecraft, la más nueva primero.
+fn releases(mc: &str, loader: &str) -> Res<Vec<Release>> {
+    static ALL: Mutex<Vec<(String, Vec<Asset>)>> = Mutex::new(Vec::new());
+    let mut all = ALL.lock().unwrap();
+    if all.is_empty() {
+        let mut got = Vec::new();
+        for page in 1..=10 {
+            let v = get_json(&format!("https://api.github.com/repos/{REPO}/releases?per_page=100&page={page}"))?;
+            let a = v.as_array().cloned().unwrap_or_default();
+            for r in &a {
+                let assets = r["assets"].as_array().into_iter().flatten();
+                got.push((
+                    json_str(&r["tag_name"]),
+                    assets
+                        .map(|x| Asset {
+                            name: json_str(&x["name"]),
+                            url: json_str(&x["browser_download_url"]),
+                            sha256: json_str(&x["digest"]).trim_start_matches("sha256:").to_string(),
+                        })
+                        .collect(),
+                ));
+            }
+            if a.len() < 100 {
+                break;
+            }
+        }
+        *all = got;
+    }
+    let mut out: Vec<Release> = all
+        .iter()
+        .filter_map(|(tag, assets)| {
+            let ver = tag.strip_prefix('v').unwrap_or(tag).strip_suffix(&format!("-{mc}"))?;
+            let jar = assets.iter().find(|a| a.name.ends_with(&format!("-{loader}-{mc}.jar")))?;
+            let preset = assets.iter().find(|a| a.name.starts_with("reterraforged-preset") && a.name.ends_with(".zip"));
+            Some(Release { ver: ver.to_string(), jar: jar.clone(), preset: preset.cloned() })
+        })
+        .collect();
+    out.sort_by(|a, b| cmp_ver(&b.ver, &a.ver));
+    Ok(out)
+}
+
+/// Prepara la lista de versiones del diálogo «Mundo nuevo».
+pub fn load_versions(dir: PathBuf) {
+    OFFER.with(|o| o.borrow_mut().clear());
+    let u = ui();
+    u.set_nw_rtf_vers(strings(vec![tr("Buscando versiones…").to_string()]));
+    u.set_nw_rtf_ver(0);
+    let sv = crate::server::of(&dir);
+    let (mc, loader) = (sv.meta().get("mc").cloned().unwrap_or_default(), sv.loader().id().to_lowercase());
+    let asked = dir.clone();
+    bg(
+        move || releases(&mc, &loader),
+        move |res: Res<Vec<Release>>| {
+            if cur_dir().as_ref() != Some(&asked) {
+                return;
+            }
+            let have = rtf_jar(&asked).map(|p| crate::pack::plain_name(&p));
+            let mut offer: Vec<(String, Option<Release>)> = Vec::new();
+            let mut pick = 0;
+            let u = ui();
+            match res {
+                Ok(v) => {
+                    for (i, r) in v.into_iter().enumerate() {
+                        let mut l = r.ver.clone();
+                        if i == 0 {
+                            l = format!("{l}  ·  {}", tr("la más nueva"));
+                        }
+                        if have.as_deref() == Some(r.jar.name.as_str()) {
+                            l = format!("{l}  ·  {}", tr("instalada"));
+                            pick = i;
+                        }
+                        offer.push((l, Some(r)));
+                    }
+                }
+                Err(e) => {
+                    if have.is_none() {
+                        u.set_nw_rtf_note(s(trf!("No pude consultar las versiones en GitHub: {}", e)));
+                    }
+                }
+            }
+            if offer.is_empty() {
+                match have {
+                    Some(n) => offer.push((n, None)),
+                    None => {
+                        u.set_nw_rtf_vers(strings(vec![tr("Ninguna para este servidor").to_string()]));
+                        return;
+                    }
+                }
+            }
+            u.set_nw_rtf_vers(strings(offer.iter().map(|o| o.0.clone())));
+            u.set_nw_rtf_ver(pick as i32);
+            OFFER.with(|o| *o.borrow_mut() = offer.into_iter().map(|o| o.1).collect());
+            // pruebas: MCST_RTF_NEW=<n> pulsa «Crear» con la versión n de la lista
+            if let Some(n) = std::env::var("MCST_RTF_NEW").ok().and_then(|n| n.parse().ok()) {
+                std::env::remove_var("MCST_RTF_NEW");
+                u.set_nw_rtf_ver(n);
+                from_dialog(asked, u.get_nw_name().to_string(), Kind::Rtf);
+            }
+        },
+    );
+}
+
+fn fetch(a: &Asset, to: &Path) -> Res<()> {
+    download(&a.url, to, &a.name)?;
+    if !a.sha256.is_empty() {
+        verify(to, "SHA-256", &a.sha256)?;
+    }
+    Ok(())
+}
+
+/// Deja instalada justo esa versión (quita las otras) y lo que necesite.
+fn install_release(dir: &Path, rel: &Release) -> Res<()> {
+    let mods = mods_dir(dir);
+    let sv = crate::server::of(dir);
+    let to = mods.join(&rel.jar.name);
+    if !to.exists() {
+        if sv.running() {
+            return err(tr("Apaga el servidor antes de instalar o cambiar ReTerraForged."));
+        }
+        let tmp = dir.join(".mcst-downloads");
+        fs::create_dir_all(&tmp).ctx(tr("no pude crear la carpeta"))?;
+        let f = tmp.join(&rel.jar.name);
+        fetch(&rel.jar, &f)?;
+        let rep = crate::pack::import(dir, vec![f.clone()], false)?;
+        let _ = fs::remove_file(&f);
+        if let Some(e) = rep.failed.first() {
+            return Err(e.clone());
+        }
+        worldgen::rename_mod(dir, "reterraforged", true)?;
+        crate::pack::record_source(&mods, &rel.jar.name, &rel.jar.url);
+    }
+    for e in fs::read_dir(&mods).into_iter().flatten().flatten() {
+        let n = e.file_name().to_string_lossy().to_string();
+        if n != rel.jar.name && worldgen::is_mod(&n, "reterraforged") && (n.ends_with(".jar") || n.ends_with(".jar.disabled")) {
+            fs::remove_file(e.path()).map_err(|e| format!("{n}: {e}"))?;
+        }
+    }
+    if sv.loader() == Loader::Fabric {
+        let mc = sv.meta().get("mc").cloned().unwrap_or_default();
+        worldgen::install_modrinth(dir, &mc, &["fabric-api"])?;
+    }
+    Ok(())
+}
+
+/// «Configurar» en «Mundo nuevo»: instala la versión elegida de ReTerraForged y abre el editor. Epic Terrain lo abre sin más.
+pub fn from_dialog(dir: PathBuf, name: String, kind: Kind) {
+    let u = ui();
+    let from = (name, u.get_nw_seed().trim().to_string(), u.get_nw_structures());
+    if kind == Kind::Epic {
+        u.set_nw_open(false);
+        open_with(kind, Some(from), None);
+        return;
+    }
+    let Some(rel) = OFFER.with(|o| o.borrow().get(u.get_nw_rtf_ver().max(0) as usize).cloned()) else {
+        error(tr("Todavía no hay ninguna versión de ReTerraForged que instalar."));
+        return;
+    };
+    if offered(&dir) != 1 && rel.as_ref().is_none_or(|r| r.preset.is_none()) {
+        error(tr("No encuentro el preset de esta versión: hace falta conexión con GitHub."));
+        return;
+    }
+    u.set_nw_open(false);
+    let rel2 = rel.clone();
+    task(
+        tr("Instalando ReTerraForged"),
+        move || {
+            if let Some(rel) = rel {
+                install_release(&dir, &rel)?;
+            }
+            Ok(String::new())
+        },
+        move |ok| {
+            if ok {
+                RELEASE.with(|r| *r.borrow_mut() = rel2);
+                open_with(kind, Some(from), None);
+            }
+        },
+    );
+}
+
+// ───────────────────────────── guardar el mundo ─────────────────────────────
+
+/// Los ajustes por estructura del preset, con el multiplicador general encima (las demás lo reciben por datapack).
+fn export_values(e: &Ed) -> Map<String, Value> {
+    let mut v = e.values.clone();
+    if let Some(all) = v.get_mut("structures").and_then(|s| s.as_object_mut()) {
+        for st in all.values_mut() {
+            if let (Some(a), Some(b)) = (st["spacing"].as_i64(), st["separation"].as_i64()) {
+                let (sp, se) = worldgen::scale(a, b, e.spacing);
+                st["spacing"] = json!(sp);
+                st["separation"] = json!(se);
+            }
+        }
+    }
+    v
+}
+
+/// «Guardar mundo»: deja el mundo preparado en la lista de Mundos. Se genera después, desde allí.
+fn save_world() {
+    let Some((dir, name, ready, preview, orig)) = ed(|e| (e.dir.clone(), safe_name(&e.name), e.ready, e.preview, e.orig.clone())) else { return };
+    if preview && !ready {
         error(tr("Espera a que arranque la vista previa: es la que exporta el preset."));
         return;
     }
@@ -1482,106 +1859,101 @@ fn create() {
         error(tr("Escribe el nombre de la carpeta del mundo."));
         return;
     }
-    if dir.join(&name).join("level.dat").exists() {
+    let to = dir.join(&name);
+    if orig.as_deref() != Some(name.as_str()) && to.exists() {
         error(&trf!("Ya hay un mundo llamado «{}».", name));
         return;
     }
-    let (req, seed_text, structures, radius, c2me, preset_name) = ed(|e| {
-        let preset_name = e.presets.iter().find(|p| p.id == e.base).map(|p| p.name.clone()).unwrap_or_else(|| "ReTerraForged".into());
-        let out = e.dir.join(&name).join("datapacks").join("reterraforged-preset-1.zip");
-        (
-            json!({"op": "export", "base": e.base, "values": e.values, "name": preset_name, "out": out.display().to_string()}),
-            g().get_seed().trim().to_string(),
-            e.gen_structures,
-            PREGEN[e.pregen],
-            e.c2me,
-            preset_name,
-        )
-    })
-    .unwrap();
+    // cambiar el nombre de uno guardado mueve su carpeta
+    if let Some(o) = orig.filter(|o| *o != name && worldgen::is_draft(&dir, o)) {
+        if let Err(e) = fs::rename(dir.join(o), &to) {
+            error(&e.to_string());
+            return;
+        }
+        ed(|e| e.orig = Some(name.clone()));
+    }
     let r = g();
     r.set_busy(true);
     r.set_can_create(false);
-    r.set_status(s(tr("Exportando el preset al mundo…")));
-    let seed = if seed_text.is_empty() { ed(|e| e.seed.to_string()).unwrap_or_default() } else { seed_text };
-    call(req, move |res| {
-        if let Err(e) = res {
-            g().set_busy(false);
-            g().set_can_create(true);
-            error(&trf!("No pude exportar el preset: {}", e));
-            return;
-        }
-        let sv = crate::server::of(&dir);
-        let props = set_props(
-            &dir.join("server.properties"),
-            &[
-                ("level-name", name.clone()),
-                ("level-seed", seed.clone()),
-                ("level-type", "minecraft:normal".into()),
-                ("generate-structures", structures.to_string()),
-            ],
-        );
-        if let Err(e) = props {
-            error(&e);
-            return;
-        }
-        ed(|e| save_state(e));
-        close();
-        crate::pages::load_worlds();
-        let done = trf!("Listo: «{}» es el mundo activo, con ReTerraForged ({}) y la semilla {}.", name, preset_name, seed);
-        if radius == 0 {
-            info(&format!("{} {}", done, if sv.running() { tr("Reinicia el servidor para generarlo.") } else { tr("Se genera al encender el servidor.") }));
-            return;
-        }
-        let mc = sv.meta().get("mc").cloned().unwrap_or_default();
-        let dir2 = dir.clone();
-        task(
-            tr("Preparando la pregeneración"),
-            move || {
-                let mut want = vec!["chunky"];
-                if c2me {
-                    want.push("c2me-neoforge");
-                }
-                let got = install_modrinth(&dir2, &mc, &want)?;
-                fs::write(dir2.join(PREGEN_FILE), format!("{radius}\n")).ctx(tr("no pude guardar la pregeneración"))?;
-                Ok(if got.is_empty() { String::new() } else { trf!("Instalado: {}", got.join(", ")) })
-            },
-            move |ok| {
-                if !ok {
-                    return;
-                }
-                let running = crate::server::of(&dir).running();
-                let q = trf!(
-                    "{}\n\nAl terminar de arrancar, Chunky pregenerará {} bloques de radio alrededor del spawn (lo verás avanzar en la consola).",
-                    done,
-                    radius
-                );
-                let yes = if running { tr("Reiniciar ahora") } else { tr("Encender ahora") };
-                dialog(tr("Mundo creado"), &q, &[yes, tr("Más tarde")], -1, None, move |b, _| {
-                    if b == 0 {
-                        let sv = crate::server::of(&dir);
-                        let r = if sv.running() { sv.restart() } else { sv.start() };
-                        if let Err(e) = r {
-                            error(&e);
-                        }
-                    }
-                });
-            },
-        );
-    });
-}
-
-/// El servidor terminó de arrancar: si hay una pregeneración pedida, se lanza con Chunky.
-pub fn on_online(sv: &crate::server::Server, dir: &Path) {
-    let f = dir.join(PREGEN_FILE);
-    let Ok(t) = fs::read_to_string(&f) else { return };
-    let _ = fs::remove_file(&f);
-    let radius: u32 = t.trim().parse().unwrap_or(0);
-    if radius == 0 {
+    r.set_status(s(tr("Guardando el mundo…")));
+    if preview {
+        let req = ed(|e| {
+            let out = e.dir.join(&name).join("datapacks").join("reterraforged-preset-1.zip");
+            json!({"op": "export", "base": base_of(&e.base), "values": export_values(e), "name": preset_name(e), "out": out.display().to_string()})
+        });
+        call(req.unwrap(), move |res| match res {
+            Ok(_) => saved(&name),
+            Err(e) => not_saved(&trf!("No pude exportar el preset: {}", e)),
+        });
         return;
     }
-    sv.emit(trf!("[mc-server-tool] Pregenerando {} bloques de radio con Chunky…", radius));
-    for c in ["chunky world minecraft:overworld".to_string(), "chunky shape square".into(), "chunky spawn".into(), format!("chunky radius {radius}"), "chunky quiet 15".into(), "chunky start".into()] {
-        sv.send(&c, true);
+    let preset = ed(|e| e.release.as_ref().and_then(|r| r.preset.clone())).flatten();
+    bg(
+        move || -> Res<()> {
+            let Some(p) = preset else { return Ok(()) };
+            let to = to.join("datapacks");
+            fs::create_dir_all(&to).ctx(tr("no pude crear la carpeta"))?;
+            fetch(&p, &to.join(&p.name))
+        },
+        move |res: Res<()>| match res {
+            Ok(()) => saved(&name),
+            Err(e) => not_saved(&e),
+        },
+    );
+}
+
+fn preset_name(e: &Ed) -> String {
+    if e.kind == Kind::Epic {
+        return "Epic Terrain".into();
+    }
+    e.presets.iter().find(|p| p.id == e.base).map(|p| p.name.clone()).unwrap_or_else(|| "ReTerraForged".into())
+}
+
+fn not_saved(msg: &str) {
+    g().set_busy(false);
+    g().set_can_create(true);
+    g().set_status(s(""));
+    error(msg);
+}
+
+fn saved(name: &str) {
+    let seed_text = g().get_seed().trim().to_string();
+    let res = ed(|e| {
+        Draft {
+            kind: e.kind,
+            seed: if seed_text.is_empty() { e.seed.to_string() } else { seed_text },
+            structures: e.gen_structures,
+            mods: e.want.clone(),
+            spacing: e.spacing,
+            pregen: e.pregen,
+            spawn: e.spawn,
+            preset_name: preset_name(e),
+            editor: editor_state(e),
+        }
+        .save(&e.dir, name)
+    });
+    if let Some(Err(e)) = res {
+        not_saved(&e);
+        return;
+    }
+    close();
+    crate::pages::load_worlds();
+    crate::pages::pick_world(name);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Consulta GitHub: `cargo test release_list -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn release_list() {
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        for (mc, l) in [("1.21.1", "neoforge"), ("1.21.1", "fabric"), ("1.21.10", "fabric"), ("26.4", "neoforge")] {
+            let v = releases(mc, l).unwrap();
+            println!("{mc} {l}: {} versiones, {} … {}", v.len(), v[0].ver, v[v.len() - 1].ver);
+            assert!(v.iter().all(|r| r.preset.is_some() && r.jar.name.contains(l)));
+        }
     }
 }

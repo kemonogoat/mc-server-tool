@@ -1067,7 +1067,7 @@ pub fn level_name(dir: &Path) -> String {
 /// Mundos: carpetas con level.dat (sin las _nether/_the_end de Paper). El activo siempre primero.
 pub fn worlds(dir: &Path) -> Vec<String> {
     let mut out: Vec<String> = fs::read_dir(dir)
-        .map(|rd| rd.flatten().filter(|e| e.path().join("level.dat").is_file()).map(|e| e.file_name().to_string_lossy().to_string()).collect())
+        .map(|rd| rd.flatten().filter(|e| e.path().join("level.dat").is_file() || e.path().join(crate::worldgen::DRAFT_FILE).is_file()).map(|e| e.file_name().to_string_lossy().to_string()).collect())
         .unwrap_or_default();
     let all = out.clone();
     out.retain(|n| {
