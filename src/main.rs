@@ -1070,13 +1070,15 @@ fn install_shortcut() {
             return; // compilación de desarrollo o AppImage sin ruta
         }
         let (label, file) = if appimage.is_some() { ("AppImage", "mc-server-tool-appimage.desktop") } else { ("binario", "mc-server-tool.desktop") };
-        // con otro nombre que el de antes: los menús guardan miniaturas por ruta y seguían enseñando el icono viejo
+        // logo.png: los menús guardan miniaturas por ruta y con icon.png seguían enseñando el icono viejo.
+        // icon.png se mantiene al día por los accesos que aún lo usan (de solo lectura, o de la otra versión instalada)
         let icon = app_dir().join("logo.png");
-        let _ = std::fs::remove_file(app_dir().join("icon.png"));
         let _ = std::fs::create_dir_all(app_dir());
         let png: &[u8] = include_bytes!("../assets/logo.png");
-        if std::fs::read(&icon).ok().as_deref() != Some(png) {
-            let _ = std::fs::write(&icon, png); // también cuando cambia el icono de la app
+        for f in [&icon, &app_dir().join("icon.png")] {
+            if std::fs::read(f).ok().as_deref() != Some(png) {
+                let _ = std::fs::write(f, png);
+            }
         }
         let apps = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(|| home().join(".local/share")).join("applications");
         let _ = std::fs::create_dir_all(&apps);
