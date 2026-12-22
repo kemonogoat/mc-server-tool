@@ -1,0 +1,25 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.115'
+}
+
+// Puente de MC Server Tool: dibuja la vista previa de ReTerraForged con el código del propio mod.
+// libs/ lleva el jar de ReTerraForged contra el que se compila (no se reparte con el puente).
+version = '1.0.0'
+group = 'mcst.bridge'
+base { archivesName = 'mcst-bridge-neoforge-1.21.1' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = '21.1.232'
+    mods {
+        mcstbridge { sourceSet sourceSets.main }
+    }
+}
+
+dependencies {
+    compileOnly files('libs/reterraforged-0.0.42-neoforge-1.21.1.jar')
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

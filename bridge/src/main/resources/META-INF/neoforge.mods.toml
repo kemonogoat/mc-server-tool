@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="mcstbridge"
+displayName="MC Server Tool bridge"
+version="1.0.0"
+authors="MC Server Tool"
+description="Lets MC Server Tool draw the ReTerraForged preview and export its preset from outside the game. It does nothing unless the app starts the server with -Dmcst.bridge.port."
+
+[[dependencies.mcstbridge]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,21.2)"
+ordering="NONE"
+side="SERVER"
+
+[[dependencies.mcstbridge]]
+modId="reterraforged"
+type="optional"
+versionRange="*"
+ordering="AFTER"
+side="SERVER"

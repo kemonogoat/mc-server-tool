@@ -2,6 +2,19 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); las versiones siguen [SemVer](https://semver.org/lang/es/).
 
+## [4.8.0] — 2026-12-21
+
+### Añadido
+- **Editor de ReTerraForged** en «Mundos → Nuevo mundo»: si el servidor es NeoForge 1.21.1 y tiene ReTerraForged, se abre su creador de mundos completo fuera del juego. Incluye sus 13 presets y sus 11 páginas de ajustes (con el texto del propio mod en cada idioma), un buscador de ajustes y marcas en las páginas cambiadas; el clic derecho devuelve un ajuste al valor del preset.
+- Su **vista previa**, dibujada por el propio mod: tipos de bioma, biomas, puntos de transición, temperatura, humedad, regiones de bioma, ruido macro y regiones de terreno. Se puede arrastrar, hacer zoom con la rueda y pasar el ratón para ver terreno, bioma y altura; el clic copia las coordenadas.
+- **Mods de biomas** desde el editor: Terralith, Biomes O' Plenty o Regions Unexplored se descargan de Modrinth con sus dependencias y la vista previa se reinicia para cargarlos. Con Terralith, el modo «Biomas» ya enseña sus biomas.
+- **Pregeneración con Chunky** (y C2ME opcional): al crear el mundo eliges un radio y, al encender el servidor, la app lanza Chunky sola alrededor del spawn.
+- `bridge/`: mod NeoForge pequeño (`mcst-bridge.jar`) que arranca el servidor en modo vista previa, sin abrir puerto ni mundo, y atiende al editor por 127.0.0.1. Solo se copia en `mods/` mientras el editor está abierto.
+- `tools/rtf_schema.py` genera la lista de ajustes del editor a partir del mod descompilado.
+
+### Cambiado
+- Icono nuevo: un bloque de hierba que se carga por franjas de abajo arriba (`assets/icon.svg`). El acceso directo de Linux se actualiza solo.
+
 ## [4.7.0] — 2026-12-21
 
 ### Añadido

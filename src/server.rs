@@ -368,6 +368,8 @@ impl Server {
                 g.state = State::Online;
                 drop(g);
                 self.send("list", false);
+                // pregeneración pedida al crear un mundo (Chunky)
+                crate::rtf::on_online(self, &self.dir);
                 g = self.inner.lock().unwrap();
             }
             let new = |n: &str| Online { name: n.to_string(), ip: String::new(), since: now_ms(), ping: -1 };

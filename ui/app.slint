@@ -2,8 +2,9 @@
 
 import { ListView, ScrollView, TextEdit } from "std-widgets.slint";
 import { T, G, Glyph, Btn, Field, Check, Switch, Toggle, Combo, RowArea, Bar, Heading, Label } from "widgets.slint";
+import { Rtf, RtfEditor, RtfRow } from "rtf.slint";
 
-export { T }
+export { T, Rtf, RtfRow }
 
 export struct SrvRow {
     name: string,
@@ -512,6 +513,10 @@ export component AppWindow inherits Window {
     in-out property <string> nw-custom-type;
     in-out property <bool> nw-structures: true;
     in property <string> nw-note;
+    /// ReTerraForged en este servidor: 0 no, 1 sí (se ofrece su editor con vista previa)
+    in property <int> nw-rtf;
+    in property <string> nw-rtf-note;
+    callback nw-rtf-open();
     callback nw-type-changed(int);
     callback nw-create();
 
@@ -2602,6 +2607,38 @@ export component AppWindow inherits Window {
                         }
                     }
                 }
+                if root.nw-rtf == 1: Rectangle {
+                    height: rl.preferred-height;
+                    background: #141a11;
+                    border-width: 1px;
+                    border-color: #2f4a22;
+                    rl := HorizontalLayout {
+                        padding: 10px;
+                        spacing: 10px;
+                        VerticalLayout {
+                            spacing: 3px;
+                            Text {
+                                text: @tr("ReTerraForged está instalado");
+                                color: T.accent;
+                                font-size: T.fs;
+                                font-weight: 700;
+                            }
+                            Label {
+                                text: root.nw-rtf-note;
+                                wrap: word-wrap;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Btn {
+                                text: @tr("Abrir su editor");
+                                glyph: "world";
+                                kind: 1;
+                                clicked => { root.nw-rtf-open(); }
+                            }
+                        }
+                    }
+                }
                 Label {
                     text: root.nw-note;
                     wrap: word-wrap;
@@ -2622,6 +2659,14 @@ export component AppWindow inherits Window {
                 }
             }
         }
+    }
+
+    // editor de ReTerraForged (ocupa toda la ventana)
+    if Rtf.open: RtfEditor {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
     }
 
     // inventario

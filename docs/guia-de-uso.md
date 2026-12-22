@@ -178,6 +178,17 @@ Lista los datapacks del mundo activo (`<mundo>/datapacks`). Funciona como la pá
 | Clic derecho en una copia | Restaurarla sobre su mundo, usarla como mundo activo con el nombre de la copia, mostrarla en la carpeta o borrarla. |
 | Clic derecho en un archivo del explorador | Abrirlo, abrir su carpeta, copiar la ruta, ver el inventario (archivos de `playerdata`) o borrarlo. |
 
+### Mundos con ReTerraForged
+
+Si el servidor es **NeoForge 1.21.1** y tiene [ReTerraForged](https://github.com/Vladeezyy/reterraforged) en `mods/`, el diálogo de **Nuevo mundo** ofrece **Abrir su editor**. Es el mismo creador de mundos que trae el mod dentro del juego:
+
+- **Presets** del mod y sus **11 páginas** de ajustes (Mundo, Superficie, Cuevas, Clima, Terreno, Biomas de agua, Islas, Ríos, Erosión, Estructuras, Otros), con los nombres y descripciones del propio mod. El buscador encuentra un ajuste en cualquier página; el clic derecho lo devuelve al valor del preset.
+- **Vista previa** dibujada por el mod: tipos de bioma, biomas, transiciones, temperatura, humedad, regiones de bioma, ruido macro y regiones de terreno. Arrastra para moverte, usa la rueda para el zoom y haz clic para copiar las coordenadas.
+- **Mods de biomas:** al marcar Terralith, Biomes O' Plenty o Regions Unexplored se descargan de Modrinth (con Lithostitched o TerraBlender si hacen falta) y la vista previa se reinicia. Terralith aparece también en el modo «Biomas»; los otros dos usan TerraBlender y solo se ven en el mundo, igual que dentro del juego.
+- **Pregenerar el terreno:** elige un radio y la app instala Chunky (y C2ME si lo marcas). Al encender el servidor manda `chunky start` alrededor del spawn y verás el avance en la consola. `chunky pause` lo detiene, y tras un reinicio sigue solo.
+
+Para la vista previa, la app arranca tu servidor en un modo especial que no abre puerto ni carga ningún mundo. Usa los mismos mods y tarda entre 30 y 60 s la primera vez. **Crear mundo** guarda el preset como datapack en `<mundo>/datapacks/reterraforged-preset-1.zip` y deja ese mundo como activo.
+
 El explorador explica qué es cada carpeta del mundo: `region` (Overworld), `DIM-1` (Nether), `DIM1` (End), `playerdata`, `advancements`, `stats`, `data`…
 
 ## Configs

@@ -46,6 +46,9 @@ MCST_LIVE=/ruta/vacía cargo test create_start_stop -- --ignored --nocapture
 | `MCST_LANG` | Fuerza el idioma: `es`, `en`, `pt`, `de`, `ru`, `zh`, `ja`. |
 | `MCST_PAGE` | Abre una página al arrancar (0 consola … 6 ajustes). |
 | `MCST_OPEN` | Abre algo al arrancar: `wizard`, `world`, `browse` o `power` (enciende el servidor elegido). |
+| `MCST_OPEN=rtf` | Abre el editor de ReTerraForged del servidor elegido. |
+| `MCST_RTF_TAB`, `MCST_RTF_MODE`, `MCST_RTF_MOD` | Con el editor abierto: página inicial, modo del mapa y mod de biomas que activar al arrancar (0 Terralith). |
+| `MCST_SNAP` | Guarda una captura de la ventana en ese PNG cada 2 s (sirve aunque la ventana esté tapada). |
 | `XDG_DATA_HOME` | (Linux) Carpeta de datos alternativa: útil para probar con ajustes limpios. |
 
 ### Servidor falso
@@ -60,6 +63,16 @@ name=Prueba
 ```
 
 `fake.sh` puede imprimir líneas de log y salir con un código distinto de cero. Añade la carpeta con **Añadir** y enciéndela (o arranca con `MCST_OPEN=power`).
+
+### El puente de ReTerraForged
+
+`bridge/` es un mod NeoForge 1.21.1 (`mcst-bridge.jar`, embebido en la app desde `assets/rtf/`). Con `-Dmcst.bridge.port` se queda esperando en `ServerAboutToStartEvent`: para entonces los registros ya están cargados, pero no hay ningún mundo. Atiende al editor por 127.0.0.1 con JSON por líneas: `hello`, `render`, `export` y `quit`. Para compilarlo hacen falta JDK 17 y el jar de ReTerraForged en `bridge/libs/`:
+
+```sh
+cd bridge && ./gradlew build && cp build/libs/mcst-bridge-neoforge-1.21.1-1.0.0.jar ../assets/rtf/mcst-bridge.jar
+```
+
+`assets/rtf/schema.json` (las páginas del editor) se genera desde el mod descompilado con `python3 -I tools/rtf_schema.py <descompilado> <reterraforged.jar> assets/rtf/schema.json`.
 
 ## Estilo
 

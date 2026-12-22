@@ -11,6 +11,7 @@ mod mods;
 mod nbt;
 mod pack;
 mod pages;
+mod rtf;
 mod server;
 mod util;
 
@@ -1069,8 +1070,9 @@ fn install_shortcut() {
         let (label, file) = if appimage.is_some() { ("AppImage", "mc-server-tool-appimage.desktop") } else { ("binario", "mc-server-tool.desktop") };
         let icon = app_dir().join("icon.png");
         let _ = std::fs::create_dir_all(app_dir());
-        if !icon.exists() {
-            let _ = std::fs::write(&icon, include_bytes!("../assets/icon.png"));
+        let png: &[u8] = include_bytes!("../assets/icon.png");
+        if std::fs::read(&icon).ok().as_deref() != Some(png) {
+            let _ = std::fs::write(&icon, png); // también cuando cambia el icono de la app
         }
         let apps = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(|| home().join(".local/share")).join("applications");
         let _ = std::fs::create_dir_all(&apps);
@@ -1212,6 +1214,10 @@ fn main() {
         }
     }
     install_shortcut();
+    // el jar del puente de vista previa solo está mientras el editor de ReTerraForged está abierto
+    for d in with(|st| st.servers.clone()) {
+        let _ = std::fs::remove_file(d.join("mods").join(rtf::BRIDGE_NAME));
+    }
     if let Some(p) = std::env::var("MCST_PAGE").ok().and_then(|p| p.parse().ok()) {
         pages::show(p, false);
     }
@@ -1220,6 +1226,7 @@ fn main() {
         Ok("world") => ui().invoke_world_new(),
         Ok("power") => power(),
         Ok("browse") => browse::open(),
+        Ok("rtf") => rtf::open(),
         _ => {}
     }
 
@@ -1373,6 +1380,15 @@ fn main() {
     ui_.window().set_maximized(true);
     let timer = slint::Timer::default();
     timer.start(slint::TimerMode::Repeated, std::time::Duration::from_millis(150), tick);
+    // pruebas: MCST_SNAP=<archivo.png> guarda una captura de la ventana cada 2 s (aunque esté tapada)
+    if let Ok(path) = std::env::var("MCST_SNAP") {
+        let t = Box::leak(Box::new(slint::Timer::default()));
+        t.start(slint::TimerMode::Repeated, std::time::Duration::from_secs(2), move || {
+            if let Ok(buf) = ui().window().take_snapshot() {
+                let _ = image::save_buffer(&path, buf.as_bytes(), buf.width(), buf.height(), image::ExtendedColorType::Rgba8);
+            }
+        });
+    }
     ui_.run().expect(tr("error en la ventana"));
     save_settings();
 }

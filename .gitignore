@@ -1,2 +1,6 @@
 target/
 dist/
+bridge/libs/
+bridge/build/
+bridge/.gradle/
+bridge/run/

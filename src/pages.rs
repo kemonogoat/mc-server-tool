@@ -394,6 +394,8 @@ pub fn init(u: &AppWindow) {
     });
     u.on_tree_menu(|i| tree_menu(i as usize));
     u.on_world_new(world_new);
+    u.on_nw_rtf_open(crate::rtf::open);
+    crate::rtf::init();
     u.on_nw_create(nw_create);
     u.on_nw_type_changed(|i| {
         let t = with(|st| st.p.nw_types.get(i as usize).cloned());
@@ -1076,7 +1078,7 @@ struct Node {
     open: bool,
 }
 
-fn load_worlds() {
+pub fn load_worlds() {
     let Some(dir) = cur_dir() else { return };
     let active = core::level_name(&dir);
     let worlds = core::worlds(&dir);
@@ -1576,6 +1578,17 @@ fn world_new() {
     } else {
         tr("Se generará la próxima vez que enciendas el servidor. El mundo actual no se borra: sigue en la lista.")
     }));
+    match crate::rtf::unsupported(&dir) {
+        None => {
+            u.set_nw_rtf(1);
+            u.set_nw_rtf_note(s(tr("Sus mismas páginas de ajustes y su vista previa (mapas de altura, biomas, temperatura, humedad…), dibujada por el propio mod. Puedes sumarle Terralith y pregenerar el terreno.")));
+        }
+        Some(why) if crate::rtf::rtf_jar(&dir).is_some() => {
+            u.set_nw_rtf(0);
+            u.set_nw_note(s(format!("{}\n{}", u.get_nw_note(), why)));
+        }
+        Some(_) => u.set_nw_rtf(0),
+    }
     u.set_nw_open(true);
     bg(
         move || {
@@ -1634,8 +1647,8 @@ fn nw_create() {
 // ───────────────────────────── configs ─────────────────────────────
 
 const TEXT_EXT: [&str; 16] = ["properties", "toml", "json", "json5", "jsonc", "yml", "yaml", "cfg", "conf", "txt", "ini", "snbt", "mcmeta", "js", "zs", "csv"];
-const SKIP_ROOT: [&str; 13] = [
-    "mc-server-tool.properties", "serversetup.properties", "usercache.json", "eula.txt", "banned-players.json", "banned-ips.json", "version_history.json",
+const SKIP_ROOT: [&str; 15] = [
+    "mc-server-tool.properties", "mc-server-tool-rtf.json", "mc-server-tool-pregen.txt", "serversetup.properties", "usercache.json", "eula.txt", "banned-players.json", "banned-ips.json", "version_history.json",
     ".console_history", "whitelist.json", "ops.json", "jvm-flags.txt", "help.yml", "permissions.yml",
 ];
 

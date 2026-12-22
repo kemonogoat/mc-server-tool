@@ -1,0 +1,563 @@
+// Editor de ReTerraForged: las mismas páginas y la misma vista previa que el editor del mod, desde fuera del juego.
+// La vista previa la dibuja el propio mod en un servidor de vista previa (sin cargar ningún mundo).
+
+import { ListView } from "std-widgets.slint";
+import { T, Glyph, Btn, Field, Toggle, Combo, Heading, Label } from "widgets.slint";
+
+export struct RtfRow {
+    // 0 sección, 1 deslizador, 2 sí/no, 3 lista, 4 semilla, 5 texto, 6 nota
+    kind: int,
+    label: string,
+    desc: string,
+    value: float,
+    min: float,
+    max: float,
+    step: float,
+    text: string,
+    options: [string],
+    index: int,
+    changed: bool,
+    enabled: bool,
+}
+
+export global Rtf {
+    in-out property <bool> open;
+    in property <string> title;
+    in property <string> status;
+    in property <bool> busy;
+    in property <bool> ready;
+    in property <[string]> presets;
+    in-out property <int> preset;
+    in-out property <string> query;
+    in property <[string]> tabs;
+    in property <[bool]> tab-marks;
+    in-out property <int> tab;
+    in property <[RtfRow]> rows;
+    in property <string> desc;
+    in property <image> map;
+    in property <bool> has-map;
+    in property <string> map-msg;
+    in property <[string]> modes;
+    in-out property <int> mode;
+    in-out property <string> seed;
+    in-out property <int> zoom: 68;
+    in property <string> legend;
+    in property <string> area;
+    in-out property <length> ox;
+    in-out property <length> oy;
+    in property <bool> can-create;
+    callback preset-changed(int);
+    callback search(string);
+    callback tab-changed(int);
+    callback set(int, float);
+    callback pick(int, int);
+    callback toggle(int);
+    callback reroll(int);
+    callback text(int, string);
+    callback reset(int);
+    callback hover-row(int);
+    callback mode-changed(int);
+    callback seed-edited(string);
+    callback seed-dice();
+    callback zoom-changed(int);
+    callback pan(length, length);
+    callback wheel(float);
+    callback hover(length, length);
+    callback map-click(length, length);
+    callback cancel();
+    callback create();
+}
+
+// Deslizador cuadrado: arrastrar, clic, rueda (un paso) y clic derecho para volver al valor del preset.
+component Slider inherits Rectangle {
+    in property <float> value;
+    in property <float> min;
+    in property <float> max: 1;
+    in property <float> step;
+    in property <bool> enabled: true;
+    callback changed(float);
+    callback reset();
+    property <float> span: root.max - root.min;
+    property <float> frac: root.span <= 0 ? 0 : clamp((root.value - root.min) / root.span, 0, 1);
+    height: 20px;
+    function at(x: length) {
+        if root.span > 0 {
+            root.changed(root.min + clamp(x / (root.width - 10px), 0, 1) * root.span);
+        }
+    }
+    Rectangle {
+        y: (parent.height - self.height) / 2;
+        height: 4px;
+        background: #2a2a2a;
+        Rectangle {
+            x: 0;
+            width: (root.width - 10px) * root.frac + 5px;
+            background: root.enabled ? #4f7d36 : #3a3a3a;
+        }
+    }
+    Rectangle {
+        x: (root.width - 10px) * root.frac;
+        y: (parent.height - self.height) / 2;
+        width: 10px;
+        height: 16px;
+        background: !root.enabled ? #555555 : ta.pressed || ta.has-hover ? #95db6a : T.accent;
+    }
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down {
+                if e.button == PointerEventButton.right {
+                    root.reset();
+                } else if e.button == PointerEventButton.left {
+                    root.at(self.mouse-x - 5px);
+                }
+            }
+        }
+        moved => {
+            if self.pressed {
+                root.at(self.mouse-x - 5px);
+            }
+        }
+        scroll-event(e) => {
+            if e.delta-y != 0 {
+                root.changed(root.value + (e.delta-y > 0 ? 1 : -1) * (root.step > 0 ? root.step : root.span / 100));
+                return accept;
+            }
+            reject
+        }
+    }
+}
+
+component RowView inherits Rectangle {
+    in property <RtfRow> data;
+    in property <int> index;
+    property <length> lw: min(240px, root.width * 0.42);
+    height: data.kind == 0 ? 30px : data.kind == 6 ? nt.preferred-height + 10px : 28px;
+    background: ta.has-hover && data.kind != 0 && data.kind != 6 ? #161616 : transparent;
+    // pasar el ratón por el nombre muestra la descripción abajo; clic derecho vuelve al valor del preset
+    ta := TouchArea {
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
+                Rtf.reset(root.index);
+            }
+        }
+        changed has-hover => {
+            if self.has-hover {
+                Rtf.hover-row(root.index);
+            }
+        }
+    }
+    // marca de «distinto del preset»
+    if data.changed && data.kind != 0 && data.kind != 6: Rectangle {
+        x: 2px;
+        width: 3px;
+        height: parent.height - 8px;
+        y: 4px;
+        background: T.accent;
+    }
+    if data.kind == 0: Text {
+        x: 10px;
+        y: parent.height - self.height - 4px;
+        text: data.label;
+        color: T.accent;
+        font-size: T.small;
+        font-weight: 700;
+    }
+    nt := Text {
+        visible: data.kind == 6;
+        x: 10px;
+        y: 5px;
+        width: parent.width - 20px;
+        text: data.kind == 6 ? data.label : "";
+        color: T.muted;
+        font-size: T.small;
+        wrap: word-wrap;
+    }
+    if data.kind != 0 && data.kind != 6: HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 10px;
+        Text {
+            width: root.lw;
+            text: data.label;
+            color: data.enabled ? T.text : T.dim;
+            font-size: T.fs;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if data.kind == 1: HorizontalLayout {
+            spacing: 10px;
+            Slider {
+                y: (parent.height - self.height) / 2;
+                value: data.value;
+                min: data.min;
+                max: data.max;
+                step: data.step;
+                enabled: data.enabled;
+                changed(v) => { Rtf.set(root.index, v); }
+                reset => { Rtf.reset(root.index); }
+            }
+            Text {
+                width: 62px;
+                text: data.text;
+                color: data.changed ? T.accent : T.muted;
+                font-size: T.fs;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+        }
+        if data.kind == 2: HorizontalLayout {
+            alignment: start;
+            Toggle {
+                y: (parent.height - self.height) / 2;
+                on: data.value > 0.5;
+                clicked => { Rtf.toggle(root.index); }
+            }
+            Text {
+                text: "  " + data.text;
+                color: T.muted;
+                font-size: T.small;
+                vertical-alignment: center;
+            }
+        }
+        if data.kind == 3: Combo {
+            height: 24px;
+            y: (parent.height - self.height) / 2;
+            model: data.options;
+            current-index: data.index;
+            enabled: data.enabled;
+            selected(i) => { Rtf.pick(root.index, i); }
+        }
+        if data.kind == 4: HorizontalLayout {
+            spacing: 6px;
+            Text {
+                text: data.text;
+                color: data.changed ? T.accent : T.muted;
+                font-size: T.fs;
+                font-family: T.mono;
+                vertical-alignment: center;
+            }
+            Btn {
+                height: 24px;
+                y: (parent.height - self.height) / 2;
+                glyph: "reload";
+                text: @tr("Al azar");
+                clicked => { Rtf.reroll(root.index); }
+            }
+        }
+        if data.kind == 5: Field {
+            height: 24px;
+            y: (parent.height - self.height) / 2;
+            text: data.text;
+            edited(t) => { Rtf.text(root.index, t); }
+        }
+    }
+}
+
+export component RtfEditor inherits Rectangle {
+    background: T.bg;
+    // ── cabecera ──
+    VerticalLayout {
+        Rectangle {
+            height: 48px;
+            background: T.side;
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 12px;
+                padding-top: 10px;
+                padding-bottom: 10px;
+                spacing: 10px;
+                Heading {
+                    text: "ReTerraForged";
+                }
+                Label {
+                    text: Rtf.title;
+                    horizontal-stretch: 0;
+                }
+                Rectangle { width: 6px; }
+                Label {
+                    text: @tr("Preset");
+                    color: T.muted;
+                    font-size: T.fs;
+                }
+                Combo {
+                    width: 230px;
+                    model: Rtf.presets;
+                    current-index <=> Rtf.preset;
+                    enabled: Rtf.ready;
+                    selected(i) => { Rtf.preset-changed(i); }
+                }
+                Field {
+                    width: 200px;
+                    text <=> Rtf.query;
+                    placeholder: @tr("Buscar ajuste…");
+                    edited(t) => { Rtf.search(t); }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                Text {
+                    text: Rtf.status;
+                    color: Rtf.busy ? T.yellow : T.muted;
+                    font-size: T.small;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    max-width: 360px;
+                }
+                Btn {
+                    text: @tr("Cancelar");
+                    clicked => { Rtf.cancel(); }
+                }
+                Btn {
+                    text: @tr("Crear mundo");
+                    glyph: "check";
+                    kind: 1;
+                    enabled: Rtf.can-create;
+                    clicked => { Rtf.create(); }
+                }
+            }
+        }
+        Rectangle { height: 1px; background: T.border; }
+        HorizontalLayout {
+            // ── páginas ──
+            Rectangle {
+                width: 168px;
+                background: T.side;
+                VerticalLayout {
+                    padding-top: 6px;
+                    for t[i] in Rtf.tabs: Rectangle {
+                        height: 30px;
+                        background: i == Rtf.tab && Rtf.query == "" ? T.sel : tta.has-hover ? T.hover : transparent;
+                        Rectangle {
+                            x: 0;
+                            width: 3px;
+                            background: i == Rtf.tab && Rtf.query == "" ? T.accent : transparent;
+                        }
+                        Text {
+                            x: 14px;
+                            width: parent.width - 30px;
+                            height: parent.height;
+                            text: t;
+                            color: i == Rtf.tab && Rtf.query == "" ? T.accent : T.text;
+                            font-size: T.fs;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        if Rtf.tab-marks.length > i && Rtf.tab-marks[i]: Rectangle {
+                            x: parent.width - 16px;
+                            y: (parent.height - self.height) / 2;
+                            width: 6px;
+                            height: 6px;
+                            background: T.accent;
+                        }
+                        tta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                Rtf.query = "";
+                                Rtf.tab = i;
+                                Rtf.tab-changed(i);
+                            }
+                        }
+                    }
+                    Rectangle { vertical-stretch: 1; }
+                    Text {
+                        x: 12px;
+                        width: parent.width - 24px;
+                        text: @tr("Clic derecho en un ajuste: volver al valor del preset.");
+                        color: T.dim;
+                        font-size: T.small;
+                        wrap: word-wrap;
+                    }
+                    Rectangle { height: 10px; }
+                }
+            }
+            Rectangle { width: 1px; background: T.border; }
+            // ── ajustes de la página ──
+            VerticalLayout {
+                horizontal-stretch: 1;
+                ListView {
+                    vertical-stretch: 1;
+                    for r[i] in Rtf.rows: RowView {
+                        data: r;
+                        index: i;
+                    }
+                }
+                Rectangle {
+                    height: max(54px, dt.preferred-height + 16px);
+                    background: T.side;
+                    dt := Text {
+                        x: 12px;
+                        y: 8px;
+                        width: parent.width - 24px;
+                        text: Rtf.desc;
+                        color: T.muted;
+                        font-size: T.small;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+            Rectangle { width: 1px; background: T.border; }
+            // ── vista previa ──
+            Rectangle {
+                width: 548px;
+                background: T.panel;
+                VerticalLayout {
+                    padding: 14px;
+                    spacing: 8px;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Combo {
+                            model: Rtf.modes;
+                            current-index <=> Rtf.mode;
+                            selected(i) => { Rtf.mode-changed(i); }
+                        }
+                        Label {
+                            text: @tr("Semilla");
+                            color: T.muted;
+                            font-size: T.fs;
+                        }
+                        Field {
+                            width: 150px;
+                            text <=> Rtf.seed;
+                            mono: true;
+                            edited(t) => { Rtf.seed-edited(t); }
+                        }
+                        Btn {
+                            glyph: "reload";
+                            clicked => { Rtf.seed-dice(); }
+                        }
+                    }
+                    map := Rectangle {
+                        width: 520px;
+                        height: 520px;
+                        background: #0b0b0b;
+                        border-width: 1px;
+                        border-color: T.border;
+                        clip: true;
+                        if Rtf.has-map: Image {
+                            x: 4px + Rtf.ox;
+                            y: 4px + Rtf.oy;
+                            width: 512px;
+                            height: 512px;
+                            source: Rtf.map;
+                            image-rendering: pixelated;
+                        }
+                        // cruz del centro
+                        if Rtf.has-map: Rectangle {
+                            x: parent.width / 2 - 5px;
+                            y: parent.height / 2;
+                            width: 11px;
+                            height: 1px;
+                            background: #ffffff60;
+                        }
+                        if Rtf.has-map: Rectangle {
+                            x: parent.width / 2;
+                            y: parent.height / 2 - 5px;
+                            width: 1px;
+                            height: 11px;
+                            background: #ffffff60;
+                        }
+                        if Rtf.map-msg != "": Rectangle {
+                            background: Rtf.has-map ? #000000a0 : transparent;
+                            Text {
+                                width: parent.width - 60px;
+                                text: Rtf.map-msg;
+                                color: T.text;
+                                font-size: T.fs;
+                                wrap: word-wrap;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                        property <length> px;
+                        property <length> py;
+                        property <bool> dragging;
+                        mta := TouchArea {
+                            mouse-cursor: self.pressed ? grabbing : crosshair;
+                            pointer-event(e) => {
+                                if e.button == PointerEventButton.left {
+                                    if e.kind == PointerEventKind.down {
+                                        map.px = self.mouse-x;
+                                        map.py = self.mouse-y;
+                                        map.dragging = false;
+                                    } else if e.kind == PointerEventKind.up {
+                                        if map.dragging {
+                                            Rtf.pan(Rtf.ox, Rtf.oy);
+                                        } else {
+                                            Rtf.map-click(self.mouse-x - 4px, self.mouse-y - 4px);
+                                        }
+                                        map.dragging = false;
+                                    }
+                                }
+                            }
+                            moved => {
+                                if self.pressed {
+                                    if abs(self.mouse-x - map.px) > 4px || abs(self.mouse-y - map.py) > 4px {
+                                        map.dragging = true;
+                                    }
+                                    if map.dragging {
+                                        Rtf.ox = self.mouse-x - map.px;
+                                        Rtf.oy = self.mouse-y - map.py;
+                                    }
+                                } else {
+                                    Rtf.hover(self.mouse-x - 4px, self.mouse-y - 4px);
+                                }
+                            }
+                            scroll-event(e) => {
+                                if e.delta-y != 0 {
+                                    Rtf.wheel(e.delta-y / 1px);
+                                    return accept;
+                                }
+                                reject
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Label {
+                            text: @tr("Zoom");
+                            color: T.muted;
+                            font-size: T.fs;
+                        }
+                        Slider {
+                            y: (parent.height - self.height) / 2;
+                            value: Rtf.zoom;
+                            min: 1;
+                            max: 100;
+                            step: 1;
+                            changed(v) => {
+                                Rtf.zoom = round(v);
+                                Rtf.zoom-changed(Rtf.zoom);
+                            }
+                            reset => {
+                                Rtf.zoom = 68;
+                                Rtf.zoom-changed(68);
+                            }
+                        }
+                        Text {
+                            width: 170px;
+                            text: Rtf.area;
+                            color: T.muted;
+                            font-size: T.small;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                        }
+                    }
+                    Text {
+                        text: Rtf.legend;
+                        color: T.text;
+                        font-size: T.small;
+                        font-family: T.mono;
+                        wrap: word-wrap;
+                    }
+                    Rectangle { vertical-stretch: 1; }
+                    Text {
+                        text: @tr("Arrastra para moverte, rueda para acercar, clic para copiar las coordenadas.");
+                        color: T.dim;
+                        font-size: T.small;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+    }
+}
