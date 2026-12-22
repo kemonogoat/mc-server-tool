@@ -14,7 +14,7 @@ use crate::i18n::{lang, tr};
 use crate::trf;
 use crate::presets;
 use crate::util::*;
-use crate::worldgen::{self, mods_dir, squash, Draft, Kind, PREGEN};
+use crate::worldgen::{self, mods_dir, squash, Draft, Kind, Shape};
 use crate::*;
 use serde_json::{json, Map, Value};
 use slint::{ComponentHandle, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecModel};
@@ -412,6 +412,7 @@ enum Ref {
     Structures,
     Mod(&'static str),
     Pregen,
+    Shape,
     Spacing,
     None,
 }
@@ -426,6 +427,7 @@ struct MapData {
     t_idx: Vec<u8>,
     b_idx: Vec<u16>,
     heights: Vec<i16>,
+    rgba: Vec<u8>,
 }
 
 struct PresetInfo {
@@ -469,7 +471,15 @@ struct Ed {
     seed: i64,
     name: String,
     gen_structures: bool,
-    pregen: usize,
+    pregen: u32,
+    shape: Shape,
+    /// Punto de aparición que propone el mapa si no se elige otro.
+    auto_spawn: Option<(i32, i32)>,
+    seed_text: String,
+    /// Lo último escrito en STATE_FILE.
+    kept: String,
+    /// Ya es un mundo guardado: no queda nada a medias.
+    done: bool,
     /// Descargando o cambiando mods.
     installing: bool,
     map: Option<MapData>,
@@ -539,6 +549,7 @@ pub fn init() {
             e.tab = i.max(0) as usize;
             e.query.clear();
         });
+        g().set_scroll(0.0);
         build_rows();
     });
     r.on_search(|q| {
@@ -553,9 +564,12 @@ pub fn init() {
                 e.base_values = p.values.clone();
             }
         });
+        g().set_preset_mine(ed(|e| e.base.starts_with(presets::MINE)).unwrap_or(false));
         build_rows();
         render();
     });
+    r.on_preset_save(save_preset);
+    r.on_preset_delete(delete_preset);
     r.on_set(set_value);
     r.on_pick(pick);
     r.on_toggle(toggle);
@@ -564,8 +578,15 @@ pub fn init() {
         set_value(i, v);
     });
     r.on_text(|i, t| {
-        if let Some(Ref::Name) = ed(|e| e.refs.get(i as usize).cloned()).flatten() {
-            ed(|e| e.name = t.to_string());
+        match ed(|e| e.refs.get(i as usize).cloned()).flatten() {
+            Some(Ref::Name) => {
+                ed(|e| e.name = t.to_string());
+            }
+            Some(Ref::Pregen) => {
+                let n = t.chars().filter(|c| c.is_ascii_digit()).collect::<String>().parse::<u64>().unwrap_or(0);
+                set_zone(n.min(worldgen::MAX_RADIUS as u64) as u32, None);
+            }
+            _ => {}
         }
     });
     r.on_reset(reset);
@@ -579,6 +600,7 @@ pub fn init() {
     });
     r.on_seed_edited(|t| {
         let n = parse_seed(&t);
+        ed(|e| e.seed_text = t.trim().to_string());
         if let Some(n) = n {
             ed(|e| e.seed = n);
             render();
@@ -586,7 +608,10 @@ pub fn init() {
     });
     r.on_seed_dice(|| {
         let n = random_seed();
-        ed(|e| e.seed = n);
+        ed(|e| {
+            e.seed = n;
+            e.seed_text = n.to_string();
+        });
         g().set_seed(s(n.to_string()));
         render();
     });
@@ -664,12 +689,10 @@ fn open_with(kind: Kind, from: Option<(String, String, bool)>, draft: Option<Dra
         c.set(c.get() + 1);
         c.get()
     });
-    // lo que se dejó la última vez en este servidor
-    let saved: Value = match &draft {
-        Some(d) => d.editor.clone(),
-        None => fs::read_to_string(dir.join(STATE_FILE)).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null),
-    };
     let orig = draft.as_ref().and(from.as_ref()).map(|f| f.0.clone());
+    // lo que se dejó a medias en este servidor; si no hay nada, el mundo guardado tal cual
+    let half = read_states(&dir).remove(&state_key(kind, orig.as_deref()));
+    let saved: Value = half.clone().or(draft.as_ref().map(|d| d.editor.clone())).unwrap_or(Value::Null);
     let mut name = "world2".to_string();
     let mut i = 3;
     while dir.join(&name).exists() {
@@ -677,7 +700,27 @@ fn open_with(kind: Kind, from: Option<(String, String, bool)>, draft: Option<Dra
         i += 1;
     }
     let (tx, rx) = mpsc::channel();
-    let (name, seed_text, gen_structures) = from.unwrap_or((name, String::new(), true));
+    let suggested = name.clone();
+    let (mut name, mut seed_text, mut gen_structures) = from.unwrap_or((name, String::new(), true));
+    let mut want = draft.as_ref().map(|d| d.mods.clone()).unwrap_or_else(|| worldgen::installed(&dir));
+    let mut spacing = draft.as_ref().map(|d| d.spacing).unwrap_or(1.0);
+    let mut spawn = draft.as_ref().and_then(|d| d.spawn);
+    let (mut pregen, mut shape) = draft.as_ref().map(|d| (d.pregen, d.shape)).unwrap_or((0, Shape::Square));
+    if let Some(h) = half.as_ref().filter(|h| h["name"].is_string()) {
+        // lo que se acabe de escribir en «Nuevo mundo» manda sobre lo que quedó a medias
+        let old = json_str(&h["name"]);
+        if orig.is_some() || (name == suggested && !dir.join(&old).exists()) {
+            name = old;
+        }
+        if orig.is_some() || seed_text.is_empty() {
+            seed_text = json_str(&h["seed"]);
+        }
+        gen_structures = h["structures"].as_bool().unwrap_or(gen_structures);
+        want = h["mods"].as_array().into_iter().flatten().map(json_str).collect();
+        spacing = h["spacing"].as_f64().unwrap_or(spacing).clamp(0.25, 4.0);
+        spawn = h["spawn"][0].as_i64().zip(h["spawn"][1].as_i64()).map(|(x, z)| (x as i32, z as i32));
+        (pregen, shape) = worldgen::read_pregen(h);
+    }
     let seed = parse_seed(&seed_text).unwrap_or_else(random_seed);
     let seed_text = if seed_text.is_empty() { seed.to_string() } else { seed_text };
     let e = Ed {
@@ -686,11 +729,11 @@ fn open_with(kind: Kind, from: Option<(String, String, bool)>, draft: Option<Dra
         preview,
         orig,
         release: RELEASE.with(|r| r.borrow_mut().take()),
-        want: draft.as_ref().map(|d| d.mods.clone()).unwrap_or_else(|| worldgen::installed(&dir)),
+        want,
         avail: None,
         gpu_block: worldgen::gpu_block(&dir),
-        spacing: draft.as_ref().map(|d| d.spacing).unwrap_or(1.0),
-        spawn: draft.as_ref().and_then(|d| d.spawn),
+        spacing,
+        spawn,
         gen,
         tx,
         ready: false,
@@ -706,12 +749,17 @@ fn open_with(kind: Kind, from: Option<(String, String, bool)>, draft: Option<Dra
         query: String::new(),
         mode: saved["mode"].as_u64().unwrap_or(0).min(MODES.len() as u64 - 1) as usize,
         zoom: saved["zoom"].as_i64().unwrap_or(68).clamp(1, 100) as i32,
-        cx: 0,
-        cz: 0,
+        cx: saved["x"].as_i64().unwrap_or(0) as i32,
+        cz: saved["z"].as_i64().unwrap_or(0) as i32,
         seed,
         name,
         gen_structures,
-        pregen: draft.as_ref().map(|d| d.pregen as u64).or(saved["pregen"].as_u64()).unwrap_or(0).min(PREGEN.len() as u64 - 1) as usize,
+        pregen,
+        shape,
+        auto_spawn: None,
+        seed_text: seed_text.clone(),
+        kept: String::new(),
+        done: false,
         installing: false,
         map: None,
         rendering: false,
@@ -729,6 +777,7 @@ fn open_with(kind: Kind, from: Option<(String, String, bool)>, draft: Option<Dra
     r.set_preset(0);
     r.set_query(s(""));
     r.set_tab(0);
+    r.set_scroll(0.0);
     r.set_desc(s(tr("Pasa el ratón por un ajuste para ver qué hace.")));
     r.set_has_map(false);
     r.set_map_msg(s(tr("Arrancando el servidor en modo vista previa…\nLa primera vez tarda unos 30-60 s: carga los mismos mods que tu servidor.")));
@@ -751,6 +800,12 @@ fn open_with(kind: Kind, from: Option<(String, String, bool)>, draft: Option<Dra
     r.set_tabs(strings(tabs));
     r.set_rows(ModelRc::from(e.rows.clone()));
     ED.with(|x| *x.borrow_mut() = Some(e));
+    // cada pocos segundos, por si la app se cierra de golpe
+    KEEP.with(|t| {
+        t.start(slint::TimerMode::Repeated, Duration::from_secs(4), || {
+            ed(save_state);
+        })
+    });
     build_rows();
     ui().set_nw_open(false);
     r.set_open(true);
@@ -786,19 +841,62 @@ fn open_with(kind: Kind, from: Option<(String, String, bool)>, draft: Option<Dra
 }
 
 fn editor_state(e: &Ed) -> Value {
-    json!({"base": e.base, "values": e.values, "mode": e.mode, "zoom": e.zoom, "pregen": e.pregen})
+    json!({"base": e.base, "values": e.values, "mode": e.mode, "zoom": e.zoom, "x": e.cx, "z": e.cz})
 }
 
-fn save_state(e: &Ed) {
-    let _ = fs::write(e.dir.join(STATE_FILE), serde_json::to_string_pretty(&editor_state(e)).unwrap_or_default());
+/// Un mundo a medias por servidor y tipo, y uno por cada mundo guardado que se esté cambiando.
+fn state_key(kind: Kind, orig: Option<&str>) -> String {
+    match (orig, kind) {
+        (Some(w), _) => format!("world:{w}"),
+        (None, Kind::Rtf) => "new".into(),
+        (None, Kind::Epic) => "epic".into(),
+    }
+}
+
+fn read_states(dir: &Path) -> Map<String, Value> {
+    let v: Value = fs::read_to_string(dir.join(STATE_FILE)).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
+    if v.get("base").is_some() {
+        // hasta la 4.10 solo guardaba los ajustes del terreno del último
+        return Map::from_iter([("new".to_string(), v)]);
+    }
+    v.as_object().cloned().unwrap_or_default()
+}
+
+/// Guarda lo que hay a medias (solo si cambió), o lo olvida si ya es un mundo guardado.
+fn save_state(e: &mut Ed) {
+    let mut v = editor_state(e);
+    let more = json!({
+        "name": e.name, "seed": e.seed_text, "structures": e.gen_structures, "mods": e.want, "spacing": e.spacing,
+        "spawn": e.spawn.map(|(x, z)| json!([x, z])), "pregen": e.pregen, "shape": e.shape.id(),
+    });
+    if let (Some(v), Value::Object(more)) = (v.as_object_mut(), more) {
+        v.extend(more);
+    }
+    let text = v.to_string();
+    if !e.done && text == e.kept {
+        return;
+    }
+    let mut all = read_states(&e.dir);
+    // los de mundos que ya no están
+    all.retain(|k, _| k.strip_prefix("world:").is_none_or(|w| worldgen::is_draft(&e.dir, w)));
+    let key = state_key(e.kind, e.orig.as_deref());
+    if e.done {
+        all.remove(&key);
+    } else {
+        all.insert(key, v);
+    }
+    let f = e.dir.join(STATE_FILE);
+    let tmp = f.with_extension("tmp");
+    if fs::write(&tmp, serde_json::to_string_pretty(&all).unwrap_or_default()).and_then(|_| fs::rename(&tmp, &f)).is_ok() {
+        e.kept = text;
+    }
 }
 
 fn close_session() {
     ALIVE.store(0, Ordering::SeqCst);
-    if let Some(e) = ED.with(|x| x.borrow_mut().take()) {
-        if e.ready {
-            save_state(&e);
-        }
+    KEEP.with(|t| t.stop());
+    if let Some(mut e) = ED.with(|x| x.borrow_mut().take()) {
+        save_state(&mut e);
         // al soltar el canal, el hilo termina y la sesión se apaga y limpia sola
         drop(e);
     }
@@ -843,9 +941,7 @@ fn on_event(gen: u64, ev: Ev) {
         }
         Ev::Ready(h) => {
             ed(|e| ready(e, &h));
-            let (names, idx) = ed(|e| (e.presets.iter().map(|p| p.name.clone()).collect::<Vec<_>>(), e.presets.iter().position(|p| p.id == e.base).unwrap_or(0))).unwrap();
-            r.set_presets(strings(names));
-            r.set_preset(idx as i32);
+            show_presets();
             r.set_ready(true);
             r.set_can_create(true);
             r.set_status(s(trf!("ReTerraForged {} listo", json_str(&h["rtf"]))));
@@ -853,6 +949,9 @@ fn on_event(gen: u64, ev: Ev) {
             if let Some(t) = std::env::var("MCST_RTF_TAB").ok().and_then(|t| t.parse::<usize>().ok()) {
                 ed(|e| e.tab = t);
                 r.set_tab(t as i32);
+            }
+            if let Some(y) = std::env::var("MCST_RTF_SCROLL").ok().and_then(|t| t.parse::<f32>().ok()) {
+                slint::Timer::single_shot(Duration::from_secs(4), move || g().set_scroll(-y));
             }
             if let Some(m) = std::env::var("MCST_RTF_MODE").ok().and_then(|t| t.parse::<usize>().ok()) {
                 ed(|e| e.mode = m.min(MODES.len() - 1));
@@ -871,9 +970,15 @@ fn on_event(gen: u64, ev: Ev) {
                     }
                 });
                 apply_preview();
+            } else if let Ok(name) = std::env::var("MCST_RTF_PRESET") {
+                std::env::remove_var("MCST_RTF_PRESET");
+                store_preset(&name);
             } else if std::env::var("MCST_RTF_SAVE").is_ok() {
                 std::env::remove_var("MCST_RTF_SAVE");
                 save_world();
+            } else {
+                // los mods de biomas del mundo pueden no estar activos: los cambió otro mundo
+                apply_preview();
             }
         }
         Ev::Reply(id, res) => {
@@ -882,6 +987,91 @@ fn on_event(gen: u64, ev: Ev) {
             }
         }
     }
+}
+
+/// Uno guardado por el usuario: los ajustes que esta versión del mod conozca, sobre los de «Predeterminado».
+fn my_preset(def: &Map<String, Value>, name: &str, saved: Map<String, Value>) -> PresetInfo {
+    let mut values = def.clone();
+    values.extend(saved.into_iter().filter(|(k, _)| def.contains_key(k)));
+    PresetInfo { id: format!("{}{name}", presets::MINE), name: trf!("Mío · {}", name), values }
+}
+
+/// Lista de presets y el elegido, en el selector.
+fn show_presets() {
+    let Some((names, idx, mine)) = ed(|e| {
+        let idx = e.presets.iter().position(|p| p.id == e.base).unwrap_or(0);
+        (e.presets.iter().map(|p| p.name.clone()).collect::<Vec<_>>(), idx, e.base.starts_with(presets::MINE))
+    }) else {
+        return;
+    };
+    let r = g();
+    r.set_presets(strings(names));
+    r.set_preset(idx as i32);
+    r.set_preset_mine(mine);
+}
+
+/// «Guardar preset»: los ajustes del terreno tal como están, con el nombre que elija el usuario.
+fn save_preset() {
+    let Some(current) = ed(|e| e.base.strip_prefix(presets::MINE).unwrap_or("").to_string()) else { return };
+    let def = current.clone();
+    ask(tr("Guardar preset"), tr("Nombre del preset. Guarda los ajustes del terreno y te sale en todos tus servidores."), &def, move |name| {
+        let name = name.trim().to_string();
+        if name.is_empty() {
+            return;
+        }
+        if name != current && presets::mine().iter().any(|p| p.0 == name) {
+            let n = name.clone();
+            confirm(&trf!("Ya tienes un preset llamado «{}». ¿Cambiarlo por este?", name), tr("Cambiarlo"), move || store_preset(&n));
+        } else {
+            store_preset(&name);
+        }
+    });
+}
+
+fn store_preset(name: &str) {
+    let res = ed(|e| -> Res<()> {
+        presets::set_mine(name, Some(&e.values))?;
+        let id = format!("{}{name}", presets::MINE);
+        let p = PresetInfo { id: id.clone(), name: trf!("Mío · {}", name), values: e.values.clone() };
+        match e.presets.iter().position(|p| p.id == id) {
+            Some(i) => e.presets[i] = p,
+            None => {
+                let at = e.presets.iter().take_while(|p| p.id.starts_with(presets::MINE)).count();
+                e.presets.insert(at, p);
+            }
+        }
+        e.base = id;
+        e.base_values = e.values.clone();
+        Ok(())
+    });
+    match res {
+        Some(Err(e)) => error(&e),
+        Some(Ok(())) => {
+            show_presets();
+            build_rows();
+            g().set_status(s(trf!("Preset «{}» guardado", name)));
+        }
+        None => {}
+    }
+}
+
+/// Borra el preset propio elegido; los ajustes puestos se quedan como están.
+fn delete_preset() {
+    let Some(name) = ed(|e| e.base.strip_prefix(presets::MINE).map(|n| n.to_string())).flatten() else { return };
+    confirm(&trf!("¿Borrar tu preset «{}»?", name), tr("Borrar"), move || {
+        if let Err(e) = presets::set_mine(&name, None) {
+            error(&e);
+            return;
+        }
+        ed(|e| {
+            let id = format!("{}{name}", presets::MINE);
+            e.presets.retain(|p| p.id != id);
+            e.base = "default".into();
+            e.base_values = e.presets.iter().find(|p| p.id == "default").map(|p| p.values.clone()).unwrap_or_default();
+        });
+        show_presets();
+        build_rows();
+    });
 }
 
 fn ready(e: &mut Ed, h: &Value) {
@@ -902,6 +1092,8 @@ fn ready(e: &mut Ed, h: &Value) {
             PresetInfo { id: o.id.into(), name: (o.name)().into(), values }
         });
         e.presets.splice(at..at, own);
+        let mine: Vec<PresetInfo> = presets::mine().into_iter().map(|(n, v)| my_preset(&def, &n, v)).collect();
+        e.presets.splice(0..0, mine);
     }
     if let Some(m) = h["enums"].as_object() {
         for (cls, vals) in m {
@@ -929,7 +1121,7 @@ fn ready(e: &mut Ed, h: &Value) {
 
 /// El preset del mod del que parte (los propios salen de «default»).
 fn base_of(id: &str) -> &str {
-    if id.starts_with(presets::PREFIX) {
+    if id.starts_with(presets::PREFIX) || id.starts_with(presets::MINE) {
         "default"
     } else {
         id
@@ -993,9 +1185,7 @@ fn show_map(h: &Value, bytes: Vec<u8>) {
     if n == 0 || bytes.len() < n * n * 9 {
         return;
     }
-    let buf = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&bytes[..n * n * 4], n as u32, n as u32);
     let r = g();
-    r.set_map(slint::Image::from_rgba8(buf));
     r.set_has_map(true);
     r.set_map_msg(s(""));
     r.set_ox(0.0);
@@ -1013,9 +1203,17 @@ fn show_map(h: &Value, bytes: Vec<u8>) {
         t_idx: bytes[n * n * 4..n * n * 5].to_vec(),
         b_idx: bytes[n * n * 5..n * n * 7].chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect(),
         heights: bytes[n * n * 7..n * n * 9].chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]])).collect(),
+        rgba: bytes[..n * n * 4].to_vec(),
     };
-    ed(|e| e.map = Some(m));
-    show_spawn();
+    let auto = h["spawn"][0].as_i64().zip(h["spawn"][1].as_i64()).map(|(x, z)| (x as i32, z as i32));
+    let moved = ed(|e| {
+        e.map = Some(m);
+        std::mem::replace(&mut e.auto_spawn, auto) != auto && e.spawn.is_none() && e.pregen > 0
+    });
+    paint_map();
+    if moved == Some(true) {
+        refresh_general();
+    }
     // pruebas: MCST_RTF_MENU fija un punto de aparición y abre el menú del mapa
     if std::env::var("MCST_RTF_MENU").is_ok() {
         std::env::remove_var("MCST_RTF_MENU");
@@ -1029,10 +1227,72 @@ fn show_map(h: &Value, bytes: Vec<u8>) {
     r.set_status(s(trf!("Listo en {} ms · tierra {}% · montañas {}% de la tierra", h["ms"].as_i64().unwrap_or(0), land.round(), mountains.round())));
 }
 
-/// Marca del punto de aparición elegido sobre el mapa.
+/// Dónde se aparece: lo elegido o, si se va a pregenerar, lo que propone el mapa (así la zona dibujada es la de verdad).
+fn spawn_of(e: &Ed) -> Option<(i32, i32)> {
+    e.spawn.or(if e.pregen > 0 { e.auto_spawn } else { None })
+}
+
+/// Radio y forma de la pregeneración.
+fn set_zone(radius: u32, shape: Option<Shape>) {
+    let far = ed(|e| {
+        let first = e.pregen == 0 && radius > 0;
+        e.pregen = radius;
+        e.shape = shape.unwrap_or(e.shape);
+        // la primera vez, que la zona no quede fuera del mapa
+        let (m, (x, z)) = (e.map.as_ref()?, spawn_of(e)?);
+        let half = m.size as i32 / 2 * m.zoom;
+        if first && (x - m.x).abs().max((z - m.z).abs()) as i64 + radius as i64 > half as i64 {
+            (e.cx, e.cz) = (x, z);
+            return Some(());
+        }
+        None
+    })
+    .flatten();
+    refresh_general();
+    paint_map();
+    if far.is_some() {
+        render();
+    }
+}
+
+/// El mapa con la zona que se pregenerará en rojo, a escala.
+fn paint_map() {
+    let img = ed(|e| {
+        let m = e.map.as_ref()?;
+        let mut px = m.rgba.clone();
+        if let Some((sx, sz)) = spawn_of(e).filter(|_| e.pregen > 0) {
+            let half = m.size as i32 / 2;
+            let inside = |ix: i32, iz: i32| {
+                let (x, z) = (m.x as i64 + ((ix - half) as i64) * m.zoom as i64, m.z as i64 + ((iz - half) as i64) * m.zoom as i64);
+                e.shape.contains((x - sx as i64) as f64, (z - sz as i64) as f64, e.pregen as f64)
+            };
+            for iz in 0..m.size as i32 {
+                for ix in 0..m.size as i32 {
+                    if !inside(ix, iz) {
+                        continue;
+                    }
+                    let edge = !inside(ix - 1, iz) || !inside(ix + 1, iz) || !inside(ix, iz - 1) || !inside(ix, iz + 1);
+                    let k = if edge { 0.9 } else { 0.38 };
+                    let i = (iz as usize * m.size + ix as usize) * 4;
+                    for (c, red) in [235.0, 30.0, 30.0].into_iter().enumerate() {
+                        px[i + c] = (px[i + c] as f32 * (1.0 - k) + red * k) as u8;
+                    }
+                }
+            }
+        }
+        Some(slint::Image::from_rgba8(SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&px, m.size as u32, m.size as u32)))
+    })
+    .flatten();
+    if let Some(img) = img {
+        g().set_map(img);
+    }
+    show_spawn();
+}
+
+/// Marca del punto de aparición sobre el mapa.
 fn show_spawn() {
     let at = ed(|e| {
-        let (m, (x, z)) = (e.map.as_ref()?, e.spawn?);
+        let (m, (x, z)) = (e.map.as_ref()?, spawn_of(e)?);
         let px = |v: i32, c: i32| ((v - c) as f32 / m.zoom as f32 + m.size as f32 / 2.0) * MAP_PX / m.size as f32;
         Some((px(x, m.x), px(z, m.z)))
     })
@@ -1047,7 +1307,7 @@ fn show_spawn() {
 
 fn set_spawn(at: Option<(i32, i32)>) {
     ed(|e| e.spawn = at);
-    show_spawn();
+    paint_map();
     refresh_general();
 }
 
@@ -1145,6 +1405,19 @@ fn item_row(e: &Ed, it: &Item, label: String) -> RtfRow {
     r
 }
 
+/// 16129 → «16 129», igual en todos los idiomas.
+fn thousands(n: u64) -> String {
+    let t = n.to_string();
+    let mut out = String::new();
+    for (i, c) in t.chars().enumerate() {
+        if i > 0 && (t.len() - i) % 3 == 0 {
+            out.push(' ');
+        }
+        out.push(c);
+    }
+    out
+}
+
 fn enum_values(e: &Ed, it: &Item) -> Vec<String> {
     if !it.values.is_empty() {
         it.values.clone()
@@ -1206,7 +1479,7 @@ fn general_rows(e: &Ed, rows: &mut Vec<RtfRow>, refs: &mut Vec<Ref>) {
     r.text = s(if e.gen_structures { tr("Sí") } else { tr("No") });
     r.desc = s(tr("Aldeas, templos, minas… (generate-structures en server.properties)."));
     push(r, Ref::Structures);
-    let mut r = row(1, tr("Separación de estructuras").into());
+    let mut r = row(1, tr("Separación universal de estructuras").into());
     r.value = e.spacing as f32;
     (r.min, r.max, r.step) = (0.25, 4.0, 0.05);
     r.text = s(format!("×{:.2}", e.spacing));
@@ -1248,17 +1521,23 @@ fn general_rows(e: &Ed, rows: &mut Vec<RtfRow>, refs: &mut Vec<Ref>) {
         Ref::None,
     );
     push(row(0, tr("Pregenerar el terreno").into()), Ref::None);
-    let mut r = row(3, tr("Radio").into());
-    r.options = strings(PREGEN.iter().map(|b| if *b == 0 { tr("No pregenerar").to_string() } else { trf!("{} bloques ({} chunks)", b, (2 * b / 16 + 1).pow(2)) }));
-    r.index = e.pregen as i32;
-    r.desc = s(tr("Con Chunky: al encender el servidor genera todos los chunks dentro de ese radio desde el spawn, antes de que entre nadie. Así nadie nota tirones al explorar. Se puede pausar con «chunky pause» y sigue sola tras reiniciar."));
+    let mut r = row(7, tr("Radio").into());
+    r.text = s(if e.pregen > 0 { e.pregen.to_string() } else { String::new() });
+    r.note = s(if e.pregen > 0 { trf!("bloques  ({} chunks)", thousands(e.shape.chunks(e.pregen))) } else { tr("bloques  (vacío: no pregenerar)").into() });
+    r.desc = s(tr("Con Chunky: al encender el servidor genera todos los chunks de esa zona, antes de que entre nadie. Así nadie nota tirones al explorar. Se puede pausar con «chunky pause» y sigue sola tras reiniciar."));
     push(r, Ref::Pregen);
+    let mut r = row(3, tr("Forma del radio").into());
+    r.options = strings(Shape::ALL.iter().map(|f| f.name().to_string()));
+    r.index = e.shape as i32;
+    r.desc = s(tr("La zona sale en rojo en el mapa, a escala. Con el mismo radio, el círculo tiene un 21 % menos de chunks que el cuadrado y el rombo, la mitad."));
+    push(r, Ref::Shape);
     push(
         row(6, tr("Consejo: pregenera con el servidor vacío. Con 3000 bloques de radio son unos 140 000 chunks; en un procesador de 8 núcleos tarda del orden de una hora.").into()),
         Ref::None,
     );
     if e.preview {
-        let l = match e.spawn {
+        let l = match spawn_of(e) {
+            Some((x, z)) if e.spawn.is_none() => trf!("Punto de aparición: X {}  Z {} (automático). Clic derecho en el mapa para elegir otro.", x, z),
             Some((x, z)) => trf!("Punto de aparición: X {}  Z {}. La pregeneración se centra ahí.", x, z),
             None => tr("Clic derecho en el mapa para elegir dónde aparecen los jugadores; la pregeneración se centra ahí.").into(),
         };
@@ -1447,6 +1726,11 @@ fn set_value(i: i32, v: f32) {
 
 fn pick(i: i32, idx: i32) {
     let i = i as usize;
+    if let Some(Ref::Shape) = ed(|e| e.refs.get(i).cloned()).flatten() {
+        let r = ed(|e| e.pregen).unwrap_or(0);
+        set_zone(r, Shape::ALL.get(idx.max(0) as usize).copied());
+        return;
+    }
     let redraw = ed(|e| {
         let f = e.refs.get(i).cloned()?;
         match f {
@@ -1455,10 +1739,6 @@ fn pick(i: i32, idx: i32) {
                 let v = enum_values(e, it).get(idx as usize).cloned()?;
                 e.values.insert(it.path.clone(), json!(v));
                 Some(true)
-            }
-            Ref::Pregen => {
-                e.pregen = (idx.max(0) as usize).min(PREGEN.len() - 1);
-                Some(false)
             }
             _ => None,
         }
@@ -1629,6 +1909,7 @@ struct Release {
 thread_local! {
     /// Versiones que ofrece el diálogo (None: la que ya está instalada, sin conexión para comprobar más).
     static OFFER: RefCell<Vec<Option<Release>>> = const { RefCell::new(Vec::new()) };
+    static KEEP: slint::Timer = slint::Timer::default();
     /// La elegida, de camino al editor.
     static RELEASE: RefCell<Option<Release>> = const { RefCell::new(None) };
 }
@@ -1917,20 +2198,23 @@ fn not_saved(msg: &str) {
 }
 
 fn saved(name: &str) {
-    let seed_text = g().get_seed().trim().to_string();
-    let res = ed(|e| {
-        Draft {
+    let res = ed(|e| -> Res<()> {
+        let seed_text = e.seed_text.clone();
+        let d = Draft {
             kind: e.kind,
             seed: if seed_text.is_empty() { e.seed.to_string() } else { seed_text },
             structures: e.gen_structures,
             mods: e.want.clone(),
             spacing: e.spacing,
             pregen: e.pregen,
-            spawn: e.spawn,
+            shape: e.shape,
+            spawn: spawn_of(e),
             preset_name: preset_name(e),
             editor: editor_state(e),
-        }
-        .save(&e.dir, name)
+        };
+        d.save(&e.dir, name)?;
+        e.done = true;
+        Ok(())
     });
     if let Some(Err(e)) = res {
         not_saved(&e);

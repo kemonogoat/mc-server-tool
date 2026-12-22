@@ -367,6 +367,10 @@ final class RtfService implements Bridge.Handler {
         o.addProperty("seaLevel", properties.seaLevel);
         o.addProperty("land", (double) land / n);
         o.addProperty("mountains", land == 0 ? 0.0 : (double) mountains / land);
+        JsonArray spawn = spawn(preset, ctx, heightmap, levels);
+        if (spawn != null) {
+            o.add("spawn", spawn);
+        }
         o.addProperty("ms", (System.nanoTime() - started) / 1_000_000);
         JsonArray t = new JsonArray();
         terrains.forEach(t::add);
@@ -380,6 +384,36 @@ final class RtfService implements Bridge.Handler {
         System.arraycopy(biomeIdx.array(), 0, payload, n * 5, n * 2);
         System.arraycopy(heights.array(), 0, payload, n * 7, n * 2);
         return new Bridge.Reply(o, payload);
+    }
+
+    /** La tierra más cercana a donde ReTerraForged empieza a buscar el punto de aparición. */
+    private static JsonArray spawn(Preset preset, GeneratorContext ctx, Heightmap heightmap, Levels levels) {
+        try {
+            net.minecraft.core.BlockPos c = preset.world().properties.spawnType.getSearchCenter(ctx);
+            int[] at = {c.getX(), c.getZ()};
+            Cell cell = new Cell();
+            search:
+            for (int radius = 0; radius <= 8192; radius += radius < 1024 ? 64 : 256) {
+                int steps = Math.max(1, Math.min(64, radius / 32));
+                for (int i = 0; i < steps; i++) {
+                    double a = Math.PI * 2 * i / steps;
+                    int x = c.getX() + (int) (Math.cos(a) * radius);
+                    int z = c.getZ() + (int) (Math.sin(a) * radius);
+                    heightmap.apply(cell, x, z, false);
+                    if (cell.height > levels.water) {
+                        at = new int[] {x, z};
+                        break search;
+                    }
+                }
+            }
+            JsonArray out = new JsonArray();
+            out.add(at[0]);
+            out.add(at[1]);
+            return out;
+        } catch (RuntimeException | LinkageError e) {
+            // otra versión del mod: el mapa sale igual, sin punto propuesto
+            return null;
+        }
     }
 
     // PresetEditorPage.getBiomeName

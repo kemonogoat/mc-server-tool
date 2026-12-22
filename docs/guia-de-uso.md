@@ -189,14 +189,15 @@ En el editor:
 
 - **Páginas de ajustes y vista previa:** las mismas que dentro del juego, con buscador; el clic derecho devuelve un ajuste al valor del preset. En el mapa, arrastra para moverte, usa la rueda para el zoom y haz clic para copiar las coordenadas.
 - **Preset:** los del mod y 22 de la app. Los que empiezan por «Fun» son mundos raros a propósito.
-- **Separación de estructuras:** ×1 es lo normal, ×2 las separa el doble. Afecta a todas, también a las de los mods.
+- **Guardar preset:** guarda los ajustes del terreno con el nombre que quieras; sale como «Mío · …» en todos tus servidores. Con uno tuyo elegido, la papelera lo borra.
+- **Separación universal de estructuras:** ×1 es lo normal, ×2 las separa el doble. Afecta a todas, también a las de los mods.
 - **Mods complementarios:** solo salen los que tienen versión para tu servidor; la (i) abre su página. Los de biomas de la superficie se instalan al momento para verlos en el mapa; el resto, al crear el mundo. Los incompatibles se desmarcan solos.
 - **Stardust Labs:** con cualquiera de sus mods, tus jugadores reciben por modSyncer el resource pack Sparkles, opcional.
 - **C2ME OpenCL (GPU):** necesita Java 25 y un driver OpenCL compatible. Si no se puede usar, la lista dice por qué.
 - **Punto de aparición:** clic derecho en el mapa → **Aparecer aquí**.
-- **Pregenerar el terreno:** elige un radio y la app instala Chunky. Al encender el servidor empieza sola, centrada en el punto de aparición; `chunky pause` la detiene.
+- **Pregenerar el terreno:** escribe el radio en bloques y elige la forma: cuadrado, rombo o círculo. El mapa enseña la zona en rojo, a escala, y al lado ves cuántos chunks son. La app instala Chunky y, al encender el servidor, empieza sola centrada en el punto de aparición; `chunky pause` la detiene. Si no eliges punto, se usa el que propone el mapa.
 
-**Guardar mundo** lo deja en la lista de Mundos sin generarlo. Elígelo allí y pulsa **Crear mundo** (instala los mods y lo pone como activo) o **Configurar** para cambiar algo. Los mods del catálogo que no marques se desactivan, no se borran; al volver a otro mundo creado así con **Usar este mundo**, se reactivan los suyos.
+**Salir** no pierde nada: al volver sigue todo como lo dejaste. **Guardar mundo** lo deja en la lista de Mundos sin generarlo. Elígelo allí y pulsa **Crear mundo** (instala los mods y lo pone como activo) o **Configurar** para cambiar algo. Los mods del catálogo que no marques se desactivan, no se borran; al volver a otro mundo creado así con **Usar este mundo**, se reactivan los suyos.
 
 Para la vista previa, la app arranca tu servidor en un modo especial que no abre puerto ni carga ningún mundo. Tarda entre 30 y 60 s la primera vez, y al cerrar el editor esa memoria se libera.
 

@@ -25,8 +25,74 @@ const RAILWAYS_UNTOLD: &str = "R7r9n6Wu";
 const INFINITE: &str = "create-infinite-railways";
 /// Se ofrece solo donde no hay Infinite Railways, que lo lleva por debajo (no arranca sin él).
 pub const UNTOLD: &str = "railways-untold";
-/// Radios de pregeneración (bloques).
-pub const PREGEN: [u32; 6] = [0, 1000, 2000, 3000, 5000, 10000];
+/// Radios de la lista de la 4.10, que se guardaban por su posición.
+const OLD_RADII: [u32; 6] = [0, 1000, 2000, 3000, 5000, 10000];
+
+/// Forma de la zona que se pregenera, con su nombre en Chunky.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Shape {
+    Square,
+    Diamond,
+    Circle,
+}
+
+impl Shape {
+    pub const ALL: [Shape; 3] = [Shape::Square, Shape::Diamond, Shape::Circle];
+
+    pub fn id(self) -> &'static str {
+        ["square", "diamond", "circle"][self as usize]
+    }
+
+    pub fn from_id(id: &str) -> Shape {
+        Shape::ALL.into_iter().find(|s| s.id() == id).unwrap_or(Shape::Square)
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Shape::Square => tr("Cuadrado"),
+            Shape::Diamond => tr("Rombo"),
+            Shape::Circle => tr("Círculo"),
+        }
+    }
+
+    /// (dx, dz) desde el centro, en la misma unidad que el radio.
+    pub fn contains(self, dx: f64, dz: f64, r: f64) -> bool {
+        match self {
+            Shape::Square => dx.abs() <= r && dz.abs() <= r,
+            Shape::Diamond => dx.abs() + dz.abs() <= r,
+            Shape::Circle => dx * dx + dz * dz <= r * r,
+        }
+    }
+
+    /// Chunks que salen con ese radio en bloques.
+    pub fn chunks(self, radius: u32) -> u64 {
+        if radius == 0 {
+            return 0;
+        }
+        let r = radius as f64 / 16.0;
+        let n = r.ceil() as i64;
+        if self == Shape::Square {
+            return (2 * n as u64 + 1).pow(2);
+        }
+        (-n..=n)
+            .map(|x| x as f64)
+            .filter(|x| x.abs() <= r)
+            .map(|x| if self == Shape::Diamond { r - x.abs() } else { (r * r - x * x).sqrt() })
+            .map(|half| 2 * half as u64 + 1)
+            .sum()
+    }
+}
+
+/// Lee radio y forma; sin forma es de la 4.10 y el radio va por posición.
+pub fn read_pregen(v: &Value) -> (u32, Shape) {
+    let n = v["pregen"].as_u64().unwrap_or(0);
+    match v["shape"].as_str() {
+        Some(id) => (n.min(MAX_RADIUS as u64) as u32, Shape::from_id(id)),
+        None => (OLD_RADII.get(n as usize).copied().unwrap_or(0), Shape::Square),
+    }
+}
+
+pub const MAX_RADIUS: u32 = 1_000_000;
 
 // ───────────────────────────── catálogo ─────────────────────────────
 
@@ -48,7 +114,7 @@ const fn c(name: &'static str, slug: &'static str, pat: &'static str, desc: fn()
 }
 
 /// Fuera a propósito: Continents, Tectonic y demás generadores de relieve, que chocan con el del mundo.
-pub static MODS: [Complement; 21] = [
+pub static MODS: [Complement; 17] = [
     Complement { preview: true, stardust: true, ..c("Terralith", "terralith", "terralith", || tr("Terralith: casi 100 biomas nuevos hechos con bloques de vanilla. La vista previa «Biomas» enseña los suyos.")) },
     Complement { preview: true, ..c("Biomes O' Plenty", "biomes-o-plenty", "biomesoplenty", || tr("Biomes O' Plenty: más de 50 biomas. Salen en el mundo, pero no en la vista previa «Biomas», igual que dentro del juego.")) },
     Complement { preview: true, ..c("Regions Unexplored", "regions-unexplored", "regionsunexplored", || tr("Regions Unexplored: unos 80 biomas. Salen en el mundo, pero no en la vista previa «Biomas».")) },
@@ -61,10 +127,6 @@ pub static MODS: [Complement; 21] = [
     c("Dungeons and Taverns", "dungeons-and-taverns", "dungeonsandtaverns", || tr("Tabernas, mazmorras y muchas estructuras más para explorar.")),
     c("Towns and Towers", "towns-and-towers", "tandt", || tr("Aldeas y puestos de saqueadores nuevos para cada bioma, y barcos.")),
     c("Explorify", "explorify", "explorify", || tr("Estructuras pequeñas al estilo de vanilla.")),
-    c("YUNG's Better Dungeons", "yungs-better-dungeons", "yungsbetterdungeons", || tr("Rehace las mazmorras de Minecraft.")),
-    c("YUNG's Better Mineshafts", "yungs-better-mineshafts", "yungsbettermineshafts", || tr("Rehace las minas abandonadas.")),
-    c("YUNG's Better Nether Fortresses", "yungs-better-nether-fortresses", "yungsbetternetherfortresses", || tr("Rehace las fortalezas del Nether.")),
-    c("YUNG's Better End Island", "yungs-better-end-island", "yungsbetterendisland", || tr("Rehace la isla del dragón.")),
     c("Dynamic Waters: Flowing Rivers", "dynamic-waters-realistic-flowing-rivers", "dynamicwaters", || tr("Ríos con corriente de verdad. Con ReTerraForged usa los ríos del terreno y solo les pone corriente; con Epic Terrain añade también los suyos. Tus jugadores también lo necesitan (modSyncer se lo envía).")),
     c("Create: Infinite Railways", "create-infinite-railways", "createinfiniterailways", || tr("Una red de trenes por todo el mundo, entre aldeas. Va ajustado para que las vías sigan el suelo y solo haya puentes altos o túneles cuando no quede otra. Instala también Create y Railways Untold, que tus jugadores necesitan. Úsalo solo en mundos nuevos.")),
     c("Railways Untold (Create)", UNTOLD, "railwaysuntold", || tr("Vías de Create que se generan solas por el mundo y pasan por las aldeas. Es lo que hay para tu versión: Infinite Railways todavía no la tiene. Instala también Create; tus jugadores necesitan los dos.")),
@@ -389,7 +451,9 @@ pub struct Draft {
     pub mods: BTreeSet<String>,
     /// Multiplicador del espaciado de todas las estructuras (1 = el de cada mod).
     pub spacing: f64,
-    pub pregen: usize,
+    /// Radio de pregeneración en bloques (0: no).
+    pub pregen: u32,
+    pub shape: Shape,
     pub spawn: Option<(i32, i32)>,
     pub preset_name: String,
     /// Lo que necesita el editor para volver a abrirlo.
@@ -399,6 +463,7 @@ pub struct Draft {
 impl Draft {
     pub fn load(dir: &Path, world: &str) -> Option<Draft> {
         let v: Value = serde_json::from_str(&fs::read_to_string(dir.join(world).join(DRAFT_FILE)).ok()?).ok()?;
+        let (pregen, shape) = read_pregen(&v);
         let xz = |k: usize| v["spawn"][k].as_i64().map(|n| n as i32);
         Some(Draft {
             kind: if v["kind"] == "epic" { Kind::Epic } else { Kind::Rtf },
@@ -406,7 +471,8 @@ impl Draft {
             structures: v["structures"].as_bool().unwrap_or(true),
             mods: v["mods"].as_array().into_iter().flatten().map(json_str).collect(),
             spacing: v["spacing"].as_f64().unwrap_or(1.0).clamp(0.25, 4.0),
-            pregen: (v["pregen"].as_u64().unwrap_or(0) as usize).min(PREGEN.len() - 1),
+            pregen,
+            shape,
             spawn: xz(0).zip(xz(1)),
             preset_name: json_str(&v["preset"]),
             editor: v["editor"].clone(),
@@ -416,7 +482,7 @@ impl Draft {
     pub fn save(&self, dir: &Path, world: &str) -> Res<()> {
         let v = json!({
             "kind": if self.kind == Kind::Epic { "epic" } else { "rtf" },
-            "seed": self.seed, "structures": self.structures, "mods": self.mods, "spacing": self.spacing, "pregen": self.pregen,
+            "seed": self.seed, "structures": self.structures, "mods": self.mods, "spacing": self.spacing, "pregen": self.pregen, "shape": self.shape.id(),
             "spawn": self.spawn.map(|(x, z)| json!([x, z])), "preset": self.preset_name, "editor": self.editor,
         });
         let d = dir.join(world);
@@ -572,7 +638,7 @@ pub fn generate(world: String) {
             if want.contains(INFINITE) {
                 tune_config(&dir2, "infiniterailways-common.toml", &RAILWAYS)?;
             }
-            let radius = PREGEN[d.pregen];
+            let radius = d.pregen;
             if radius > 0 {
                 if let Err(e) = install_modrinth(&dir2, &mc, &["chunky"]) {
                     failed.push(format!("Chunky ({e})"));
@@ -584,7 +650,7 @@ pub fn generate(world: String) {
             let todo = dir2.join(PREGEN_FILE);
             let _ = fs::remove_file(&todo);
             if radius > 0 || d.spawn.is_some() {
-                let v = json!({"world": w, "radius": radius, "spawn": d.spawn.map(|(x, z)| json!([x, z]))});
+                let v = json!({"world": w, "radius": radius, "shape": d.shape.id(), "spawn": d.spawn.map(|(x, z)| json!([x, z]))});
                 fs::write(&todo, v.to_string()).ctx(tr("no pude guardar la pregeneración"))?;
             }
             set_props(
@@ -679,7 +745,7 @@ pub fn on_online(sv: &crate::server::Server, dir: &Path) {
     }
     if radius > 0 {
         sv.emit(trf!("[mc-server-tool] Pregenerando {} bloques de radio con Chunky…", radius));
-        cmds.extend(["chunky world minecraft:overworld".to_string(), "chunky shape square".into(), center, format!("chunky radius {radius}"), "chunky quiet 15".into(), "chunky start".into()]);
+        cmds.extend(["chunky world minecraft:overworld".to_string(), format!("chunky shape {}", Shape::from_id(v["shape"].as_str().unwrap_or("")).id()), center, format!("chunky radius {radius}"), "chunky quiet 15".into(), "chunky start".into()]);
         // si Chunky recordaba una tarea de otro mundo, «start» pide confirmación para empezar la nueva
         cmds.push("chunky confirm".into());
     }
@@ -827,6 +893,16 @@ mod tests {
         let set: [Tune; 3] = [("A", "x", "1"), ("A", "y", "2"), ("B", "x", "3")];
         assert_eq!(tune("", &set), "[A]\n\tx = 1\n\ty = 2\n[B]\n\tx = 3\n");
         assert_eq!(tune("[A]\n\t#x = 0\n\tx = 9\n\tz = 5\n[C]\n\tx = 7\n", &set), "[A]\n\t#x = 0\n\tx = 1\n\tz = 5\n\ty = 2\n[C]\n\tx = 7\n[B]\n\tx = 3\n");
+    }
+
+    #[test]
+    fn pregen_shapes() {
+        assert_eq!(Shape::Square.chunks(1000), 127 * 127);
+        assert_eq!(Shape::Diamond.chunks(32), 13);
+        assert_eq!(Shape::Circle.chunks(32), 13);
+        assert_eq!(Shape::Circle.chunks(0), 0);
+        assert_eq!(read_pregen(&json!({"pregen": 3})), (3000, Shape::Square));
+        assert_eq!(read_pregen(&json!({"pregen": 1500, "shape": "circle"})), (1500, Shape::Circle));
     }
 
     #[test]

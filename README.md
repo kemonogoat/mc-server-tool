@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/icon.png" width="96" alt="MC Server Tool">
+  <img src="assets/logo.png" width="96" alt="MC Server Tool">
 </p>
 
 <h1 align="center">MC Server Tool</h1>

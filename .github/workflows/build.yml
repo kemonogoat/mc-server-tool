@@ -40,14 +40,14 @@ jobs:
         run: |
           cargo build --release
           mkdir -p dist/mc-server-tool
-          cp target/release/mc-server-tool assets/icon.png dist/mc-server-tool/
+          cp target/release/mc-server-tool assets/logo.png dist/mc-server-tool/
           tar -C dist -czf dist/mc-server-tool-linux-x64.tar.gz mc-server-tool
       - name: AppImage
         run: |
           A=dist/AppDir
           mkdir -p $A/usr/bin $A/usr/lib
           cp target/release/mc-server-tool $A/usr/bin/
-          cp assets/icon.png $A/mc-server-tool.png
+          cp assets/logo.png $A/mc-server-tool.png
           # librerías de teclado que no todas las distros traen; fontconfig se usa el del sistema
           for l in libxkbcommon.so.0 libxkbcommon-x11.so.0; do cp -L $(ldconfig -p | awk -v l=$l '$1==l {print $NF; exit}') $A/usr/lib/; done
           printf '[Desktop Entry]\nType=Application\nName=MC Server Tool\nExec=mc-server-tool\nIcon=mc-server-tool\nCategories=Game;Utility;\nStartupWMClass=mc-server-tool\n' > $A/mc-server-tool.desktop

@@ -2,6 +2,19 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); las versiones siguen [SemVer](https://semver.org/lang/es/).
 
+## [4.11.0] — 2026-12-22
+
+### Añadido
+- **Guardar preset** en el editor de ReTerraForged: guarda los ajustes del terreno con tu nombre y aparecen en todos tus servidores. Se pueden cambiar y borrar.
+- **Lo que dejas a medias se conserva**: si sales del editor o se cierra la app, al volver sigue todo como estaba, también al configurar un mundo guardado.
+- **Zona de pregeneración a tu medida**: escribes el radio en bloques (al lado salen los chunks) y eliges forma cuadrada, de rombo o circular. El mapa la enseña en rojo, a escala.
+- Si pregeneras sin elegir punto de aparición, el mapa propone uno en tierra y lo usa.
+
+### Cambiado
+- El deslizador de estructuras se llama **Separación universal de estructuras**.
+- Los mods de YUNG ya no están en la lista de complementarios.
+- Icono con líneas más gruesas y colores más vivos. Cambia de archivo para que los menús no sigan enseñando la miniatura vieja.
+
 ## [4.10.0] — 2026-12-22
 
 ### Añadido

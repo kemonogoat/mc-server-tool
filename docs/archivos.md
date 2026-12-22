@@ -15,7 +15,8 @@ MC Server Tool guarda poco y en texto plano: todo se puede leer y editar a mano,
 | `settings.properties` | Ajustes de la aplicación (ver abajo). |
 | `runtimes/` | Las Java descargadas (GraalVM, Temurin, Zulu), compartidas por todos los servidores. Son archivos comprimidos descomprimidos aquí: no se instala nada en el sistema ni se añaden entradas al menú de aplicaciones. |
 | `modrinth-sides.json` | Caché de qué lado (cliente o servidor) es cada mod según Modrinth. |
-| `icon.png` | Icono de la entrada del menú de aplicaciones (Linux). |
+| `rtf-presets.json` | Presets propios del editor de ReTerraForged. |
+| `logo.png` | Icono de la entrada del menú de aplicaciones (Linux). |
 
 ### settings.properties
 
@@ -38,6 +39,9 @@ Además de los archivos normales de Minecraft (`server.properties`, `eula.txt`, 
 | `mc-server-tool-icon.png` | Icono grande que muestra la aplicación. |
 | `server-icon.png` | Icono de 64×64 px que ven los jugadores en Minecraft. |
 | `mods/*.jar.disabled` | Mods y plugins desactivados. |
+| `mc-server-tool-rtf.json` | Lo que quedó a medias en el editor de mundos. |
+| `<mundo>/mc-server-tool-world.json` | Mundo preparado en el editor: semilla, mods, preset, pregeneración… |
+| `mc-server-tool-pregen.txt` | Punto de aparición y pregeneración pendientes para el primer arranque. |
 | `<mundo>/datapacks-disabled/` | Datapacks desactivados. |
 | `backups/<mundo>@<mes>-<día>-<hora>.<minuto>.zip` | Copias de seguridad de mundos. |
 | `logs/mcst-crash-<fecha>.txt` | Informe completo de cada crash: resumen, crash report y final de la consola. |

@@ -2,7 +2,8 @@
 //! Los «Fun» son experimentos: mundos raros a propósito.
 
 use crate::i18n::tr;
-use serde_json::{json, Value};
+use crate::util::*;
+use serde_json::{json, Map, Value};
 
 pub struct Own {
     pub id: &'static str,
@@ -33,6 +34,34 @@ impl Own {
 
 /// Los ids propios empiezan así; para el mod son «default» con valores encima.
 pub const PREFIX: &str = "mcst:";
+
+/// Los que guarda el usuario: valen para todos sus servidores.
+pub const MINE: &str = "mine:";
+
+pub fn mine() -> Vec<(String, Map<String, Value>)> {
+    let t = std::fs::read_to_string(app_dir().join("rtf-presets.json")).unwrap_or_default();
+    let v: Value = serde_json::from_str(&t).unwrap_or(Value::Null);
+    v.as_array().into_iter().flatten().filter_map(|p| Some((p["name"].as_str()?.to_string(), p["values"].as_object()?.clone()))).collect()
+}
+
+/// Guarda (o cambia) uno; sin valores, lo borra.
+pub fn set_mine(name: &str, values: Option<&Map<String, Value>>) -> Res<()> {
+    let mut all = mine();
+    match (all.iter().position(|p| p.0 == name), values) {
+        (Some(i), Some(v)) => all[i].1 = v.clone(),
+        (None, Some(v)) => all.push((name.to_string(), v.clone())),
+        (Some(i), None) => {
+            all.remove(i);
+        }
+        (None, None) => {}
+    }
+    let v: Vec<Value> = all.into_iter().map(|(n, v)| json!({"name": n, "values": v})).collect();
+    let f = app_dir().join("rtf-presets.json");
+    let tmp = f.with_extension("tmp");
+    std::fs::create_dir_all(app_dir()).ctx(tr("no pude crear la carpeta"))?;
+    std::fs::write(&tmp, serde_json::to_string_pretty(&v).unwrap_or_default()).ctx(tr("no pude guardar el preset"))?;
+    std::fs::rename(&tmp, &f).ctx(tr("no pude guardar el preset"))
+}
 
 pub static ALL: [Own; 22] = [
     Own { id: "mcst:frozenFjords", name: || tr("Fiordos helados"), set: &[

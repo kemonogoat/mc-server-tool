@@ -1070,9 +1070,11 @@ fn install_shortcut() {
             return; // compilación de desarrollo o AppImage sin ruta
         }
         let (label, file) = if appimage.is_some() { ("AppImage", "mc-server-tool-appimage.desktop") } else { ("binario", "mc-server-tool.desktop") };
-        let icon = app_dir().join("icon.png");
+        // con otro nombre que el de antes: los menús guardan miniaturas por ruta y seguían enseñando el icono viejo
+        let icon = app_dir().join("logo.png");
+        let _ = std::fs::remove_file(app_dir().join("icon.png"));
         let _ = std::fs::create_dir_all(app_dir());
-        let png: &[u8] = include_bytes!("../assets/icon.png");
+        let png: &[u8] = include_bytes!("../assets/logo.png");
         if std::fs::read(&icon).ok().as_deref() != Some(png) {
             let _ = std::fs::write(&icon, png); // también cuando cambia el icono de la app
         }
