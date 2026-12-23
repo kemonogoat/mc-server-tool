@@ -2,6 +2,29 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); las versiones siguen [SemVer](https://semver.org/lang/es/).
 
+## [4.14.0] — 2026-12-22
+
+### Añadido
+- **Buscador de mods sin fin:** al bajar se cargan más resultados. Además de la lista hay una **cuadrícula** con solo el icono y el nombre; la app recuerda cuál usas.
+- **Exportar como instancia:** el pack para clientes también sale completo, con su versión de Minecraft, su loader y los mods, en `.mrpack` (Prism, Modrinth; pesa poco porque los mods se descargan de Modrinth) y `.zip` (CurseForge). El zip con solo mods sigue estando.
+- **TPS del servidor** en la cabecera, junto a la CPU y la RAM, con los ms por tick. En Vanilla y Fabric, desde la 1.20.3.
+- **Semilla anterior:** una flecha junto a la semilla vuelve a las últimas 50.
+- **C2ME OpenCL sin tener Java 25:** se puede marcar y la app instala la 25 del mismo proveedor que ya usa el servidor, avisando antes.
+
+### Cambiado
+- **Todos los servidores nuevos usan el puerto 25565**, también las copias, salvo que se cambie a mano. Antes, el segundo se creaba en el 25566 sin avisar. Si al encender uno el puerto está ocupado, la app dice por quién.
+- **Cerrar la ventana ya no cierra la app:** sigue en segundo plano con un icono en la bandeja del sistema, y los servidores no se apagan. La primera vez lo explica y deja salir del todo; después, se sale con clic derecho en el icono.
+- Abrir la app cuando ya está abierta enseña esa ventana en vez de arrancar otra.
+- Los presets propios guardan también la semilla y la recuperan al cargarlos. Los guardados antes no la tienen y dejan la que haya.
+- La zona que se pregenera se ve más transparente en el mapa.
+- Sound Physics y otros mods de gráficos o sonido que Modrinth marca como «opcionales» en el servidor cuentan ya como mods de cliente, igual que las librerías que solo usan ellos.
+
+### Arreglado
+- **Tailscale ya instalado:** si estaba apagado o sin sesión, la app creaba un segundo equipo en la red y volvía a pedir la cuenta. Ahora conecta el que ya hay.
+- Al lado de la dirección para compartir sale la de este PC (`localhost:25566`) cuando el puerto no es el normal: sin él Minecraft no lo encuentra.
+- En Linux no se podían arrastrar archivos a la ventana: el cursor decía «no permitido».
+- En el editor de ReTerraForged, los clics en zonas vacías llegaban a la pantalla de detrás: podía abrirse «Importar mundo» al tocar encima del mapa.
+
 ## [4.13.0] — 2026-12-22
 
 ### Añadido

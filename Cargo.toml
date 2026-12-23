@@ -1,6 +1,6 @@
 [package]
 name = "mc-server-tool"
-version = "4.13.0"
+version = "4.14.0"
 edition = "2021"
 description = "Crea, configura y administra servidores de Minecraft desde una sola ventana"
 license = "Apache-2.0"
@@ -10,7 +10,7 @@ keywords = ["minecraft", "server", "manager", "slint"]
 categories = ["games", "gui"]
 
 [dependencies]
-slint = { version = "1.19", default-features = false, features = ["std", "backend-winit", "renderer-software", "software-renderer-path", "compat-1-2", "unstable-winit-030"] }
+slint = { version = "1.19", default-features = false, features = ["std", "backend-winit", "renderer-software", "software-renderer-path", "compat-1-2", "unstable-winit-030", "system-tray"] }
 ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 serde_json = "1"
@@ -29,11 +29,21 @@ rfd = "0.18"
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
+# bandeja del sistema (las dos ya las usa Slint)
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb = { version = "0.13", default-features = false }
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
+
 [target.'cfg(windows)'.dependencies]
 sysinfo = { version = "0.40", default-features = false, features = ["system"] }
 
 [build-dependencies]
 slint-build = "1.19"
+
+# winit 0.30.13 con un arreglo: en X11 aceptaba los archivos soltados con XdndActionPrivate, que GTK muestra como
+# «no permitido» y no suelta. Aquí responde XdndActionCopy (vendor/winit/src/platform_impl/linux/x11/dnd.rs).
+[patch.crates-io]
+winit = { path = "vendor/winit" }
 
 [profile.release]
 opt-level = "s"

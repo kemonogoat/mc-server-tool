@@ -6,6 +6,27 @@ import { Rtf, RtfEditor, RtfRow } from "rtf.slint";
 
 export { T, Rtf, RtfRow }
 
+// Icono en la bandeja del sistema mientras la ventana está cerrada.
+export component Tray inherits SystemTrayIcon {
+    in property <image> pic;
+    callback open();
+    callback quit();
+    icon: root.pic;
+    title: "MC Server Tool";
+    tooltip: "MC Server Tool";
+    clicked => { root.open(); }
+    Menu {
+        MenuItem {
+            title: @tr("Abrir");
+            activated => { root.open(); }
+        }
+        MenuItem {
+            title: @tr("Salir del todo");
+            activated => { root.quit(); }
+        }
+    }
+}
+
 export struct SrvRow {
     name: string,
     icon: image,
@@ -240,6 +261,10 @@ export component AppWindow inherits Window {
     in property <string> s-host-url;
     in property <bool> s-host-busy;
     callback copy-addr();
+    /// Para entrar desde este mismo equipo, siempre con su puerto si no es el normal.
+    in property <string> s-local;
+    callback copy-local();
+    property <int> local-flash;
     property <int> ip-flash: 0;
     callback open-host-url();
     callback retry-host();
@@ -254,9 +279,17 @@ export component AppWindow inherits Window {
     in property <string> s-ram-fill: "M0 30 L100 30 Z";
     in property <string> s-temp;
     /// Hueco entre el nombre/resumen y los botones: ahí se centran CPU y RAM; las gráficas crecen con él.
-    property <length> head-left: 58px + max(sname.width + 12px + ipb.width, sline.width) + 14px;
+    // lo que ocupan los números, sin las gráficas
+    property <length> nums-w: root.s-tps != "" ? 300px : 230px;
+    // «en este PC» solo si queda sitio para las gráficas
+    property <length> top-w: sname.width + 12px + ipb.width;
+    property <bool> local-fits: root.s-local != "" && btns.x - 88px - root.top-w - locb.width > (root.s-stats-on ? root.nums-w + 80px : 0px);
+    property <length> head-left: 58px + max(root.top-w + (root.local-fits ? 6px + locb.width : 0px), sline.width) + 14px;
     property <length> head-free: btns.x - 16px - root.head-left;
-    property <length> graph-w: clamp((root.head-free - 230px) / 2, 70px, 220px);
+    property <length> graph-w: clamp((root.head-free - root.nums-w) / 2, 40px, 220px);
+    in property <string> s-tps;
+    in property <string> s-mspt;
+    in property <int> s-tps-level; // 0 bien, 1 flojo, 2 mal
     property <length> pw-w: max(112px, rbtn.natural, pbtn.natural);
     in property <int> s-state;
     in property <image> s-icon;
@@ -330,6 +363,10 @@ export component AppWindow inherits Window {
     in property <string> br-picked;
     in property <int> br-count;
     callback br-search();
+    in-out property <bool> br-grid;
+    in-out property <length> br-y;
+    callback br-view-changed();
+    callback br-more();
     callback br-toggle(int);
     callback br-confirm();
     callback br-save-key(string);
@@ -760,6 +797,46 @@ export component AppWindow inherits Window {
                     }
                 }
             }
+            locb := Rectangle {
+                visible: root.has-server && root.local-fits;
+                x: ipb.x + ipb.width + 6px;
+                y: 9px;
+                width: locl.preferred-width + 16px;
+                height: 22px;
+                background: root.local-flash > 0 ? #4f7d36 : loca.has-hover ? T.hover : transparent;
+                border-width: 1px;
+                border-color: root.local-flash > 0 ? T.accent : T.border;
+                Timer {
+                    interval: 250ms;
+                    running: root.local-flash > 0;
+                    triggered => { root.local-flash -= 1; }
+                }
+                locl := HorizontalLayout {
+                    padding-left: 8px;
+                    padding-right: 8px;
+                    spacing: 6px;
+                    Text {
+                        text: @tr("en este PC");
+                        color: T.muted;
+                        font-size: T.small;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: root.s-local;
+                        color: root.local-flash > 0 ? white : T.text;
+                        font-family: T.mono;
+                        font-size: T.small;
+                        vertical-alignment: center;
+                    }
+                }
+                loca := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.copy-local();
+                        root.local-flash = 1;
+                    }
+                }
+            }
             if root.has-server && root.s-host-note != "": Rectangle {
                 x: 58px;
                 y: 54px;
@@ -806,6 +883,11 @@ export component AppWindow inherits Window {
                 height: 40px;
                 width: self.preferred-width;
                 spacing: 18px;
+                if root.s-tps != "": VerticalLayout {
+                    alignment: center;
+                    Text { text: root.s-mspt == "" ? "TPS" : "TPS  " + root.s-mspt; color: T.dim; font-size: 10px; font-weight: 700; }
+                    Text { text: root.s-tps; color: root.s-tps-level == 0 ? T.accent : root.s-tps-level == 1 ? T.yellow : T.red; font-size: 18px; font-weight: 700; min-width: 52px; }
+                }
                 HorizontalLayout {
                     spacing: 8px;
                     VerticalLayout {
@@ -2311,6 +2393,22 @@ export component AppWindow inherits Window {
                         glyph: "search";
                         clicked => { root.br-search(); }
                     }
+                    Btn {
+                        glyph: "list";
+                        active: !root.br-grid;
+                        clicked => {
+                            root.br-grid = false;
+                            root.br-view-changed();
+                        }
+                    }
+                    Btn {
+                        glyph: "grid";
+                        active: root.br-grid;
+                        clicked => {
+                            root.br-grid = true;
+                            root.br-view-changed();
+                        }
+                    }
                 }
                 if root.br-source == 1: HorizontalLayout {
                     spacing: 8px;
@@ -2390,11 +2488,18 @@ export component AppWindow inherits Window {
                     background: T.bg;
                     border-width: 1px;
                     border-color: T.border;
-                    ListView {
+                    if !root.br-grid: ListView {
                         x: 1px;
                         y: 1px;
                         width: parent.width - 2px;
                         height: parent.height - 2px;
+                        content-y <=> root.br-y;
+                        function near-end() {
+                            if -self.content-y + self.visible-height > self.content-height - 500px { root.br-more(); }
+                        }
+                        scrolled => { self.near-end(); }
+                        changed content-height => { self.near-end(); }
+                        changed visible-height => { self.near-end(); }
                         for r[i] in root.br-rows: Rectangle {
                             height: 52px;
                             background: r.selected ? T.sel : bra.has-hover ? T.hover : transparent;
@@ -2478,6 +2583,83 @@ export component AppWindow inherits Window {
                                     name: "check";
                                     size: 12px;
                                     color: T.accent;
+                                }
+                            }
+                        }
+                    }
+                    if root.br-grid: ListView {
+                        x: 1px;
+                        y: 1px;
+                        width: parent.width - 2px;
+                        height: parent.height - 2px;
+                        content-y <=> root.br-y;
+                        property <int> cols: max(1, floor((self.width - 14px) / 104px));
+                        property <length> cell: (self.width - 14px) / self.cols;
+                        function near-end() {
+                            if -self.content-y + self.visible-height > self.content-height - 500px { root.br-more(); }
+                        }
+                        scrolled => { self.near-end(); }
+                        changed content-height => { self.near-end(); }
+                        changed visible-height => { self.near-end(); }
+                        for line in ceil(root.br-rows.length / self.cols): Rectangle {
+                            height: 118px;
+                            for col in cols: Rectangle {
+                                property <int> i: line * cols + col;
+                                property <BrowseRow> r: root.br-rows[self.i];
+                                visible: self.i < root.br-rows.length;
+                                x: col * cell + 2px;
+                                y: 2px;
+                                width: cell - 4px;
+                                height: 114px;
+                                background: self.r.selected ? T.sel : bga.has-hover ? T.hover : transparent;
+                                border-width: self.r.selected ? 1px : 0px;
+                                border-color: T.accent;
+                                bga := TouchArea {
+                                    mouse-cursor: pointer;
+                                    pointer-event(e) => {
+                                        if e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
+                                            root.menu-x = self.absolute-position.x + self.mouse-x;
+                                            root.menu-y = self.absolute-position.y + self.mouse-y;
+                                            root.br-menu(i);
+                                        }
+                                    }
+                                    clicked => { root.br-toggle(i); }
+                                }
+                                Rectangle {
+                                    x: (parent.width - 64px) / 2;
+                                    y: 8px;
+                                    width: 64px;
+                                    height: 64px;
+                                    background: r.has-icon ? transparent : #1b1b1b;
+                                    if r.has-icon: Image {
+                                        width: 64px;
+                                        height: 64px;
+                                        source: r.icon;
+                                    }
+                                }
+                                Text {
+                                    x: 4px;
+                                    y: 76px;
+                                    width: parent.width - 8px;
+                                    height: 34px;
+                                    text: r.title;
+                                    color: r.selected ? T.accent : T.text;
+                                    font-size: T.small;
+                                    horizontal-alignment: center;
+                                    wrap: word-wrap;
+                                    overflow: elide;
+                                }
+                                if r.selected: Rectangle {
+                                    x: parent.width - 20px;
+                                    y: 4px;
+                                    width: 16px;
+                                    height: 16px;
+                                    background: T.accent-dark;
+                                    Glyph {
+                                        name: "check";
+                                        size: 11px;
+                                        color: T.accent;
+                                    }
                                 }
                             }
                         }

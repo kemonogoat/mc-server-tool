@@ -164,6 +164,14 @@ pub fn icon_from_bytes(b: &[u8], size: u32) -> Option<SharedPixelBuffer<Rgba8Pix
     Some(SharedPixelBuffer::clone_from_slice(rgba.as_raw(), size, size))
 }
 
+/// El mismo icono a la mitad de tamaño (la interfaz no suaviza al reducir).
+pub fn half_icon(px: &SharedPixelBuffer<Rgba8Pixel>) -> SharedPixelBuffer<Rgba8Pixel> {
+    let (w, h) = (px.width(), px.height());
+    let Some(img) = image::RgbaImage::from_raw(w, h, px.as_bytes().to_vec()) else { return px.clone() };
+    let img = image::imageops::resize(&img, w / 2, h / 2, image::imageops::FilterType::Triangle);
+    SharedPixelBuffer::clone_from_slice(img.as_raw(), w / 2, h / 2)
+}
+
 fn jar(p: &Path) -> Option<ModInfo> {
     let f = fs::File::open(p).ok()?;
     let mut z = zip::ZipArchive::new(f).ok()?;
@@ -328,7 +336,7 @@ fn is_known_server(id: &str) -> bool {
     !id.is_empty() && SERVER_ONLY.contains(&id.to_lowercase().as_str())
 }
 
-fn is_known_client(id: &str) -> bool {
+pub fn is_known_client(id: &str) -> bool {
     !id.is_empty() && CLIENT_ONLY.contains(&id.to_lowercase().as_str())
 }
 

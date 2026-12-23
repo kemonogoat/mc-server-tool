@@ -3,6 +3,7 @@
 Esta guía recorre la aplicación de izquierda a derecha: la lista de servidores, la cabecera y cada página del servidor elegido.
 
 - [La ventana](#la-ventana)
+- [Cerrar la aplicación](#cerrar-la-aplicación)
 - [Lista de servidores](#lista-de-servidores)
 - [Crear un servidor](#crear-un-servidor)
 - [Cabecera](#cabecera)
@@ -21,7 +22,7 @@ Esta guía recorre la aplicación de izquierda a derecha: la lista de servidores
 
 ```
 ┌──────────────┬──────────────────────────────────────────────────────────────┐
-│ + Añadir  📁 │  [Icono] Nombre  [IP]      CPU ▁▂▅  RAM ▁▁▂  Reiniciar Encender │
+│ + Añadir  📁 │  [Icono] Nombre  [IP]  TPS 20  CPU ▁▂▅  RAM ▁▁▂ Reiniciar Encender │
 │              ├────────────┬─────────────────────────────────────────────────┤
 │  Servidor A  │  Consola   │                                                 │
 │  Servidor B  │  Mods      │            Página elegida                       │
@@ -34,6 +35,12 @@ Esta guía recorre la aplicación de izquierda a derecha: la lista de servidores
 ```
 
 A la izquierda, tus servidores. Arriba, el servidor elegido con su estado. En el centro, la navegación entre páginas.
+
+## Cerrar la aplicación
+
+Al cerrar la ventana, la aplicación sigue en segundo plano y los servidores siguen encendidos. Queda un icono en la bandeja del sistema: clic para volver a abrirla y clic derecho para **salir del todo**, que apaga antes los servidores guardando el mundo. La primera vez se explica en un aviso, que también deja salir directamente.
+
+Si el escritorio no tiene bandeja, basta con abrir la aplicación otra vez: enseña la que ya estaba en marcha.
 
 ## Lista de servidores
 
@@ -63,7 +70,7 @@ El asistente pide, en orden:
 | **Recolector** | G1 con los flags de Aikar (recomendado) o ZGC generacional (Java 21+, para mucha RAM). |
 | **Cuentas** | Premium (`online-mode=true`) o no premium. |
 | **Host** | Cómo entrarán tus amigos: playit.gg, Tailscale, ZeroTier, e4mc, IP propia o solo LAN, cada uno con sus pros y contras en el propio selector. Ver [host y conexión](host.md). |
-| **Puerto** | 25565 por defecto. |
+| **Puerto** | Siempre 25565 salvo que lo cambies, aunque haya más servidores. Para tener dos encendidos a la vez, cambia el de uno. |
 
 Al pulsar **Crear servidor**, la aplicación:
 
@@ -84,6 +91,7 @@ Al pulsar **Crear servidor**, la aplicación:
 | Elemento | Qué hace |
 |---|---|
 | **IP** | La dirección para compartir según el host elegido. Un clic la copia; el recuadro parpadea una vez para confirmarlo. |
+| **TPS** | Ticks por segundo (20 es lo normal) y, al lado, los milisegundos que tarda cada tick; verde, amarillo o rojo según vaya. Se consulta cada 10 s sin escribir en la consola de la aplicación. En Vanilla y Fabric, desde la 1.20.3. |
 | **CPU** | Uso de CPU del servidor y temperatura del procesador (Linux), con su gráfica. |
 | **RAM** | Memoria usada sobre el máximo (`-Xmx`), con su gráfica. |
 | **Reiniciar** | Apaga y vuelve a encender. |
@@ -140,7 +148,7 @@ La página se llama **Plugins** en Paper y Purpur, y **Mods** en el resto. Tambi
 
 Cada fila muestra el icono, el nombre, la versión y el autor, leídos del propio `.jar`. Los mods de solo cliente llevan una marca:
 
-- **Detector de mods de cliente:** Sodium, Iris, OptiFine, minimapas y similares no hacen nada en un servidor y a veces lo rompen. Se detectan por `environment: client` (Fabric/Quilt), `clientSideOnly` o `displayTest` (Forge/NeoForge), los datos de Modrinth y una lista de mods conocidos. **Desactivar N de cliente** los desactiva todos de una vez.
+- **Detector de mods de cliente:** Sodium, Iris, OptiFine, minimapas y similares no hacen nada en un servidor y a veces lo rompen. Se detectan por `environment: client` (Fabric/Quilt), `clientSideOnly` o `displayTest` (Forge/NeoForge), los datos de Modrinth y una lista de mods conocidos. Una librería que solo usan mods de cliente cuenta también como de cliente. Los que hacen algo en el servidor se quedan activados aunque parezcan cosméticos: AppleSkin, por ejemplo, envía desde ahí la saturación. **Desactivar N de cliente** los desactiva todos de una vez.
 
 ## Descargar de Modrinth y CurseForge
 
@@ -153,6 +161,7 @@ El buscador funciona como el de un launcher: buscas, marcas varios y confirmas a
 - **Filtros:** los mismos que usa cada web, en la barra lateral:
   - **Modrinth:** entorno (cliente/servidor), categorías y licencia de código abierto.
   - **CurseForge:** árbol de categorías con sus subcategorías.
+- **Lista o cuadrícula:** los dos botones junto a **Buscar**. La cuadrícula enseña solo el icono y el nombre, para quien ya conoce los mods. En las dos, al bajar se cargan más resultados.
 - **Orden:** el de cada web (relevancia, descargas, seguidores, actualizados, más nuevos…).
 - **Clic derecho en un resultado:** *Abrir página* lo abre en el navegador; también se puede elegir o quitar de la selección.
 - **Confirmar e instalar:** descarga los elegidos en la versión compatible con el servidor y **añade solas las dependencias obligatorias**.
@@ -161,7 +170,13 @@ Si un autor de CurseForge no permite descargas desde otras aplicaciones, se abre
 
 ## Pack para clientes
 
-**Exportar pack para clientes** genera un `.zip` para tus jugadores con los mods que necesitan, sin los de solo servidor. Incluye [modSyncer](https://github.com/kemonogoat/modSyncer): un único jar para Forge, NeoForge, Fabric y Quilt (1.7.10 en adelante) que, al conectarse, descarga del servidor los mods y resourcepacks que faltan. Los cosméticos y los resourcepacks son opcionales para el jugador.
+**Exportar pack para clientes** prepara lo que necesitan tus jugadores, sin los mods de solo servidor. Pregunta en qué formato y lo guarda en `client-pack/`:
+
+| Formato | Archivos | Para qué |
+|---|---|---|
+| **Instancia** | `<servidor>.mrpack` y `<servidor>-curseforge.zip` | Se importa entera: versión de Minecraft, loader y mods. El `.mrpack` es para Prism Launcher y Modrinth, y pesa poco porque el launcher descarga de Modrinth los mods que están allí; los demás van dentro. El `.zip` es para CurseForge y los lleva todos dentro. |
+| **Solo mods** | `<servidor>-clientes.zip` | Para descomprimir en una instancia que ya exista. |
+ Incluye [modSyncer](https://github.com/kemonogoat/modSyncer): un único jar para Forge, NeoForge, Fabric y Quilt (1.7.10 en adelante) que, al conectarse, descarga del servidor los mods y resourcepacks que faltan. Los cosméticos y los resourcepacks son opcionales para el jugador.
 
 ## Datapacks
 
@@ -191,12 +206,13 @@ En el editor:
 
 - **Páginas de ajustes y vista previa:** las mismas que dentro del juego, con buscador; el clic derecho devuelve un ajuste al valor del preset. En el mapa, arrastra para moverte, usa la rueda para el zoom y haz clic para copiar las coordenadas.
 - **Preset:** los del mod y 22 de la app. Los que empiezan por «Fun» son mundos raros a propósito.
-- **Guardar preset:** guarda los ajustes del terreno con el nombre que quieras; sale como «Mío · …» en todos tus servidores. Con uno tuyo elegido, la papelera lo borra.
+- **Guardar preset:** guarda los ajustes del terreno y la semilla con el nombre que quieras; sale como «Mío · …» en todos tus servidores. Con uno tuyo elegido, la papelera lo borra. Al cargarlo vuelve también su semilla.
+- **Semilla:** escríbela o genera otra con la flecha circular. La flecha invertida vuelve a las anteriores, hasta 50.
 - **Separación universal de estructuras:** ×1 es lo normal, ×2 las separa el doble. Afecta a todas, también a las de los mods.
 - **Mods complementarios:** solo salen los que tienen versión para tu servidor; la (i) abre su página. Los de biomas de la superficie se instalan al momento para verlos en el mapa; el resto, al crear el mundo. Los incompatibles se desmarcan solos.
 - **Fallen Cities** (solo NeoForge 1.21.1): ver [abajo](#fallen-cities).
 - **Stardust Labs:** con cualquiera de sus mods, tus jugadores reciben por modSyncer el resource pack Sparkles, opcional.
-- **C2ME OpenCL (GPU):** necesita Java 25 y un driver OpenCL compatible. Si no se puede usar, la lista dice por qué.
+- **C2ME OpenCL (GPU):** necesita un driver OpenCL compatible; si no lo hay, la lista lo dice. También necesita Java 25: si el servidor usa una anterior, la app avisa y, al crear el mundo, instala la 25 del mismo proveedor (GraalVM, Temurin o Zulu; con cualquier otro, Temurin).
 - **Punto de aparición:** clic derecho en el mapa → **Aparecer aquí**.
 - **Pregenerar el terreno:** escribe el radio en bloques y elige la forma: cuadrado, rombo o círculo. El mapa enseña la zona en rojo, a escala, y al lado ves cuántos chunks son. La app instala Chunky y, al encender el servidor, empieza sola centrada en el punto de aparición; `chunky pause` la detiene. Si no eliges punto, se usa el que propone el mapa.
 

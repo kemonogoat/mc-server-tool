@@ -11,6 +11,7 @@ ui/
   app.slint         La ventana: lista de servidores, cabecera, páginas, diálogos y menús
 i18n/strings.tsv    Tabla de textos: es (original) + en, pt, de, ru, zh, ja
 tools/i18n_check.py Comprueba la tabla contra el código (textos que faltan, sobran o con huecos distintos)
+vendor/winit         winit 0.30.13 con un arreglo para soltar archivos en X11 (ver Cargo.toml)
 src/
   main.rs           Arranque, estado global, lista de servidores, cabecera, asistente, menús y temporizador
   pages.rs          Páginas del servidor elegido: consola, mods, datapacks, mundos, configs, miembros, ajustes, logs
@@ -25,6 +26,7 @@ src/
   nbt.rs            NBT binario y SNBT, para inventarios
   icons.rs          Iconos de servidor (grande y server-icon.png de 64 px)
   i18n.rs           Idioma, búsqueda de traducciones y la macro trf!
+  tray.rs           Segundo plano: icono en la bandeja (Slint o la clásica de X11) y una sola app abierta
   util.rs           .properties, HTTP, archivos comprimidos, rutas, portapapeles, progreso y memoria
 ```
 

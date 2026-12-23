@@ -271,15 +271,30 @@ pub fn init(u: &AppWindow) {
     u.on_files_export_pack(|| {
         let Some(sv) = cur_server() else { return };
         let (dir, name) = (sv.dir.clone(), sv.name());
-        task(
-            tr("Pack para clientes"),
-            move || crate::pack::export_client_pack(&dir, &name).map(|p| trf!("Listo: {}", p.display())),
-            |ok| {
-                if ok {
-                    if let Some(d) = cur_dir() {
-                        open_path(&d.join("client-pack"));
-                    }
+        dialog(
+            tr("Exportar pack para clientes"),
+            tr("Instancia: lista para importar, con su versión de Minecraft, su loader y los mods. Salen dos archivos: .mrpack para Prism y Modrinth (pesa poco: los mods se descargan de Modrinth) y .zip para CurseForge.\n\nSolo mods: un zip para descomprimir en una instancia que ya tengas."),
+            &[tr("Instancia"), tr("Solo mods"), tr("Cancelar")],
+            -1,
+            None,
+            move |b, _| {
+                if b != 0 && b != 1 {
+                    return;
                 }
+                task(
+                    tr("Pack para clientes"),
+                    move || {
+                        let v = if b == 0 { crate::pack::export_instance(&dir, &name)? } else { vec![crate::pack::export_client_pack(&dir, &name)?] };
+                        Ok(trf!("Listo: {}", v.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join("\n")))
+                    },
+                    |ok| {
+                        if ok {
+                            if let Some(d) = cur_dir() {
+                                open_path(&d.join("client-pack"));
+                            }
+                        }
+                    },
+                );
             },
         );
     });

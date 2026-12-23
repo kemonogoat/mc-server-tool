@@ -18,6 +18,7 @@ MC Server Tool guarda poco y en texto plano: todo se puede leer y editar a mano,
 | `rtf-presets.json` | Presets propios del editor de ReTerraForged. |
 | `fallencities/` | Opcional, lo pones tú: edificios (`packs/`) y vehículos (`vehicles/`) para Fallen Cities. Se copian a `config/fallencities/` de cada servidor donde se instala. |
 | `logo.png` | Icono de la entrada del menú de aplicaciones (Linux). |
+| `instance` | Puerto local y clave de la aplicación abierta: abrirla otra vez enseña esa. |
 
 ### settings.properties
 
@@ -27,6 +28,8 @@ MC Server Tool guarda poco y en texto plano: todo se puede leer y editar a mano,
 | `servers` | Rutas de los servidores de la lista, una por línea. |
 | `selected` | Ruta del servidor elegido al cerrar. |
 | `curseforgeKey` | Clave de API de CurseForge, si se ha puesto. |
+| `browseGrid` | `true` si el buscador se muestra en cuadrícula. |
+| `trayNotice` | `true` cuando ya se explicó que al cerrar sigue en segundo plano. |
 
 ## Carpeta de cada servidor
 

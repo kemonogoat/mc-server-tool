@@ -60,6 +60,12 @@ pub struct Inner {
     /// Temperatura de la CPU (°C) o -1 si no se puede leer.
     pub temp: i64,
     pub ram_hist: VecDeque<i64>,
+    /// Ticks por segundo y ms por tick (None: aún no se sabe o esta versión no lo dice).
+    pub tps: Option<(f64, f64)>,
+    /// Se preguntaron los TPS: hasta entonces su respuesta no sale en la consola.
+    tps_quiet: Option<Instant>,
+    /// El servidor no conoce el comando: no volver a preguntar.
+    tps_off: bool,
     started: Option<std::time::SystemTime>,
 }
 
@@ -97,6 +103,9 @@ pub fn of(dir: &Path) -> Arc<Server> {
             last_cpu: None,
             gen: 0,
             cpu_hist: VecDeque::new(),
+            tps: None,
+            tps_quiet: None,
+            tps_off: false,
             temp: -1,
             ram_hist: VecDeque::new(),
             started: None,
@@ -218,10 +227,24 @@ impl Server {
         }
     }
 
+    /// Todos usan el puerto normal salvo que se cambie: si está ocupado, decir por quién en vez de dejar que falle al arrancar.
+    fn check_port(&self) -> Res<()> {
+        let port = crate::host::port_of(&self.dir);
+        if std::net::TcpListener::bind(("0.0.0.0", port)).is_ok() {
+            return Ok(());
+        }
+        let other = any_running().into_iter().find(|s| s.dir != self.dir && crate::host::port_of(&s.dir) == port);
+        err(match other {
+            Some(s) => trf!("«{}» ya está encendido en el puerto {}. Apágalo antes, o cambia el puerto de uno de los dos en Ajustes.", s.name(), port),
+            None => trf!("Otro programa está usando el puerto {}. Ciérralo, o cambia el puerto en Ajustes.", port),
+        })
+    }
+
     pub fn start(self: &Arc<Self>) -> Res<()> {
         if self.running() {
             return Ok(());
         }
+        self.check_port()?;
         crate::worldgen::before_start(&self.dir);
         let cmd = core::start_command(&self.dir);
         std::fs::write(self.dir.join("eula.txt"), "# Aceptada automáticamente por mc-server-tool: https://aka.ms/MinecraftEULA\neula=true\n").ctx(tr("no pude preparar el arranque"))?;
@@ -279,6 +302,9 @@ impl Server {
             g.state = State::Starting;
             g.cpu_hist.clear();
             g.ram_hist.clear();
+            g.tps = None;
+            g.tps_quiet = None;
+            g.tps_off = false;
             g.started = Some(std::time::SystemTime::now() - Duration::from_secs(2));
             g.gen += 1;
             gen = g.gen;
@@ -327,11 +353,14 @@ impl Server {
                 }
             }
             if restart {
-                let _ = me.start();
+                if let Err(e) = me.start() {
+                    me.emit(format!("[mc-server-tool] {e}"));
+                }
             }
         });
         // estadísticas cada 5 s (las gráficas) y ping cada 6 s, mientras siga este proceso
         let me = self.clone();
+        let tps_cmd = tps_command(self.loader(), &self.meta().get("mc").cloned().unwrap_or_default());
         std::thread::spawn(move || {
             let mut n = 0u32;
             loop {
@@ -346,6 +375,11 @@ impl Server {
                 if n % 6 == 0 && me.state() == State::Online {
                     me.ping_all();
                 }
+                if n % 10 == 0 && me.state() == State::Online {
+                    if let Some(cmd) = tps_cmd {
+                        me.ask_tps(cmd);
+                    }
+                }
             }
         });
         Ok(())
@@ -353,8 +387,44 @@ impl Server {
 
     fn line(&self, raw: &str) {
         let l = re().ansi.replace_all(raw.trim_end_matches('\r'), "").to_string();
+        if self.tps_reply(&l) {
+            return;
+        }
         self.parse(&l);
         self.emit(l);
+    }
+
+    fn ask_tps(&self, cmd: &str) {
+        {
+            let mut g = self.inner.lock().unwrap();
+            // si aún no contestó a la anterior, va muy atascado: no amontonar
+            if g.tps_off || g.tps_quiet.is_some_and(|t| t > Instant::now()) {
+                return;
+            }
+            g.tps_quiet = Some(Instant::now() + Duration::from_secs(30));
+        }
+        self.send(cmd, false);
+    }
+
+    /// `true` si la línea es la respuesta a nuestra pregunta por los TPS (no se enseña).
+    fn tps_reply(&self, line: &str) -> bool {
+        let mut g = self.inner.lock().unwrap();
+        if g.tps_quiet.is_none_or(|t| t < Instant::now()) {
+            return false;
+        }
+        let r = match read_tps(line) {
+            Tps::Other => return false,
+            r => r,
+        };
+        match r {
+            Tps::Value(tps, ms) => g.tps = Some((tps, ms)),
+            Tps::Unknown => g.tps_off = true,
+            _ => {}
+        }
+        if matches!(r, Tps::End) || r.last(line) {
+            g.tps_quiet = None;
+        }
+        true
     }
 
     fn parse(&self, line: &str) {
@@ -467,6 +537,8 @@ impl Server {
 
     pub fn send(&self, cmd: &str, echo: bool) {
         if echo {
+            // lo escribe el usuario: su respuesta sí se enseña
+            self.inner.lock().unwrap().tps_quiet = None;
             self.emit(format!("> {cmd}"));
         }
         let mut g = self.inner.lock().unwrap();
@@ -548,6 +620,71 @@ impl Server {
         }
         bump();
     }
+}
+
+/// Con qué se preguntan los TPS. Antes de la 1.20.3, Vanilla y Fabric no los dicen.
+fn tps_command(loader: Loader, mc: &str) -> Option<&'static str> {
+    match loader {
+        Loader::Calcite => None,
+        _ if cmp_ver(mc, "1.20.3").is_ge() => Some("tick query"),
+        Loader::Paper | Loader::Purpur => Some("tps"),
+        Loader::Forge | Loader::NeoForge => Some("forge tps"),
+        _ => None,
+    }
+}
+
+#[derive(Debug, PartialEq)]
+enum Tps {
+    /// No tiene que ver.
+    Other,
+    /// Parte de la respuesta, sin el dato.
+    Part,
+    Value(f64, f64),
+    /// Última línea de la respuesta.
+    End,
+    /// El servidor no conoce el comando.
+    Unknown,
+}
+
+impl Tps {
+    /// Con esa línea termina la respuesta (`tick query` sigue con los percentiles).
+    fn last(&self, line: &str) -> bool {
+        matches!(self, Tps::Value(..)) && !line.contains("Average time per tick")
+    }
+}
+
+fn read_tps(line: &str) -> Tps {
+    static R: OnceLock<[Regex; 4]> = OnceLock::new();
+    let [avg, forge, paper, part] = R.get_or_init(|| {
+        [
+            Regex::new(r"Average time per tick: ([0-9.]+) ?ms").unwrap(),
+            Regex::new(r"Overall ?: (?:Mean tick time: ([0-9.]+) ms\. Mean TPS: ([0-9.]+)|([0-9.]+) TPS \(([0-9.]+) ms/tick\))").unwrap(),
+            Regex::new(r"TPS from last 1m, 5m, 15m: \*?([0-9.]+)").unwrap(),
+            Regex::new(r"The game is (?:running|sprinting|frozen)|Target tick rate: |(?:Mean tick time: .* Mean TPS: )|: [0-9.]+ TPS \([0-9.]+ ms/tick\)").unwrap(),
+        ]
+    });
+    let num = |s: &str| s.trim_end_matches('.').parse::<f64>().unwrap_or(0.0);
+    if let Some(c) = avg.captures(line) {
+        let ms = num(&c[1]);
+        return Tps::Value(if ms > 50.0 { 1000.0 / ms } else { 20.0 }, ms);
+    }
+    if let Some(c) = forge.captures(line) {
+        let g = |i: usize| c.get(i).map(|m| num(m.as_str()));
+        return Tps::Value(g(2).or(g(3)).unwrap_or(0.0).min(20.0), g(1).or(g(4)).unwrap_or(0.0));
+    }
+    if let Some(c) = paper.captures(line) {
+        return Tps::Value(num(&c[1]).min(20.0), 0.0);
+    }
+    if line.contains("Percentiles: P50") {
+        return Tps::End;
+    }
+    if line.contains("tick query<--[HERE]") || line.contains("forge tps<--[HERE]") {
+        return Tps::Unknown;
+    }
+    if part.is_match(line) || line.contains("Unknown or incomplete command") {
+        return Tps::Part;
+    }
+    Tps::Other
 }
 
 fn icmp(ip: &str) -> i32 {
@@ -632,6 +769,23 @@ fn cpu_ticks(_pid: u32) -> Option<u64> {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    #[test]
+    fn lee_los_tps() {
+        assert_eq!(read_tps("[12:00:00] [Server thread/INFO]: The game is running normally"), Tps::Part);
+        assert_eq!(read_tps("Average time per tick: 0.8ms (Target: 50.0ms)"), Tps::Value(20.0, 0.8));
+        assert_eq!(read_tps("Average time per tick: 100.0ms (Target: 50.0ms)"), Tps::Value(10.0, 100.0));
+        assert_eq!(read_tps("[x]: Percentiles: P50: 0.7ms P95: 1.2ms P99: 2.0ms, sample: 100"), Tps::End);
+        assert_eq!(read_tps("[x]: Dim minecraft:overworld (minecraft:overworld): Mean tick time: 0.4 ms. Mean TPS: 20.000"), Tps::Part);
+        assert_eq!(read_tps("[x]: Overall: Mean tick time: 80.000 ms. Mean TPS: 12.500"), Tps::Value(12.5, 80.0));
+        assert_eq!(read_tps("[x]: Overall: 20.000 TPS (0.512 ms/tick)"), Tps::Value(20.0, 0.512));
+        assert_eq!(read_tps("[x]: TPS from last 1m, 5m, 15m: *20.0, 19.9, 20.0"), Tps::Value(20.0, 0.0));
+        assert_eq!(read_tps("[x]: <pepe> hola"), Tps::Other);
+        assert_eq!(tps_command(Loader::Fabric, "1.20.1"), None);
+        assert_eq!(tps_command(Loader::NeoForge, "1.21.1"), Some("tick query"));
+        assert_eq!(tps_command(Loader::Forge, "1.20.1"), Some("forge tps"));
+    }
     #[test]
     fn captures_stderr() {
         let d = std::env::temp_dir().join("mcst-test-srv");

@@ -38,24 +38,42 @@ pub const PREFIX: &str = "mcst:";
 /// Los que guarda el usuario: valen para todos sus servidores.
 pub const MINE: &str = "mine:";
 
-pub fn mine() -> Vec<(String, Map<String, Value>)> {
+/// Uno guardado. Los de antes de la 4.14 no llevan semilla.
+pub struct Mine {
+    pub name: String,
+    pub values: Map<String, Value>,
+    pub seed: Option<String>,
+}
+
+pub fn mine() -> Vec<Mine> {
     let t = std::fs::read_to_string(app_dir().join("rtf-presets.json")).unwrap_or_default();
     let v: Value = serde_json::from_str(&t).unwrap_or(Value::Null);
-    v.as_array().into_iter().flatten().filter_map(|p| Some((p["name"].as_str()?.to_string(), p["values"].as_object()?.clone()))).collect()
+    v.as_array().into_iter().flatten()
+        .filter_map(|p| Some(Mine { name: p["name"].as_str()?.to_string(), values: p["values"].as_object()?.clone(), seed: p["seed"].as_str().map(String::from) }))
+        .collect()
 }
 
 /// Guarda (o cambia) uno; sin valores, lo borra.
-pub fn set_mine(name: &str, values: Option<&Map<String, Value>>) -> Res<()> {
+pub fn set_mine(name: &str, values: Option<(&Map<String, Value>, &str)>) -> Res<()> {
     let mut all = mine();
-    match (all.iter().position(|p| p.0 == name), values) {
-        (Some(i), Some(v)) => all[i].1 = v.clone(),
-        (None, Some(v)) => all.push((name.to_string(), v.clone())),
+    match (all.iter().position(|p| p.name == name), values) {
+        (Some(i), Some((v, seed))) => (all[i].values, all[i].seed) = (v.clone(), Some(seed.to_string())),
+        (None, Some((v, seed))) => all.push(Mine { name: name.to_string(), values: v.clone(), seed: Some(seed.to_string()) }),
         (Some(i), None) => {
             all.remove(i);
         }
         (None, None) => {}
     }
-    let v: Vec<Value> = all.into_iter().map(|(n, v)| json!({"name": n, "values": v})).collect();
+    let v: Vec<Value> = all
+        .into_iter()
+        .map(|p| {
+            let mut v = json!({"name": p.name, "values": p.values});
+            if let Some(seed) = p.seed {
+                v["seed"] = json!(seed);
+            }
+            v
+        })
+        .collect();
     let f = app_dir().join("rtf-presets.json");
     let tmp = f.with_extension("tmp");
     std::fs::create_dir_all(app_dir()).ctx(tr("no pude crear la carpeta"))?;

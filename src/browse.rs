@@ -53,6 +53,13 @@ struct State {
     hits: Vec<Hit>,
     picked: Vec<Hit>,
     req: u64,
+    /// Hay una página pidiéndose, y ya no quedan más.
+    loading: bool,
+    end: bool,
+    /// Resultados pedidos hasta ahora (la siguiente página empieza ahí).
+    offset: usize,
+    /// Lo que se buscó: lo escrito después sin pulsar Enter no cuenta para las páginas siguientes.
+    asked: Option<(String, bool)>,
     rows: Option<Rc<VecModel<BrowseRow>>>,
     filters: Vec<Filt>,
     /// para qué sitio y tipo están hechos los filtros ("mr:mod", "cf:modpack"…)
@@ -140,6 +147,7 @@ pub fn open() {
     u.set_br_sort(0);
     st(|s| s.filters_for.clear());
     u.set_br_open(true);
+    u.set_br_grid(with(|s| s.settings.get("browseGrid").is_some_and(|v| v == "true")));
     search();
 }
 
@@ -152,6 +160,7 @@ pub fn closed() {
         if let Some(m) = &s.rows {
             m.set_vec(Vec::new());
         }
+        s.loading = false;
         if s.icons.len() > 300 {
             s.icons = HashMap::new();
         }
@@ -452,14 +461,22 @@ pub fn search() {
     u.set_br_status(s(tr("Buscando…")));
     let req = st(|s| {
         s.req += 1;
+        s.loading = true;
+        s.end = false;
+        s.offset = PAGE;
+        s.asked = Some((q.clone(), cf));
         s.req
     });
     bg(
-        move || if cf { cf_search(&t, &q, &key, &f) } else { mr_search(&t, &q, &f) },
+        move || if cf { cf_search(&t, &q, &key, &f, 0) } else { mr_search(&t, &q, &f, 0) },
         move |r: Res<Vec<Hit>>| {
             if st(|s| s.req) != req {
                 return;
             }
+            st(|s| {
+                s.loading = false;
+                s.end = !matches!(&r, Ok(v) if v.len() >= PAGE);
+            });
             match r {
                 Ok(v) => {
                     ui().set_br_status(s(if v.is_empty() { tr("Sin resultados para esta versión.") } else { "" }));
@@ -484,9 +501,75 @@ fn fmt_downloads(n: i64) -> String {
     }
 }
 
+/// Resultados por página, en los dos sitios.
+const PAGE: usize = 40;
+/// Los iconos se guardan a este tamaño (cuadrícula); la lista los usa a la mitad.
+const ICON: u32 = 64;
+const ICONS_KEPT: usize = 500;
+
+/// Se llega al final de lo que hay: la página siguiente se añade debajo.
+pub fn more() {
+    let Some(t) = target() else { return };
+    let Some((q, cf, from, req)) = st(|s| {
+        if s.loading || s.end || s.hits.is_empty() {
+            return None;
+        }
+        let (q, cf) = s.asked.clone()?;
+        s.loading = true;
+        Some((q, cf, s.offset, s.req))
+    }) else {
+        return;
+    };
+    let (key, f) = (cf_key(), filters());
+    ui().set_br_status(s(tr("Cargando más…")));
+    bg(
+        move || if cf { cf_search(&t, &q, &key, &f, from) } else { mr_search(&t, &q, &f, from) },
+        move |r: Res<Vec<Hit>>| {
+            if st(|s| s.req) != req {
+                return;
+            }
+            st(|s| s.loading = false);
+            match r {
+                Ok(v) => {
+                    ui().set_br_status(s(""));
+                    st(|s| {
+                        s.end = v.len() < PAGE;
+                        s.offset += PAGE;
+                    });
+                    add_hits(v);
+                }
+                // al seguir bajando se vuelve a intentar
+                Err(e) => ui().set_br_status(s(trf!("Error: {}", e))),
+            }
+        },
+    );
+}
+
 fn set_hits(v: Vec<Hit>) {
+    st(|s| {
+        s.hits.clear();
+        if v.is_empty() {
+            s.end = true;
+        }
+    });
+    if let Some(m) = st(|s| s.rows.clone()) {
+        m.set_vec(Vec::new());
+    }
+    ui().set_br_y(0.0);
+    add_hits(v);
+}
+
+/// Añade al final, sin repetir los que cambiaron de página entre una petición y otra.
+fn add_hits(v: Vec<Hit>) {
+    let (from, new) = st(|s| {
+        let mut seen: HashSet<String> = s.hits.iter().map(|h| h.id.clone()).collect();
+        let new: Vec<Hit> = v.into_iter().filter(|h| seen.insert(h.id.clone())).collect();
+        let from = s.hits.len();
+        s.hits.extend(new.iter().cloned());
+        (from, new)
+    });
     let picked: HashSet<String> = st(|s| s.picked.iter().map(|h| h.id.clone()).collect());
-    let rows: Vec<BrowseRow> = v
+    let rows: Vec<BrowseRow> = new
         .iter()
         .map(|h| BrowseRow {
             title: s(&h.title),
@@ -503,47 +586,53 @@ fn set_hits(v: Vec<Hit>) {
             ..Default::default()
         })
         .collect();
-    let model = st(|s| {
-        s.hits = v.clone();
-        s.rows.clone()
-    });
-    if let Some(m) = &model {
-        m.set_vec(rows);
+    if let Some(m) = st(|s| s.rows.clone()) {
+        m.extend(rows);
     }
-    load_icons(v.iter().map(|h| h.icon_url.clone()).collect());
+    load_icons(from, new.iter().map(|h| h.icon_url.clone()).collect());
+}
+
+/// Cambio entre lista y cuadrícula: se recuerda, y los iconos van a otro tamaño.
+pub fn view_changed() {
+    let grid = ui().get_br_grid();
+    with(|s| s.settings.insert("browseGrid".into(), grid.to_string()));
+    save_settings();
+    ui().set_br_y(0.0);
+    load_icons(0, st(|s| s.hits.iter().map(|h| h.icon_url.clone()).collect()));
+}
+
+fn put_icon(m: &VecModel<BrowseRow>, i: usize, px: &slint::SharedPixelBuffer<slint::Rgba8Pixel>) {
+    let Some(mut r) = m.row_data(i) else { return };
+    r.icon = slint::Image::from_rgba8(if ui().get_br_grid() { px.clone() } else { crate::mods::half_icon(px) });
+    r.has_icon = true;
+    m.set_row_data(i, r);
 }
 
 /// Iconos después, sin bloquear: varios a la vez, cada uno en cuanto llega, y guardados para la próxima búsqueda.
-fn load_icons(urls: Vec<String>) {
+fn load_icons(from: usize, urls: Vec<String>) {
     let req = st(|s| s.req);
     let Some(m) = st(|s| s.rows.clone()) else { return };
     let mut todo: Vec<(usize, String)> = Vec::new();
-    for (i, u) in urls.into_iter().enumerate() {
-        if u.is_empty() {
-            continue;
-        }
-        if let Some(px) = st(|s| s.icons.get(&u).cloned()) {
-            if let Some(mut r) = m.row_data(i) {
-                r.icon = slint::Image::from_rgba8(px);
-                r.has_icon = true;
-                m.set_row_data(i, r);
-            }
-        } else {
-            todo.push((i, u));
+    for (i, u) in urls.into_iter().enumerate().filter(|(_, u)| !u.is_empty()) {
+        match st(|s| s.icons.get(&u).cloned()) {
+            Some(px) => put_icon(&m, from + i, &px),
+            None => todo.push((from + i, u)),
         }
     }
     if todo.is_empty() {
         return;
     }
+    // se sacan por el final: los de arriba, primero
+    todo.reverse();
     let todo = std::sync::Arc::new(std::sync::Mutex::new(todo));
     for _ in 0..6 {
         let todo = todo.clone();
         std::thread::spawn(move || loop {
             let Some((i, url)) = todo.lock().unwrap().pop() else { break };
-            let Some(px) = get_bytes(&url, 2 << 20).ok().and_then(|b| crate::mods::icon_from_bytes(&b, 32)) else { continue };
+            let Some(px) = get_bytes(&url, 2 << 20).ok().and_then(|b| crate::mods::icon_from_bytes(&b, ICON)) else { continue };
             let _ = slint::invoke_from_event_loop(move || {
                 st(|s| {
-                    if s.icons.len() > 300 {
+                    if s.icons.len() > ICONS_KEPT {
                         s.icons.clear();
                     }
                     s.icons.insert(url, px.clone());
@@ -551,11 +640,8 @@ fn load_icons(urls: Vec<String>) {
                 if st(|s| s.req) != req {
                     return;
                 }
-                let Some(m) = st(|s| s.rows.clone()) else { return };
-                if let Some(mut r) = m.row_data(i) {
-                    r.icon = slint::Image::from_rgba8(px);
-                    r.has_icon = true;
-                    m.set_row_data(i, r);
+                if let Some(m) = st(|s| s.rows.clone()) {
+                    put_icon(&m, i, &px);
                 }
             });
         });
@@ -630,7 +716,7 @@ fn mr_loaders(t: &Target) -> Vec<&'static str> {
     }
 }
 
-fn mr_search(t: &Target, q: &str, f: &Filters) -> Res<Vec<Hit>> {
+fn mr_search(t: &Target, q: &str, f: &Filters, from: usize) -> Res<Vec<Hit>> {
     let mut facets: Vec<Vec<String>> = vec![vec![format!("project_type:{}", t.kind)], vec![format!("versions:{}", t.mc)]];
     if t.kind != "datapack" {
         facets.push(mr_loaders(t).iter().map(|l| format!("categories:{l}")).collect());
@@ -648,7 +734,7 @@ fn mr_search(t: &Target, q: &str, f: &Filters) -> Res<Vec<Hit>> {
         facets.push(vec!["open_source:true".into()]);
     }
     let url = format!(
-        "{MR}/search?query={}&limit=40&index={}&facets={}",
+        "{MR}/search?query={}&limit={PAGE}&offset={from}&index={}&facets={}",
         enc(q),
         if q.is_empty() && f.sort == 0 { "downloads" } else { MR_SORTS[f.sort.min(MR_SORTS.len() - 1)].1 },
         enc(&serde_json::to_string(&facets).unwrap_or_default())
@@ -714,9 +800,9 @@ fn cf_get(url: &str, key: &str) -> Res<serde_json::Value> {
     get_json_h(url, &[("x-api-key", key), ("Accept", "application/json")]).map_err(|e| if e.contains("403") { tr("la clave de CurseForge no es válida").into() } else { e })
 }
 
-fn cf_search(t: &Target, q: &str, key: &str, f: &Filters) -> Res<Vec<Hit>> {
+fn cf_search(t: &Target, q: &str, key: &str, f: &Filters, from: usize) -> Res<Vec<Hit>> {
     let (_, sort, asc) = CF_SORTS[f.sort.min(CF_SORTS.len() - 1)];
-    let mut url = format!("{CF}/mods/search?gameId=432&classId={}&searchFilter={}&gameVersion={}&sortField={sort}&sortOrder={}&pageSize=40", cf_class(t), enc(q), enc(&t.mc), if asc { "asc" } else { "desc" });
+    let mut url = format!("{CF}/mods/search?gameId=432&classId={}&searchFilter={}&gameVersion={}&sortField={sort}&sortOrder={}&pageSize={PAGE}&index={from}", cf_class(t), enc(q), enc(&t.mc), if asc { "asc" } else { "desc" });
     if !f.cats.is_empty() {
         url.push_str(&format!("&categoryIds={}", enc(&format!("[{}]", f.cats.iter().take(10).cloned().collect::<Vec<_>>().join(",")))));
     }

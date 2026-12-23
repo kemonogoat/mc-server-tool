@@ -15,6 +15,7 @@ mod pages;
 mod presets;
 mod rtf;
 mod server;
+mod tray;
 mod util;
 mod worldgen;
 
@@ -30,6 +31,8 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 slint::include_modules!();
+
+pub const LOGO: &[u8] = include_bytes!("../assets/logo.png");
 
 // ───────────────────────────── estado ─────────────────────────────
 
@@ -484,6 +487,7 @@ pub fn update_host() {
     u.set_s_addr(s(if addr.is_empty() && st.note.is_empty() && !st.busy && k != host::Kind::Lan { tr("se conecta al encender").to_string() } else { addr }));
     u.set_s_host_note(s(st.note));
     u.set_s_host_url(s(st.url));
+    u.set_s_local(s(if host::port_of(&d) == DEFAULT_PORT as u16 { String::new() } else { host::with_port("localhost", host::port_of(&d)) }));
     u.set_s_host_busy(st.busy);
 }
 
@@ -515,6 +519,9 @@ fn update_stats() {
         u.set_s_temp(s(if g.temp > 0 { format!("{}°C", g.temp) } else { String::new() }));
         u.set_s_ram(s(fmt_bytes(g.rss.max(0))));
         u.set_s_ram_max(s(if g.max_heap > 0 { format!("/ {}", fmt_bytes(g.max_heap)) } else { String::new() }));
+        u.set_s_tps(s(g.tps.map(|t| format!("{:.1}", t.0)).unwrap_or_default()));
+        u.set_s_mspt(s(g.tps.filter(|t| t.1 > 0.0).map(|t| format!("{:.0} ms", t.1.ceil())).unwrap_or_default()));
+        u.set_s_tps_level(g.tps.map(|t| if t.0 >= 18.0 { 0 } else if t.0 >= 12.0 { 1 } else { 2 }).unwrap_or(0));
         let cpu: Vec<i64> = g.cpu_hist.iter().copied().collect();
         let ram: Vec<i64> = g.ram_hist.iter().copied().collect();
         let (l, f) = spark(&cpu, 100);
@@ -615,8 +622,8 @@ fn duplicate(dir: &Path) {
         target = base.join(safe_name(&format!("{name} {n}")));
         n += 1;
     }
-    let used: Vec<i32> = with(|st| st.servers.clone()).iter().map(|d| server::of(d).port().parse().unwrap_or(0)).collect();
-    let port = free_port(&used);
+    // siempre el normal: quien quiera tener los dos encendidos lo cambia en Ajustes
+    let port = DEFAULT_PORT;
     let src = dir.to_path_buf();
     let t2 = target.clone();
     task(
@@ -808,9 +815,11 @@ pub fn java_label(j: &JavaChoice) -> String {
     format!("{}{}", j.title(), if j.recommended { tr("  ·  recomendado") } else { "" })
 }
 
+pub const DEFAULT_PORT: i32 = 25565;
+
 fn open_wizard() {
     let u = ui();
-    let port = port_choices(None).first().copied().unwrap_or(25565);
+    let port = DEFAULT_PORT;
     u.set_wz_name(s(""));
     u.set_wz_motd(s(""));
     u.set_wz_location(s(location().display().to_string()));
@@ -1150,10 +1159,51 @@ fn x11_scale() {
 }
 
 #[allow(deprecated)]
+/// Salir con servidores encendidos: los apaga guardando el mundo, si se acepta.
+pub fn ask_stop_all(running: Vec<std::sync::Arc<server::Server>>) {
+    dialog(
+        tr("Servidores encendidos"),
+        &trf!("Hay {} servidor(es) encendido(s). Si cierras se apagarán (guardando el mundo).", running.len()),
+        &[tr("Apagar y salir"), tr("Cancelar")],
+        -1,
+        None,
+        move |r, _| {
+            if r != 0 {
+                return;
+            }
+            task(
+                tr("Apagando servidores"),
+                move || {
+                    for sv in &running {
+                        log(trf!("Apagando {}…", sv.name()));
+                        if sv.state() == SState::Starting {
+                            sv.cancel();
+                        } else {
+                            sv.stop();
+                        }
+                    }
+                    for sv in &running {
+                        sv.wait_stopped(90);
+                    }
+                    Ok(tr("Todo apagado").into())
+                },
+                |_| {
+                    let _ = slint::quit_event_loop();
+                },
+            );
+        },
+    );
+}
+
 fn main() {
     limit_arenas();
     let _ = rustls::crypto::ring::default_provider().install_default();
     migrate_old_app_dir();
+    // ya abierta (quizá en la bandeja): se enseña esa
+    if tray::wake_other() {
+        return;
+    }
+    tray::listen();
     let _ = slint::set_xdg_app_id("mc-server-tool");
     x11_scale();
     let ui_ = AppWindow::new().expect(tr("no pude abrir la ventana"));
@@ -1311,6 +1361,8 @@ fn main() {
     ui_.on_br_search(browse::search);
     ui_.on_br_tab_changed(browse::tab_changed);
     ui_.on_br_toggle(browse::toggle);
+    ui_.on_br_more(browse::more);
+    ui_.on_br_view_changed(browse::view_changed);
     ui_.on_br_closed(browse::closed);
     ui_.on_br_filter_toggled(browse::filter_toggled);
     ui_.on_br_menu(browse::row_menu);
@@ -1325,6 +1377,7 @@ fn main() {
             copy_clipboard(&a);
         }
     });
+    ui_.on_copy_local(|| copy_clipboard(&ui().get_s_local()));
     ui_.on_open_host_url(|| open_url(&ui().get_s_host_url()));
     ui_.on_retry_host(|| {
         if let Some(d) = cur_dir() {
@@ -1343,45 +1396,9 @@ fn main() {
         });
     }
 
-    // al cerrar con servidores encendidos
+    // la X la deja en segundo plano
     ui_.window().on_close_requested(|| {
-        let running = server::any_running();
-        if running.is_empty() {
-            return slint::CloseRequestResponse::HideWindow;
-        }
-        dialog(
-            tr("Servidores encendidos"),
-            &trf!("Hay {} servidor(es) encendido(s). Si cierras se apagarán (guardando el mundo).", running.len()),
-            &[tr("Apagar y salir"), tr("Cancelar")],
-            -1,
-            None,
-            move |r, _| {
-                if r != 0 {
-                    return;
-                }
-                task(
-                    tr("Apagando servidores"),
-                    move || {
-                        for sv in &running {
-                            log(trf!("Apagando {}…", sv.name()));
-                            if sv.state() == SState::Starting {
-                                sv.cancel();
-                            } else {
-                                sv.stop();
-                            }
-                        }
-                        for sv in &running {
-                            sv.wait_stopped(90);
-                        }
-                        Ok(tr("Todo apagado").into())
-                    },
-                    |_| {
-                        let _ = slint::quit_event_loop();
-                    },
-                );
-                later(200, || {});
-            },
-        );
+        tray::close();
         slint::CloseRequestResponse::KeepWindowShown
     });
 
@@ -1398,7 +1415,32 @@ fn main() {
             }
         });
     }
-    ui_.run().expect(tr("error en la ventana"));
+    // pruebas: MCST_CLICK=<x>,<y>[,editor|<n>][;…] pulsa esos puntos, uno por segundo desde los 4 s; con «editor», antes abre
+    // encima el editor de ReTerraForged vacío; con un número, gira la rueda esos píxeles en vez de pulsar
+    for (n, v) in std::env::var("MCST_CLICK").unwrap_or_default().split(';').map(String::from).enumerate() {
+        slint::Timer::single_shot(std::time::Duration::from_secs(4 + n as u64), move || {
+            use slint::platform::{PointerEventButton, WindowEvent};
+            let p: Vec<&str> = v.split(',').collect();
+            let (Some(x), Some(y)) = (p.first().and_then(|n| n.parse().ok()), p.get(1).and_then(|n| n.parse().ok())) else { return };
+            if p.get(2) == Some(&"editor") {
+                ui().global::<Rtf>().set_open(true);
+            }
+            let wheel: Option<f32> = p.get(2).and_then(|n| n.parse().ok());
+            later(300, move || {
+                let position = slint::LogicalPosition::new(x, y);
+                let u = ui();
+                let w = u.window();
+                w.dispatch_event(WindowEvent::PointerMoved { position });
+                if let Some(delta_y) = wheel {
+                    w.dispatch_event(WindowEvent::PointerScrolled { position, delta_x: 0.0, delta_y });
+                    return;
+                }
+                w.dispatch_event(WindowEvent::PointerPressed { position, button: PointerEventButton::Left });
+                w.dispatch_event(WindowEvent::PointerReleased { position, button: PointerEventButton::Left });
+            });
+        });
+    }
+    ui_.show().and_then(|_| slint::run_event_loop_until_quit()).expect(tr("error en la ventana"));
     rtf::shutdown();
     save_settings();
 }

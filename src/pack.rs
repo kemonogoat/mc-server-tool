@@ -3,6 +3,7 @@
 
 use crate::i18n::tr;
 use crate::trf;
+use crate::core::Loader;
 use crate::mods;
 use crate::util::*;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -228,6 +229,10 @@ pub fn classify(mods_dir: &Path, files: &[PathBuf]) -> Vec<(Side, String)> {
                 if c == "optional" && s == "required" {
                     return (Side::Server, tr("Modrinth: el cliente no lo necesita").into());
                 }
+                // «opcional» en el servidor suele querer decir que ahí no hace nada
+                if c == "required" && s == "optional" && mods::is_known_client(&mods::read(p).modid) {
+                    return (Side::Client, tr("solo gráficos, sonido o interfaz").into());
+                }
                 return (Side::Both, String::new());
             }
             let i = mods::read(p);
@@ -246,6 +251,19 @@ pub fn classify(mods_dir: &Path, files: &[PathBuf]) -> Vec<(Side, String)> {
         out[i].0 == Side::Server && !info[i].modid.is_empty() && (0..out.len()).any(|j| out[j].0 == Side::Both && info[j].needs.iter().any(|n| !n.clash && n.modid == info[i].modid))
     }) {
         out[i] = (Side::Both, String::new());
+    }
+    // y una librería que el servidor no exige y solo piden mods de cliente se va con ellos (Creative Core con AmbientSounds)
+    let optional: Vec<bool> = hashes.iter().map(|h| mr.get(h).is_some_and(|m| m.client == "required" && m.server == "optional")).collect();
+    while let Some(i) = (0..out.len()).find(|&i| {
+        let wants = |j: usize| j != i && info[j].needs.iter().any(|n| !n.clash && n.modid == info[i].modid);
+        out[i].0 == Side::Both
+            && optional[i]
+            && !info[i].modid.is_empty()
+            && !saved.contains_key(&plain_name(&files[i]))
+            && (0..out.len()).any(|j| wants(j) && out[j].0 == Side::Client)
+            && !(0..out.len()).any(|j| wants(j) && out[j].0 != Side::Client)
+    }) {
+        out[i] = (Side::Client, tr("solo lo usan mods de cliente").into());
     }
     out
 }
@@ -363,29 +381,153 @@ pub fn write_manifest(dir: &Path, pack: &ClientPack) {
 
 /// Zip para clientes: mods/ (+ resourcepacks y lo que el modpack trae solo para clientes).
 pub fn export_client_pack(dir: &Path, name: &str) -> Res<PathBuf> {
+    let out = pack_dir(dir)?.join(format!("{}-clientes.zip", safe_name(name)));
+    write_pack(dir, &out, "", &[], &HashSet::new())?;
+    Ok(out)
+}
+
+/// Instancia completa (versión de Minecraft, loader y mods), en dos archivos porque cada launcher abre el suyo:
+/// .mrpack (Prism y Modrinth) y .zip (CurseForge). El .mrpack apunta a los mods que están en Modrinth, así el launcher
+/// los baja de allí y no avisa de que son desconocidos; el .zip los lleva todos dentro.
+pub fn export_instance(dir: &Path, name: &str) -> Res<Vec<PathBuf>> {
+    let meta = crate::core::load_meta(dir);
+    let mc = meta.get("mc").cloned().ok_or(tr("no sé la versión de Minecraft de este servidor"))?;
+    let loader = Loader::from_id(meta.get("loader").map(String::as_str).unwrap_or("VANILLA"));
+    let ver = if loader.modded() { Some(loader_version(dir, loader, &mc).ok_or(tr("no encuentro la versión del loader de este servidor"))?) } else { None };
+    let (files, linked) = modrinth_files(dir);
+    let [mr_head, cf_head] = instance_heads(name, &mc, loader, ver.as_deref(), files);
+    let base = pack_dir(dir)?;
+    let mr = base.join(format!("{}.mrpack", safe_name(name)));
+    let cf = base.join(format!("{}-curseforge.zip", safe_name(name)));
+    write_pack(dir, &mr, "overrides/", &[mr_head], &linked)?;
+    write_pack(dir, &cf, "overrides/", &[cf_head], &HashSet::new())?;
+    Ok(vec![mr, cf])
+}
+
+/// Los mods del pack que Modrinth conoce, como los pide su índice, y sus nombres.
+fn modrinth_files(dir: &Path) -> (Vec<serde_json::Value>, HashSet<String>) {
+    let mods = client_pack(dir).mods;
+    let hashes: Vec<String> = mods.iter().map(|m| sha1_of(&m.0)).collect();
+    let known = modrinth(&hashes);
+    let (mut files, mut names) = (Vec::new(), HashSet::new());
+    for ((p, n, _, _), h) in mods.iter().zip(&hashes) {
+        let Some(url) = known.get(h).map(|m| &m.url).filter(|u| u.starts_with("https://cdn.modrinth.com/")) else { continue };
+        let (Some(sha512), Ok(md)) = (sha512_of(p), fs::metadata(p)) else { continue };
+        if names.insert(n.clone()) {
+            files.push(serde_json::json!({ "path": format!("mods/{n}"), "hashes": { "sha1": h, "sha512": sha512 }, "downloads": [url], "fileSize": md.len() }));
+        }
+    }
+    (files, names)
+}
+
+fn sha512_of(p: &Path) -> Option<String> {
+    use sha2::Digest;
+    let mut h = sha2::Sha512::new();
+    let mut f = fs::File::open(p).ok()?;
+    let mut buf = vec![0u8; 1 << 16];
+    loop {
+        match f.read(&mut buf).ok()? {
+            0 => break,
+            n => h.update(&buf[..n]),
+        }
+    }
+    Some(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// Los dos índices: el de Modrinth, con lo que se descarga, y el de CurseForge, que lo lleva todo dentro.
+fn instance_heads(name: &str, mc: &str, loader: Loader, ver: Option<&str>, files: Vec<serde_json::Value>) -> [(&'static str, String); 2] {
+    let version = chrono::Local::now().format("%Y.%m.%d").to_string();
+    let mut deps = serde_json::json!({ "minecraft": mc });
+    let mut loaders = Vec::new();
+    if let Some(v) = ver {
+        let (mr, cf) = match loader {
+            Loader::NeoForge => ("neoforge", "neoforge"),
+            Loader::Forge => ("forge", "forge"),
+            Loader::Quilt => ("quilt-loader", "quilt"),
+            _ => ("fabric-loader", "fabric"),
+        };
+        deps[mr] = v.into();
+        loaders.push(serde_json::json!({ "id": format!("{cf}-{v}"), "primary": true }));
+    }
+    let mr = serde_json::json!({ "formatVersion": 1, "game": "minecraft", "versionId": version, "name": name, "files": files, "dependencies": deps });
+    let cf = serde_json::json!({
+        "minecraft": { "version": mc, "modLoaders": loaders }, "manifestType": "minecraftModpack", "manifestVersion": 1,
+        "name": name, "version": version, "author": "", "files": [], "overrides": "overrides",
+    });
+    let text = |v| serde_json::to_string_pretty(&v).unwrap_or_default();
+    [("modrinth.index.json", text(mr)), ("manifest.json", text(cf))]
+}
+
+/// Versión del loader instalado en el servidor, sin la de Minecraft delante.
+fn loader_version(dir: &Path, loader: Loader, mc: &str) -> Option<String> {
+    let folders = |p: &str| {
+        let mut v: Vec<String> = fs::read_dir(dir.join(p)).into_iter().flatten().flatten().filter(|e| e.path().is_dir()).map(|e| e.file_name().to_string_lossy().to_string()).collect();
+        v.sort_by(|a, b| cmp_ver(b, a));
+        v.into_iter().next()
+    };
+    let meta = crate::core::load_meta(dir);
+    // la que de verdad se arranca, por si quedan carpetas de versiones viejas
+    let started = |k: &str| {
+        let args = meta.get("unixArgs").or(meta.get("winArgs"))?.replace('\\', "/");
+        Some(args.split(k).nth(1)?.split('/').next()?.to_string())
+    };
+    let bare = |v: String| v.strip_prefix(&format!("{mc}-")).map(String::from).unwrap_or(v);
+    match loader {
+        Loader::NeoForge => started("net/neoforged/neoforge/").or_else(|| started("net/neoforged/forge/")).or_else(|| folders("libraries/net/neoforged/neoforge")).map(bare),
+        Loader::Forge => started("net/minecraftforge/forge/").or_else(|| meta.get("jar").and_then(|j| forge_jar(j, mc))).or_else(|| folders("libraries/net/minecraftforge/forge")).map(bare),
+        Loader::Quilt => folders("libraries/org/quiltmc/quilt-loader"),
+        Loader::Fabric => fabric_jar(&dir.join(meta.get("jar").map(String::as_str).unwrap_or("server.jar"))).or_else(|| folders("libraries/net/fabricmc/fabric-loader")),
+        _ => None,
+    }
+}
+
+/// `forge-1.16.5-36.2.39.jar` → `36.2.39` (los Forge que se arrancan con -jar).
+fn forge_jar(jar: &str, mc: &str) -> Option<String> {
+    let v = jar.strip_prefix("forge-")?.strip_suffix(".jar")?.strip_prefix(mc)?.strip_prefix('-')?;
+    Some(v.trim_end_matches("-universal").to_string())
+}
+
+/// El lanzador de Fabric lleva apuntada su versión.
+fn fabric_jar(jar: &Path) -> Option<String> {
+    let mut z = zip::ZipArchive::new(fs::File::open(jar).ok()?).ok()?;
+    let mut t = String::new();
+    z.by_name("install.properties").ok()?.read_to_string(&mut t).ok()?;
+    t.lines().find_map(|l| l.strip_prefix("fabric-loader-version=")).map(|v| v.trim().to_string())
+}
+
+fn pack_dir(dir: &Path) -> Res<PathBuf> {
+    let d = dir.join("client-pack");
+    fs::create_dir_all(&d).ctx(tr("no pude crear client-pack"))?;
+    Ok(d)
+}
+
+/// Escribe el pack: `heads` en la raíz y lo demás bajo `prefix`, sin los mods de `linked` (se descargan aparte).
+fn write_pack(dir: &Path, out: &Path, prefix: &str, heads: &[(&str, String)], linked: &HashSet<String>) -> Res<()> {
     let pack = client_pack(dir);
-    let out_dir = dir.join("client-pack");
-    fs::create_dir_all(&out_dir).ctx(tr("no pude crear client-pack"))?;
-    let out = out_dir.join(format!("{}-clientes.zip", safe_name(name)));
-    let f = fs::File::create(&out).ctx(tr("no pude crear el zip"))?;
+    let tmp = out.with_extension("part");
+    let f = fs::File::create(&tmp).ctx(tr("no pude crear el zip"))?;
     let mut z = zip::ZipWriter::new(io::BufWriter::new(f));
     let stored = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored).large_file(true);
+    let deflate = stored.compression_method(zip::CompressionMethod::Deflated);
+    for (n, text) in heads {
+        z.start_file(*n, deflate).ctx("zip")?;
+        z.write_all(text.as_bytes()).ctx("zip")?;
+    }
     let mut names = HashSet::new();
     let total = pack.mods.len() as i64;
     for (i, (p, n, _, _)) in pack.mods.iter().enumerate() {
         progress(tr("Empaquetando mods"), i as u64, total);
-        if !names.insert(n.clone()) {
+        if !names.insert(n.clone()) || linked.contains(n) {
             continue;
         }
-        z.start_file(format!("mods/{n}"), stored).ctx("zip")?;
+        z.start_file(format!("{prefix}mods/{n}"), stored).ctx("zip")?;
         io::copy(&mut fs::File::open(p).ctx(tr("no pude leer un mod"))?, &mut z).ctx("zip")?;
     }
     if modsyncer_fits(dir) && names.insert(MODSYNCER_NAME.to_string()) {
-        z.start_file(format!("mods/{MODSYNCER_NAME}"), stored).ctx("zip")?;
+        z.start_file(format!("{prefix}mods/{MODSYNCER_NAME}"), stored).ctx("zip")?;
         z.write_all(MODSYNCER).ctx("zip")?;
     }
-    let deflate = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated).large_file(true);
-    for (base, prefix) in [(dir.join("modsyncer").join("resourcepacks"), "resourcepacks/"), (dir.join("modsyncer").join("client-overrides"), "")] {
+    for (base, sub) in [(dir.join("modsyncer").join("resourcepacks"), "resourcepacks/"), (dir.join("modsyncer").join("client-overrides"), "")] {
         let mut st = vec![base.clone()];
         while let Some(d) = st.pop() {
             for e in fs::read_dir(&d).into_iter().flatten().flatten() {
@@ -394,17 +536,17 @@ pub fn export_client_pack(dir: &Path, name: &str) -> Res<PathBuf> {
                     st.push(p);
                     continue;
                 }
-                let rel = format!("{prefix}{}", p.strip_prefix(&base).unwrap_or(&p).to_string_lossy().replace('\\', "/"));
+                let rel = format!("{sub}{}", p.strip_prefix(&base).unwrap_or(&p).to_string_lossy().replace('\\', "/"));
                 if rel.starts_with("mods/") && names.contains(rel.trim_start_matches("mods/")) {
                     continue;
                 }
-                z.start_file(rel, deflate).ctx("zip")?;
+                z.start_file(format!("{prefix}{rel}"), deflate).ctx("zip")?;
                 io::copy(&mut fs::File::open(&p).ctx(tr("no pude leer"))?, &mut z).ctx("zip")?;
             }
         }
     }
     z.finish().ctx(tr("no pude cerrar el zip"))?;
-    Ok(out)
+    fs::rename(&tmp, out).ctx(tr("no pude crear el zip"))
 }
 
 // ───────────────────────────── importar ─────────────────────────────
@@ -810,4 +952,29 @@ pub fn import_datapacks(dest: &Path, inputs: Vec<PathBuf>) -> Res<Report> {
         }
     }
     Ok(rep)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn indices_de_la_instancia() {
+        let h = instance_heads("Mi server", "1.21.1", Loader::NeoForge, Some("21.1.268"), vec![serde_json::json!({"path": "mods/a.jar"})]);
+        let v: Vec<serde_json::Value> = h.iter().map(|(_, t)| serde_json::from_str(t).unwrap()).collect();
+        assert_eq!((h[0].0, h[1].0), ("modrinth.index.json", "manifest.json"));
+        assert_eq!(v[0]["dependencies"], serde_json::json!({"minecraft": "1.21.1", "neoforge": "21.1.268"}));
+        assert_eq!(v[1]["minecraft"]["modLoaders"][0]["id"], "neoforge-21.1.268");
+        assert_eq!(v[1]["overrides"], "overrides");
+        assert_eq!((v[0]["files"][0]["path"].as_str(), v[1]["files"].as_array().unwrap().len()), (Some("mods/a.jar"), 0));
+        let h = instance_heads("x", "1.20.1", Loader::Fabric, Some("0.16.9"), Vec::new());
+        assert!(h[0].1.contains("\"fabric-loader\": \"0.16.9\"") && h[1].1.contains("fabric-0.16.9"));
+    }
+
+    #[test]
+    fn version_de_forge_antiguo() {
+        assert_eq!(forge_jar("forge-1.16.5-36.2.39.jar", "1.16.5").as_deref(), Some("36.2.39"));
+        assert_eq!(forge_jar("forge-1.12.2-14.23.5.2859-universal.jar", "1.12.2").as_deref(), Some("14.23.5.2859"));
+        assert_eq!(forge_jar("server.jar", "1.16.5"), None);
+    }
 }

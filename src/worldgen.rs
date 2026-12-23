@@ -4,7 +4,7 @@
 //! El editor (`rtf.rs`) solo decide y guarda; aquí se instalan los mods, el terreno, el resource pack de
 //! Stardust Labs (opcional, por modSyncer), el espaciado de estructuras, el punto de aparición y la pregeneración.
 
-use crate::core::Loader;
+use crate::core::{Gc, Loader, Provider};
 use crate::fallen;
 use crate::i18n::tr;
 use crate::trf;
@@ -250,10 +250,10 @@ pub fn maybe_available(mc: &str, loader: Loader) -> HashSet<String> {
 }
 
 /// Por qué este equipo no puede usar el módulo de GPU de C2ME (None: puede).
-pub fn gpu_block(dir: &Path) -> Option<&'static str> {
-    let java: i32 = crate::server::of(dir).meta().get("javaMajor").and_then(|j| j.parse().ok()).unwrap_or(0);
-    if java < 25 {
-        return Some(tr("necesita Java 25"));
+pub fn gpu_block() -> Option<&'static str> {
+    // pruebas: MCST_OPENCL da el driver por bueno
+    if std::env::var("MCST_OPENCL").is_ok() {
+        return None;
     }
     // el de Mesa (rusticl) puede generar terreno corrupto: no cuenta como compatible
     #[cfg(target_os = "linux")]
@@ -263,6 +263,36 @@ pub fn gpu_block(dir: &Path) -> Option<&'static str> {
     #[cfg(not(any(target_os = "linux", windows)))]
     let driver = false;
     (!driver).then(|| tr("tu gráfica no tiene un driver OpenCL compatible"))
+}
+
+/// Ese módulo pide Java 25: la del mismo proveedor que ya usa el servidor (None: ya la tiene).
+pub fn gpu_java(dir: &Path) -> Option<Provider> {
+    let m = crate::core::load_meta(dir);
+    if m.get("javaMajor").and_then(|j| j.parse::<i32>().ok()).unwrap_or(0) >= 25 {
+        return None;
+    }
+    let exe = crate::core::java_exe_of(dir, &m);
+    let exe = fs::canonicalize(&exe).unwrap_or(exe);
+    let vendor = exe.parent().and_then(Path::parent).map(crate::core::java_vendor).unwrap_or_default();
+    Some(provider_of(&vendor))
+}
+
+/// Los que la app no descarga (Oracle, Microsoft…) pasan a Temurin.
+fn provider_of(vendor: &str) -> Provider {
+    match vendor {
+        "GraalVM" => Provider::Graal,
+        "Zulu" => Provider::Zulu,
+        _ => Provider::Temurin,
+    }
+}
+
+/// Pone Java 25 en el servidor conservando su RAM y su recolector.
+fn install_java25(dir: &Path, prov: Provider) -> Res<()> {
+    let m = crate::core::load_meta(dir);
+    let java = crate::core::download_java(prov, 25)?;
+    let ram = m.get("ramMb").and_then(|r| r.parse().ok()).unwrap_or(4096);
+    let gc = if m.get("gc").is_some_and(|g| g == "ZGC") { Gc::Zgc } else { Gc::Aikar };
+    crate::core::reconfigure(dir, java, ram, gc)
 }
 
 // ───────────────────────────── descargas de Modrinth ─────────────────────────────
@@ -669,12 +699,20 @@ pub fn generate(world: String) {
     task(
         &trf!("Creando «{}»", world),
         move || {
-            let blocked = gpu_block(&dir2).is_some();
             let mut want = d.mods.clone();
-            if blocked {
-                want.remove("c2me-ocl");
+            let mut no_java = None;
+            if want.contains("c2me-ocl") {
+                if gpu_block().is_some() {
+                    want.remove("c2me-ocl");
+                } else if let Some(p) = gpu_java(&dir2) {
+                    if let Err(e) = install_java25(&dir2, p) {
+                        want.remove("c2me-ocl");
+                        no_java = Some(format!("C2ME OpenCL ({} 25: {e})", p.label()));
+                    }
+                }
             }
             let mut failed = apply(&dir2, &want, |_| true);
+            failed.extend(no_java);
             if d.kind == Kind::Rtf {
                 rename_mod(&dir2, "reterraforged", true)?;
             } else {
@@ -724,6 +762,8 @@ pub fn generate(world: String) {
         },
         move |ok| {
             crate::pages::load_worlds();
+            // la Java pudo cambiar
+            crate::update_header();
             if !ok {
                 return;
             }
@@ -924,6 +964,13 @@ fn write_pack(out: &Path, sets: &BTreeMap<String, Value>) -> Res<()> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn java_25_del_mismo_proveedor() {
+        assert_eq!(provider_of("GraalVM"), Provider::Graal);
+        assert_eq!(provider_of("Zulu"), Provider::Zulu);
+        assert_eq!(provider_of("Oracle"), Provider::Temurin);
+    }
+
     use super::*;
 
     #[test]

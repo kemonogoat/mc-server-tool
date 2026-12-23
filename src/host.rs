@@ -114,7 +114,7 @@ pub fn port_of(dir: &Path) -> u16 {
     get_prop(&dir.join("server.properties"), "server-port", "25565").trim().parse().unwrap_or(25565)
 }
 
-fn with_port(ip: &str, port: u16) -> String {
+pub fn with_port(ip: &str, port: u16) -> String {
     if port == 25565 {
         ip.to_string()
     } else {
@@ -413,7 +413,7 @@ fn playit(dir: &Path, port: u16) -> Res<String> {
 fn tailscale(dir: &Path, _port: u16) -> Res<String> {
     let port = port_of(dir);
     // ya instalado y con sesión en el sistema
-    for exe in [PathBuf::from("tailscale"), PathBuf::from(r"C:\Program Files\Tailscale\tailscale.exe")] {
+    for exe in system_tailscale() {
         if let Some(ip) = output(&exe, &["ip", "-4"]).and_then(|o| o.lines().next().map(String::from)).filter(|l| !l.is_empty()) {
             return Ok(with_port(&ip, port));
         }
@@ -434,6 +434,12 @@ fn tailscale(dir: &Path, _port: u16) -> Res<String> {
         let d = hosts_dir().join("tailscale");
         let _ = fs::create_dir_all(&d);
         let (cli, daemon) = (d.join("tailscale"), d.join("tailscaled"));
+        // el nuestro solo si ya se usaba antes o si no hay otro
+        if !daemon.is_file() {
+            if let Some(r) = system_login(dir, port) {
+                return r;
+            }
+        }
         if !cli.is_file() || !daemon.is_file() {
             let j = get_json("https://pkgs.tailscale.com/stable/?mode=json")?;
             let file = json_str(&j["Tarballs"][arch()]);
@@ -491,6 +497,34 @@ fn tailscale(dir: &Path, _port: u16) -> Res<String> {
     note(dir, tr("Tailscale: iniciando sesión…"), "");
     let mut c = Command::new(&cli);
     c.args(&base).args(["up", "--hostname=mc-server-tool", "--accept-dns=false", "--timeout=15m"]);
+    let i = login(dir, c)?.then(|| ip(&cli)).flatten();
+    i.map(|i| with_port(&i, port)).ok_or_else(|| tr("Tailscale: no se completó el inicio de sesión. Vuelve a elegir Tailscale para reintentar.").to_string())
+}
+
+fn system_tailscale() -> [PathBuf; 2] {
+    [PathBuf::from("tailscale"), PathBuf::from(r"C:\Program Files\Tailscale\tailscale.exe")]
+}
+
+/// Tailscale instalado en el sistema pero apagado o sin sesión: se enciende ese, en vez de crear otro equipo en la red.
+/// En Linux hace falta la contraseña de administrador. `None`: no está instalado.
+fn system_login(dir: &Path, port: u16) -> Option<Res<String>> {
+    let cli = PathBuf::from("tailscale");
+    if WIN || output(&cli, &["version"]).is_none() {
+        return None;
+    }
+    note(dir, tr("Tailscale ya está instalado, pero apagado o sin sesión: acepta la contraseña de administrador para conectarlo."), "");
+    let mut c = Command::new("pkexec");
+    c.args(["sh", "-c", "command -v systemctl >/dev/null && systemctl enable --now tailscaled; exec tailscale up --timeout=15m"]);
+    let ok = login(dir, c);
+    let ip = output(&cli, &["ip", "-4"]).and_then(|o| o.lines().next().map(String::from)).filter(|l| !l.is_empty());
+    Some(match (ok, ip) {
+        (Ok(true), Some(i)) => Ok(with_port(&i, port)),
+        _ => err(tr("Tailscale está instalado pero no se pudo conectar. Ejecuta «sudo tailscale up» en una terminal y vuelve a elegirlo.")),
+    })
+}
+
+/// Lanza `tailscale up`, abre el enlace de inicio de sesión si lo pide y espera. `true` si terminó bien.
+fn login(dir: &Path, mut c: Command) -> Res<bool> {
     let mut child = quiet(&mut c).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().ctx(tr("no pude ejecutar tailscale"))?;
     let streams: Vec<Box<dyn std::io::Read + Send>> = vec![Box::new(child.stdout.take().unwrap()), Box::new(child.stderr.take().unwrap())];
     for s in streams {
@@ -504,8 +538,7 @@ fn tailscale(dir: &Path, _port: u16) -> Res<String> {
             }
         });
     }
-    let _ = child.wait();
-    ip(&cli).map(|i| with_port(&i, port)).ok_or_else(|| tr("Tailscale: no se completó el inicio de sesión. Vuelve a elegir Tailscale para reintentar.").to_string())
+    Ok(child.wait().is_ok_and(|s| s.success()))
 }
 
 fn walkdir(d: &Path) -> Vec<PathBuf> {

@@ -54,6 +54,8 @@ MCST_LIVE=/ruta/vacía cargo test create_start_stop -- --ignored --nocapture
 | `MCST_OPEN=draft`, `MCST_OPEN=generate` | Configura o crea el mundo guardado `MCST_WORLD`; con `MCST_START` enciende el servidor al acabar. |
 | `MCST_NW_TYPE`, `MCST_RTF_NEW` | Con `MCST_OPEN=world`: tipo de mundo elegido (1 ReTerraForged, 2 Epic Terrain) y versión de ReTerraForged que instalar (0 la más nueva). |
 | `MCST_SNAP` | Guarda una captura de la ventana en ese PNG cada 2 s (sirve aunque la ventana esté tapada). |
+| `MCST_CLICK` | `x,y[,editor]`: pulsa ese punto a los 4 s. Con `;` se encadenan varios, uno por segundo. Con `editor`, antes abre encima el editor de ReTerraForged vacío, para comprobar que no deja pasar clics. Con un número en su lugar, gira la rueda esos píxeles en vez de pulsar. |
+| `MCST_OPENCL` | Da por bueno el driver de la gráfica, para probar C2ME OpenCL en equipos que no lo tienen. |
 | `XDG_DATA_HOME` | (Linux) Carpeta de datos alternativa: útil para probar con ajustes limpios. |
 
 ### Servidor falso

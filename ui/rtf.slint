@@ -76,6 +76,8 @@ export global Rtf {
     callback mode-changed(int);
     callback seed-edited(string);
     callback seed-dice();
+    callback seed-back();
+    in property <bool> seed-can-back;
     callback zoom-changed(int);
     callback pan(length, length);
     callback wheel(float);
@@ -312,6 +314,10 @@ component RowView inherits Rectangle {
 
 export component RtfEditor inherits Rectangle {
     background: T.bg;
+    // frena los clics y la rueda en las zonas vacías: si no, llegan a la pantalla de detrás
+    TouchArea {
+        scroll-event(e) => { accept }
+    }
     // ── cabecera ──
     VerticalLayout {
         Rectangle {
@@ -489,6 +495,11 @@ export component RtfEditor inherits Rectangle {
                             text <=> Rtf.seed;
                             mono: true;
                             edited(t) => { Rtf.seed-edited(t); }
+                        }
+                        Btn {
+                            glyph: "undo";
+                            enabled: Rtf.seed-can-back;
+                            clicked => { Rtf.seed-back(); }
                         }
                         Btn {
                             glyph: "reload";

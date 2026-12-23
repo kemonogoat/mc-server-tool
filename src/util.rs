@@ -619,19 +619,6 @@ pub fn total_ram_mb() -> i64 {
     }
 }
 
-/// Primer puerto libre desde 25565 que no esté en `used`.
-pub fn free_port(used: &[i32]) -> i32 {
-    for p in 25565..25665 {
-        if used.contains(&p) {
-            continue;
-        }
-        if std::net::TcpListener::bind(("0.0.0.0", p as u16)).is_ok() {
-            return p;
-        }
-    }
-    25565
-}
-
 pub fn json_str(v: &serde_json::Value) -> String {
     match v {
         serde_json::Value::String(s) => s.clone(),

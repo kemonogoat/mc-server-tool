@@ -434,6 +434,8 @@ struct PresetInfo {
     id: String,
     name: String,
     values: Map<String, Value>,
+    /// Con la que se guardó (solo los propios).
+    seed: Option<String>,
 }
 
 struct Ed {
@@ -449,6 +451,8 @@ struct Ed {
     /// Mods con versión para este servidor (None: todavía preguntando).
     avail: Option<HashSet<String>>,
     gpu_block: Option<&'static str>,
+    /// La Java 25 que hará falta para ese módulo (None: el servidor ya la usa).
+    gpu_java: Option<crate::core::Provider>,
     spacing: f64,
     spawn: Option<(i32, i32)>,
     gen: u64,
@@ -476,6 +480,10 @@ struct Ed {
     /// Punto de aparición que propone el mapa si no se elige otro.
     auto_spawn: Option<(i32, i32)>,
     seed_text: String,
+    /// Las anteriores, para volver atrás.
+    seeds: Vec<String>,
+    /// Se está escribiendo una a mano: la anterior ya está en `seeds`.
+    typing_seed: bool,
     /// Lo último escrito en STATE_FILE.
     kept: String,
     /// Ya es un mundo guardado: no queda nada a medias.
@@ -562,8 +570,14 @@ pub fn init() {
                 e.base = p.id.clone();
                 e.values = p.values.clone();
                 e.base_values = p.values.clone();
+                // los propios vuelven con su semilla
+                if let Some(seed) = p.seed.clone().filter(|t| *t != e.seed_text) {
+                    remember_seed(e);
+                    put_seed(e, seed);
+                }
             }
         });
+        show_seed();
         g().set_preset_mine(ed(|e| e.base.starts_with(presets::MINE)).unwrap_or(false));
         build_rows();
         render();
@@ -600,19 +614,34 @@ pub fn init() {
     });
     r.on_seed_edited(|t| {
         let n = parse_seed(&t);
-        ed(|e| e.seed_text = t.trim().to_string());
+        ed(|e| {
+            if !e.typing_seed {
+                remember_seed(e);
+                e.typing_seed = true;
+            }
+            e.seed_text = t.trim().to_string();
+        });
+        g().set_seed_can_back(true);
         if let Some(n) = n {
             ed(|e| e.seed = n);
             render();
         }
     });
     r.on_seed_dice(|| {
-        let n = random_seed();
         ed(|e| {
-            e.seed = n;
-            e.seed_text = n.to_string();
+            remember_seed(e);
+            put_seed(e, random_seed().to_string());
         });
-        g().set_seed(s(n.to_string()));
+        show_seed();
+        render();
+    });
+    r.on_seed_back(|| {
+        ed(|e| {
+            if let Some(t) = e.seeds.pop() {
+                put_seed(e, t);
+            }
+        });
+        show_seed();
         render();
     });
     r.on_zoom_changed(|z| {
@@ -731,7 +760,8 @@ fn open_with(kind: Kind, from: Option<(String, String, bool)>, draft: Option<Dra
         release: RELEASE.with(|r| r.borrow_mut().take()),
         want,
         avail: None,
-        gpu_block: worldgen::gpu_block(&dir),
+        gpu_block: worldgen::gpu_block(),
+        gpu_java: worldgen::gpu_java(&dir),
         spacing,
         spawn,
         gen,
@@ -758,6 +788,8 @@ fn open_with(kind: Kind, from: Option<(String, String, bool)>, draft: Option<Dra
         shape,
         auto_spawn: None,
         seed_text: seed_text.clone(),
+        seeds: Vec::new(),
+        typing_seed: false,
         kept: String::new(),
         done: false,
         installing: false,
@@ -785,6 +817,7 @@ fn open_with(kind: Kind, from: Option<(String, String, bool)>, draft: Option<Dra
     r.set_mode(e.mode as i32);
     r.set_zoom(e.zoom);
     r.set_seed(s(seed_text));
+    r.set_seed_can_back(false);
     r.set_legend(s(""));
     r.set_area(s(""));
     r.set_ox(0.0);
@@ -994,11 +1027,39 @@ fn on_event(gen: u64, ev: Ev) {
     }
 }
 
+const SEEDS_KEPT: usize = 50;
+
+fn remember_seed(e: &mut Ed) {
+    e.typing_seed = false;
+    if e.seed_text.is_empty() || e.seeds.last() == Some(&e.seed_text) {
+        return;
+    }
+    e.seeds.push(e.seed_text.clone());
+    if e.seeds.len() > SEEDS_KEPT {
+        e.seeds.remove(0);
+    }
+}
+
+fn put_seed(e: &mut Ed, text: String) {
+    if let Some(n) = parse_seed(&text) {
+        e.seed = n;
+    }
+    e.seed_text = text;
+    e.typing_seed = false;
+}
+
+fn show_seed() {
+    if let Some((t, back)) = ed(|e| (e.seed_text.clone(), !e.seeds.is_empty())) {
+        g().set_seed(s(t));
+        g().set_seed_can_back(back);
+    }
+}
+
 /// Uno guardado por el usuario: los ajustes que esta versión del mod conozca, sobre los de «Predeterminado».
-fn my_preset(def: &Map<String, Value>, name: &str, saved: Map<String, Value>) -> PresetInfo {
+fn my_preset(def: &Map<String, Value>, saved: presets::Mine) -> PresetInfo {
     let mut values = def.clone();
-    values.extend(saved.into_iter().filter(|(k, _)| def.contains_key(k)));
-    PresetInfo { id: format!("{}{name}", presets::MINE), name: trf!("Mío · {}", name), values }
+    values.extend(saved.values.into_iter().filter(|(k, _)| def.contains_key(k)));
+    PresetInfo { id: format!("{}{}", presets::MINE, saved.name), name: trf!("Mío · {}", saved.name), values, seed: saved.seed }
 }
 
 /// Lista de presets y el elegido, en el selector.
@@ -1019,12 +1080,12 @@ fn show_presets() {
 fn save_preset() {
     let Some(current) = ed(|e| e.base.strip_prefix(presets::MINE).unwrap_or("").to_string()) else { return };
     let def = current.clone();
-    ask(tr("Guardar preset"), tr("Nombre del preset. Guarda los ajustes del terreno y te sale en todos tus servidores."), &def, move |name| {
+    ask(tr("Guardar preset"), tr("Nombre del preset. Guarda los ajustes del terreno y la semilla, y te sale en todos tus servidores."), &def, move |name| {
         let name = name.trim().to_string();
         if name.is_empty() {
             return;
         }
-        if name != current && presets::mine().iter().any(|p| p.0 == name) {
+        if name != current && presets::mine().iter().any(|p| p.name == name) {
             let n = name.clone();
             confirm(&trf!("Ya tienes un preset llamado «{}». ¿Cambiarlo por este?", name), tr("Cambiarlo"), move || store_preset(&n));
         } else {
@@ -1035,9 +1096,9 @@ fn save_preset() {
 
 fn store_preset(name: &str) {
     let res = ed(|e| -> Res<()> {
-        presets::set_mine(name, Some(&e.values))?;
+        presets::set_mine(name, Some((&e.values, &e.seed_text)))?;
         let id = format!("{}{name}", presets::MINE);
-        let p = PresetInfo { id: id.clone(), name: trf!("Mío · {}", name), values: e.values.clone() };
+        let p = PresetInfo { id: id.clone(), name: trf!("Mío · {}", name), values: e.values.clone(), seed: Some(e.seed_text.clone()) };
         match e.presets.iter().position(|p| p.id == id) {
             Some(i) => e.presets[i] = p,
             None => {
@@ -1085,7 +1146,7 @@ fn ready(e: &mut Ed, h: &Value) {
         .as_array()
         .into_iter()
         .flatten()
-        .map(|p| PresetInfo { id: json_str(&p["id"]), name: text(&json_str(&p["name"])), values: p["values"].as_object().cloned().unwrap_or_default() })
+        .map(|p| PresetInfo { id: json_str(&p["id"]), name: text(&json_str(&p["name"])), values: p["values"].as_object().cloned().unwrap_or_default(), seed: None })
         .collect();
     if let Some(def) = e.presets.iter().find(|p| p.id == "default").map(|p| p.values.clone()) {
         // los propios, detrás de los modernos del mod y delante de los antiguos de TerraForged
@@ -1094,10 +1155,10 @@ fn ready(e: &mut Ed, h: &Value) {
             let mut values = def.clone();
             // una versión vieja del mod puede no tener todos los ajustes
             values.extend(o.values().filter(|(k, _)| def.contains_key(*k)).map(|(k, v)| (k.to_string(), v)));
-            PresetInfo { id: o.id.into(), name: (o.name)().into(), values }
+            PresetInfo { id: o.id.into(), name: (o.name)().into(), values, seed: None }
         });
         e.presets.splice(at..at, own);
-        let mine: Vec<PresetInfo> = presets::mine().into_iter().map(|(n, v)| my_preset(&def, &n, v)).collect();
+        let mine: Vec<PresetInfo> = presets::mine().into_iter().map(|p| my_preset(&def, p)).collect();
         e.presets.splice(0..0, mine);
     }
     if let Some(m) = h["enums"].as_object() {
@@ -1277,7 +1338,7 @@ fn paint_map() {
                         continue;
                     }
                     let edge = !inside(ix - 1, iz) || !inside(ix + 1, iz) || !inside(ix, iz - 1) || !inside(ix, iz + 1);
-                    let k = if edge { 0.9 } else { 0.38 };
+                    let k = if edge { 0.75 } else { 0.14 };
                     let i = (iz as usize * m.size + ix as usize) * 4;
                     for (c, red) in [235.0, 30.0, 30.0].into_iter().enumerate() {
                         px[i + c] = (px[i + c] as f32 * (1.0 - k) + red * k) as u8;
@@ -1503,12 +1564,18 @@ fn general_rows(e: &Ed, rows: &mut Vec<RtfRow>, refs: &mut Vec<Ref>) {
         r.value = if want { 1.0 } else { 0.0 };
         r.enabled = blocked.is_none();
         r.link = true;
+        let java = e.gpu_java.filter(|_| m.slug == "c2me-ocl" && blocked.is_none()).map(|p| p.label());
         r.text = s(match (blocked, want, have) {
+            (None, true, _) if java.is_some() => trf!("se instala al crear el mundo, con {} 25", java.unwrap_or_default()),
+            (None, false, false) if java.is_some() => trf!("también instala {} 25", java.unwrap_or_default()),
+            (b, w, h) => match (b, w, h) {
             (Some(why), ..) => why,
             (_, true, true) => tr("instalado"),
             (_, true, false) => tr("se instala al crear el mundo"),
             (_, false, true) => tr("se quita al crear el mundo"),
             _ => "",
+            }
+            .to_string(),
         });
         r.desc = s((m.desc)());
         push(r, Ref::Mod(m.slug));
@@ -1790,9 +1857,22 @@ fn toggle(i: i32) {
             if m == "c2me-ocl" && ed(|e| e.gpu_block.is_some()).unwrap_or(true) {
                 return;
             }
-            ed(|e| worldgen::flip(&mut e.want, m));
-            refresh_general();
-            apply_preview();
+            let flip = move || {
+                ed(|e| worldgen::flip(&mut e.want, m));
+                refresh_general();
+                apply_preview();
+            };
+            match ed(|e| e.gpu_java.filter(|_| m == "c2me-ocl" && !e.want.contains(m))).flatten() {
+                Some(p) => {
+                    let text = trf!("C2ME OpenCL necesita Java 25. Al crear el mundo se instalará {} 25 y este servidor pasará a usarla. Tu Java actual no se borra.", p.label());
+                    dialog("C2ME OpenCL", &text, &[tr("Activar"), tr("Cancelar")], -1, None, move |b, _| {
+                        if b == 0 {
+                            flip();
+                        }
+                    });
+                }
+                None => flip(),
+            }
         }
         _ => {}
     }
