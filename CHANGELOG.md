@@ -2,7 +2,7 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); las versiones siguen [SemVer](https://semver.org/lang/es/).
 
-## [Sin publicar]
+## [4.13.0] — 2026-12-22
 
 ### Añadido
 - Fallen Cities instala también los mods de sus trenes: Steam 'n' Rails (desde la 0.3.0) y FramedBlocks. Copia además los trenes y estaciones que tengas en `fallencities/`.
