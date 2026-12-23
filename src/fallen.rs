@@ -38,6 +38,8 @@ const CARS: [(&str, &str); 9] = [
     ("rpl", "ritchiesprojectilelib"),
     ("create-big-cannons", "createbigcannons"),
 ];
+/// Los de sus trenes y su estación. Sin ellos usa unos más sencillos.
+const TRAINS: [(&str, &str); 3] = [("copycats", "copycats"), ("create-steam-n-rails-1.21.1", "railways"), ("framedblocks", "framedblocks")];
 
 pub fn fits(mc: &str, loader: Loader) -> bool {
     mc == MC && loader == Loader::NeoForge
@@ -289,7 +291,7 @@ fn put(dir: &Path, tmp: &Path) -> Res<Option<String>> {
         }
     }
 
-    // edificios y vehículos del usuario: son de otros autores y no van ni en el mod ni en la app
+    // edificios, vehículos y trenes del usuario: son de otros autores y no van ni en el mod ni en la app
     let mut bad = Vec::new();
     let own = app_dir().join(PAT);
     if own.is_dir() {
@@ -302,6 +304,9 @@ fn put(dir: &Path, tmp: &Path) -> Res<Option<String>> {
     if let Err(e) = Plan::make(dir, &CARS, &[], &until).and_then(|p| p.apply(dir)) {
         bad.push(trf!("Mods de los coches de Fallen Cities ({})", e));
     }
+    if let Err(e) = Plan::make(dir, &TRAINS, &[], &until).and_then(|p| p.apply(dir)) {
+        bad.push(trf!("Mods de los trenes de Fallen Cities ({})", e));
+    }
     Ok((!bad.is_empty()).then(|| bad.join("\n")))
 }
 
@@ -312,7 +317,7 @@ pub fn wake(dir: &Path) -> Res<()> {
         return Ok(());
     }
     let have = jars(dir);
-    for (_, id) in NEEDED.iter().chain(&CARS) {
+    for (_, id) in NEEDED.iter().chain(&CARS).chain(&TRAINS) {
         if let Some(j) = have.iter().find(|j| j.id == *id).filter(|j| !j.on) {
             enable(&j.path)?;
         }

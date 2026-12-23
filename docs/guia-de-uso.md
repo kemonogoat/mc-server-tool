@@ -208,11 +208,11 @@ Para la vista previa, la app arranca tu servidor en un modo especial que no abre
 
 [Fallen Cities](https://github.com/kemonogoat/FallenCities) genera ciudades abandonadas enormes. Solo existe para **NeoForge 1.21.1**, así que en otros servidores no sale en la lista. Úsalo en mundos nuevos.
 
-- **Qué instala:** el mod, los tres que necesita para arrancar (Create, Create Deco y Another Furniture) y los de sus coches (Create Aeronautics, Sable, Copycats+, Create: Connected, Create: Diesel Generators, Create Crafts & Additions, Drive By Wire y Create Big Cannons), con sus dependencias. Los que ya tengas desactivados se activan. Al desmarcarlo solo se desactiva Fallen Cities.
+- **Qué instala:** el mod, los tres que necesita para arrancar (Create, Create Deco y Another Furniture) y los de sus coches (Create Aeronautics, Sable, Copycats+, Create: Connected, Create: Diesel Generators, Create Crafts & Additions, Drive By Wire y Create Big Cannons) y los de sus trenes (Steam 'n' Rails, desde la 0.3.0, y FramedBlocks), con sus dependencias. Los que ya tengas desactivados se activan. Al desmarcarlo solo se desactiva Fallen Cities.
 - **De dónde sale:** de la última versión de [su repositorio](https://github.com/kemonogoat/FallenCities), sin necesidad de cuenta. Sin conexión con GitHub, deja `FallenCities-1.21.1-<versión>.jar` en tu carpeta de Descargas.
 - **Tus jugadores** necesitan los mismos mods: modSyncer se los envía, y Fallen Cities lo reciben directamente del servidor. Si usan Sodium, Sable les pide la 0.8.14 o posterior.
 - **NeoForge:** los mods de los coches piden una versión reciente (21.1.248 o posterior). Si la del servidor es más antigua, la app lo dice: lo más fácil es crear un servidor nuevo, que lleva la última. Sin ellos las ciudades funcionan, pero no salen coches.
-- **Edificios y vehículos propios:** lo que haya en `fallencities/packs/` y `fallencities/vehicles/`, dentro de la [carpeta de la aplicación](archivos.md#carpeta-de-la-aplicación), se copia a `config/fallencities/` del servidor sin cambiar lo que ya esté.
+- **Edificios, vehículos, trenes y estaciones propios:** lo que haya en `fallencities/packs/`, `vehicles/`, `trains/` y `stations/`, dentro de la [carpeta de la aplicación](archivos.md#carpeta-de-la-aplicación), se copia a `config/fallencities/` del servidor sin cambiar lo que ya esté.
 
 ## Configs
 

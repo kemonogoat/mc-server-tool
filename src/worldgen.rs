@@ -128,7 +128,7 @@ pub static MODS: [Complement; 18] = [
     c("Dungeons and Taverns", "dungeons-and-taverns", "dungeonsandtaverns", || tr("Tabernas, mazmorras y muchas estructuras más para explorar.")),
     c("Towns and Towers", "towns-and-towers", "tandt", || tr("Aldeas y puestos de saqueadores nuevos para cada bioma, y barcos.")),
     c("Explorify", "explorify", "explorify", || tr("Estructuras pequeñas al estilo de vanilla.")),
-    c("Fallen Cities", fallen::SLUG, fallen::PAT, || tr("Ciudades abandonadas enormes: afueras, rascacielos en ruinas, metro y carreteras. Instala también los mods que necesita: Create, Create Deco, Another Furniture y los de sus coches (Create Aeronautics, Sable, Copycats+, Big Cannons…). Tus jugadores también los necesitan (modSyncer se los envía). Solo para 1.21.1 y mundos nuevos.")),
+    c("Fallen Cities", fallen::SLUG, fallen::PAT, || tr("Ciudades abandonadas enormes: afueras, rascacielos en ruinas, metro con trenes y carreteras. Instala también los mods que necesita: Create, Create Deco, Another Furniture y los de sus coches y trenes (Create Aeronautics, Sable, Copycats+, Steam 'n' Rails, FramedBlocks…). Tus jugadores también los necesitan (modSyncer se los envía). Solo para 1.21.1 y mundos nuevos.")),
     c("Dynamic Waters: Flowing Rivers", "dynamic-waters-realistic-flowing-rivers", "dynamicwaters", || tr("Ríos con corriente de verdad. Con ReTerraForged usa los ríos del terreno y solo les pone corriente; con Epic Terrain añade también los suyos. Tus jugadores también lo necesitan (modSyncer se lo envía).")),
     c("Create: Infinite Railways", "create-infinite-railways", "createinfiniterailways", || tr("Una red de trenes por todo el mundo, entre aldeas. Va ajustado para que las vías sigan el suelo y solo haya puentes altos o túneles cuando no quede otra. Instala también Create y Railways Untold, que tus jugadores necesitan. Úsalo solo en mundos nuevos.")),
     c("Railways Untold (Create)", UNTOLD, "railwaysuntold", || tr("Vías de Create que se generan solas por el mundo y pasan por las aldeas. Es lo que hay para tu versión: Infinite Railways todavía no la tiene. Instala también Create; tus jugadores necesitan los dos.")),
@@ -294,6 +294,16 @@ fn versions(project: &str, loader: Option<&str>, mc: &str) -> Res<Vec<Value>> {
     Ok(stable)
 }
 
+/// Proyectos que hacen falta desde cierta versión, aunque sea una beta y haya otra estable más vieja.
+/// A Steam 'n' Rails 0.2 le faltan bloques que usan los trenes de Fallen Cities.
+const AT_LEAST: [(&str, &str); 1] = [("create-steam-n-rails-1.21.1", "0.3.0")];
+
+/// Compara solo los números del principio: «0.3.0-beta.2+neoforge» llega a «0.3.0».
+fn reaches(version: &str, min: &str) -> bool {
+    let n = version.find(|c: char| !c.is_ascii_digit() && c != '.').map_or(version, |i| &version[..i]);
+    cmp_ver(n.trim_end_matches('.'), min).is_ge()
+}
+
 fn main_file(v: &Value) -> Option<&Value> {
     let f = v["files"].as_array()?;
     f.iter().find(|f| f["primary"] == true).or(f.first())
@@ -350,6 +360,12 @@ fn fetch_into(dir: &Path, mc: &str, projects: &[&str], until: Option<&str>, file
             let old: Vec<Value> = vs.iter().filter(|v| json_str(&v["date_published"]) <= *t).cloned().collect();
             if !old.is_empty() {
                 vs = old;
+            }
+        }
+        if let Some((_, min)) = AT_LEAST.iter().find(|(s, _)| *s == p) {
+            let new: Vec<Value> = vs.iter().filter(|v| reaches(&json_str(&v["version_number"]), min)).cloned().collect();
+            if !new.is_empty() {
+                vs = new;
             }
         }
         let pid = json_str(&vs.first().ok_or_else(none)?["project_id"]);
@@ -964,5 +980,7 @@ mod tests {
     fn jars_without_mod_loader() {
         assert!(declares_loader("modLoader = \"javafml\"\nloaderVersion=\"[1,)\"\n[[mods]]\nmodId=\"a\""));
         assert!(!declares_loader("license=\"x\"\n[[mods]]\nmodId=\"a\"\nmodLoader=\"tarde\""));
+        assert!(reaches("0.3.0-beta.2+neoforge-mc1.21.1", "0.3.0") && reaches("0.10.0", "0.3.0"));
+        assert!(!reaches("0.2.1+neoforge-mc1.21.1", "0.3.0"));
     }
 }
