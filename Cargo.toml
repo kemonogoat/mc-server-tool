@@ -1,6 +1,6 @@
 [package]
 name = "mc-server-tool"
-version = "4.14.1"
+version = "4.15.0"
 edition = "2021"
 description = "Crea, configura y administra servidores de Minecraft desde una sola ventana"
 license = "Apache-2.0"
@@ -42,6 +42,8 @@ slint-build = "1.19"
 
 # winit 0.30.13 con un arreglo: en X11 aceptaba los archivos soltados con XdndActionPrivate, que GTK muestra como
 # «no permitido» y no suelta. Aquí responde XdndActionCopy (vendor/winit/src/platform_impl/linux/x11/dnd.rs).
+# En Wayland (KDE, GNOME, Hyprland…) no aceptaba archivos: se añade en linux/wayland/seat/data_device.rs.
+# En Windows se avisa además de por dónde pasa el puntero al arrastrar (windows/drop_handler.rs).
 [patch.crates-io]
 winit = { path = "vendor/winit" }
 

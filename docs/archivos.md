@@ -67,6 +67,7 @@ Además de los archivos normales de Minecraft (`server.properties`, `eula.txt`, 
 | `jar` | Jar del servidor (Vanilla, Paper, Purpur, Fabric, Quilt). |
 | `unixArgs` / `winArgs` | Archivo de argumentos de Forge y NeoForge modernos (`@libraries/…/unix_args.txt`). |
 | `exe` | Ejecutable nativo, sin Java (Calcite). |
+| `plannedWorld` | Mundo creado en **Nuevo mundo** que se genera al encender. |
 | `iconGenerated` | `true` si el icono son las iniciales generadas, no una imagen elegida. |
 
 El comando de arranque se forma así:

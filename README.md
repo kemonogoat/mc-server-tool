@@ -64,8 +64,7 @@ Descarga la última versión de [Releases](https://github.com/kemonogoat/mc-serv
 | Sistema | Archivo | Cómo se usa |
 |---|---|---|
 | Linux (cualquier distro) | `mc-server-tool-linux-x64.AppImage` | `chmod +x` y ábrelo. |
-| Linux | `mc-server-tool-linux-x64.tar.gz` | Extrae y ejecuta `mc-server-tool`. |
-| Windows 10/11 | `mc-server-tool-windows-x64.zip` | Extrae y ejecuta `mc-server-tool.exe`. |
+| Windows 10/11 | `mc-server-tool-windows-x64.exe` | Ábrelo; no se instala. |
 
 No hace falta instalar Java: la herramienta descarga la que necesita cada servidor.
 

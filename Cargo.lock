@@ -2417,7 +2417,7 @@ dependencies = [
 
 [[package]]
 name = "mc-server-tool"
-version = "4.14.1"
+version = "4.15.0"
 dependencies = [
  "chrono",
  "flate2",

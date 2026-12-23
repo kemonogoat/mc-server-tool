@@ -1,5 +1,5 @@
 # Compila el binario de Windows y Linux en cada tag v* o a mano.
-# Con un tag, además publica una release con el .zip de Windows y el .tar.gz y .AppImage de Linux.
+# Con un tag, además publica una release con el .exe de Windows y el .AppImage de Linux.
 name: build
 
 on:
@@ -13,6 +13,9 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    env:
+      # runtime de C++ dentro del .exe: no hace falta tener instalado Visual C++
+      RUSTFLAGS: -C target-feature=+crt-static
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
@@ -21,11 +24,11 @@ jobs:
         run: |
           cargo build --release
           New-Item -ItemType Directory -Force dist | Out-Null
-          Compress-Archive -Path target/release/mc-server-tool.exe -DestinationPath dist/mc-server-tool-windows-x64.zip
+          Copy-Item target/release/mc-server-tool.exe dist/mc-server-tool-windows-x64.exe
       - uses: actions/upload-artifact@v4
         with:
           name: mc-server-tool-windows-x64
-          path: dist/mc-server-tool-windows-x64.zip
+          path: dist/mc-server-tool-windows-x64.exe
 
   linux:
     runs-on: ubuntu-22.04
@@ -37,11 +40,7 @@ jobs:
       - name: Dependencias
         run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-dev
       - name: Compilar
-        run: |
-          cargo build --release
-          mkdir -p dist/mc-server-tool
-          cp target/release/mc-server-tool assets/logo.png dist/mc-server-tool/
-          tar -C dist -czf dist/mc-server-tool-linux-x64.tar.gz mc-server-tool
+        run: cargo build --release
       - name: AppImage
         run: |
           A=dist/AppDir
@@ -59,9 +58,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: mc-server-tool-linux-x64
-          path: |
-            dist/mc-server-tool-linux-x64.tar.gz
-            dist/mc-server-tool-linux-x64.AppImage
+          path: dist/mc-server-tool-linux-x64.AppImage
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')

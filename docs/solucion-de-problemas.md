@@ -58,7 +58,7 @@ MCST_LANG=es mc-server-tool   # es, en, pt, de, ru, zh, ja
 
 ## Consumo de memoria
 
-La aplicación usa unos 30 MB de RAM, de los que solo unos 8 MB son exclusivamente suyos; el resto son librerías y fuentes compartidas con el sistema. El AppImage añade un pequeño proceso extra (unos 3 MB): el `.tar.gz` no lo tiene.
+La aplicación usa unos 30 MB de RAM, de los que solo unos 8 MB son exclusivamente suyos; el resto son librerías y fuentes compartidas con el sistema. El AppImage añade un pequeño proceso extra (unos 3 MB).
 
 ## Informar de un error
 

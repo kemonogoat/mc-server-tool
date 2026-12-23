@@ -129,8 +129,7 @@ El workflow [`build.yml`](../.github/workflows/build.yml) compila en Windows y L
 
 | Archivo | Contenido |
 |---|---|
-| `mc-server-tool-windows-x64.zip` | `mc-server-tool.exe` |
-| `mc-server-tool-linux-x64.tar.gz` | binario e icono |
+| `mc-server-tool-windows-x64.exe` | la aplicación, con el runtime de C++ incluido |
 | `mc-server-tool-linux-x64.AppImage` | binario, icono, entrada de escritorio y libxkbcommon de respaldo |
 
 El workflow también se puede lanzar a mano desde *Actions* para compilar sin publicar.

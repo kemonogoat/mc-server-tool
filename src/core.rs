@@ -1073,14 +1073,37 @@ pub fn worlds(dir: &Path) -> Vec<String> {
     out.retain(|n| {
         !(n.strip_suffix("_nether").is_some_and(|b| all.iter().any(|x| x == b)) || n.strip_suffix("_the_end").is_some_and(|b| all.iter().any(|x| x == b)))
     });
-    let active = level_name(dir);
-    out.retain(|n| *n != active);
     out.sort_by_key(|n| n.to_lowercase());
-    out.insert(0, active);
+    // el activo, primero. Si todavía no existe solo sale si se creó en «Nuevo mundo»: el «world» de fábrica no lo ha pedido nadie
+    let active = level_name(dir);
+    if out.contains(&active) || planned_world(dir).as_ref() == Some(&active) {
+        out.retain(|n| *n != active);
+        out.insert(0, active);
+    }
     out
 }
 
+const PLANNED: &str = "plannedWorld";
+
+/// Mundo creado en la app que se generará al encender el servidor.
+pub fn planned_world(dir: &Path) -> Option<String> {
+    load_meta(dir).get(PLANNED).cloned()
+}
+
+pub fn set_planned_world(dir: &Path, world: Option<&str>) -> Res<()> {
+    let mut m = load_meta(dir);
+    match world {
+        Some(w) => m.insert(PLANNED.into(), w.into()),
+        None => m.remove(PLANNED),
+    };
+    save_meta(dir, &m)
+}
+
 pub fn world_parts(dir: &Path, world: &str) -> Vec<PathBuf> {
+    // sin nombre sería la carpeta entera del servidor
+    if world.is_empty() {
+        return Vec::new();
+    }
     [world.to_string(), format!("{world}_nether"), format!("{world}_the_end")].iter().map(|n| dir.join(n)).filter(|p| p.is_dir()).collect()
 }
 

@@ -12,6 +12,7 @@ use sctk::reexports::client::protocol::wl_surface::WlSurface;
 use sctk::reexports::client::{Connection, Proxy, QueueHandle};
 
 use sctk::compositor::{CompositorHandler, CompositorState};
+use sctk::data_device_manager::DataDeviceManagerState;
 use sctk::output::{OutputHandler, OutputState};
 use sctk::registry::{ProvidesRegistryState, RegistryState};
 use sctk::seat::pointer::ThemedPointer;
@@ -83,6 +84,9 @@ pub struct WinitState {
 
     /// The state of the text input on the client.
     pub text_input_state: Option<TextInputState>,
+
+    /// Drag and drop.
+    pub data_device_manager: Option<DataDeviceManagerState>,
 
     /// Observed monitors.
     pub monitors: Arc<Mutex<Vec<MonitorHandle>>>,
@@ -180,6 +184,8 @@ impl WinitState {
 
             seats,
             text_input_state: TextInputState::new(globals, queue_handle).ok(),
+
+            data_device_manager: DataDeviceManagerState::bind(globals, queue_handle).ok(),
 
             relative_pointer: RelativePointerState::new(globals, queue_handle).ok(),
             pointer_constraints: PointerConstraintsState::new(globals, queue_handle)

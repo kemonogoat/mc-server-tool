@@ -84,6 +84,13 @@ fn write_sides(mods: &Path, m: &BTreeMap<String, Side>) {
 }
 
 
+/// Estos jars son solo del servidor: no entran en el pack para clientes.
+pub fn mark_server(mods: &Path, names: &[String]) {
+    let mut m = read_sides(mods);
+    m.extend(names.iter().map(|n| (n.clone(), Side::Server)));
+    write_sides(mods, &m);
+}
+
 // ───────────────────────────── sha1 y Modrinth ─────────────────────────────
 
 static SHA: Mutex<Option<HashMap<String, String>>> = Mutex::new(None);
@@ -386,9 +393,14 @@ pub fn export_client_pack(dir: &Path, name: &str) -> Res<PathBuf> {
     Ok(out)
 }
 
-/// Instancia completa (versión de Minecraft, loader y mods), en dos archivos porque cada launcher abre el suyo:
-/// .mrpack (Prism y Modrinth) y .zip (CurseForge). El .mrpack apunta a los mods que están en Modrinth, así el launcher
-/// los baja de allí y no avisa de que son desconocidos; el .zip los lleva todos dentro.
+/// Argumentos de Java para jugar, válidos con cualquier cantidad de RAM y de Java 8 en adelante. Son los de G1 que usa el
+/// launcher oficial, con pausas cortas, más unos pocos que evitan tirones. La RAM no va: la decide cada jugador.
+pub const CLIENT_JVM: &str = "-XX:+IgnoreUnrecognizedVMOptions -XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:MaxGCPauseMillis=50 -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:G1HeapRegionSize=16M -XX:+ParallelRefProcEnabled -XX:+ExplicitGCInvokesConcurrent -XX:+PerfDisableSharedMem -XX:+UseStringDeduplication";
+
+/// Instancia completa (versión de Minecraft, loader y mods), en un archivo por launcher porque cada uno abre el suyo.
+/// El .mrpack (Modrinth) apunta a los mods que están en Modrinth, así el launcher los baja de allí y no avisa de que son
+/// desconocidos; los .zip (Prism y CurseForge) los llevan todos dentro. Solo el de Prism admite argumentos de Java: para
+/// los demás van en un .txt.
 pub fn export_instance(dir: &Path, name: &str) -> Res<Vec<PathBuf>> {
     let meta = crate::core::load_meta(dir);
     let mc = meta.get("mc").cloned().ok_or(tr("no sé la versión de Minecraft de este servidor"))?;
@@ -399,9 +411,37 @@ pub fn export_instance(dir: &Path, name: &str) -> Res<Vec<PathBuf>> {
     let base = pack_dir(dir)?;
     let mr = base.join(format!("{}.mrpack", safe_name(name)));
     let cf = base.join(format!("{}-curseforge.zip", safe_name(name)));
+    let prism = base.join(format!("{}-prism.zip", safe_name(name)));
+    let java = base.join(format!("{}-java.txt", safe_name(name)));
+    write_pack(dir, &prism, "minecraft/", &prism_heads(name, &mc, loader, ver.as_deref()), &HashSet::new())?;
     write_pack(dir, &mr, "overrides/", &[mr_head], &linked)?;
     write_pack(dir, &cf, "overrides/", &[cf_head], &HashSet::new())?;
-    Ok(vec![mr, cf])
+    fs::write(&java, format!("Java {}\n\n{CLIENT_JVM}\n", crate::core::required_java(&mc))).ctx(tr("no pude crear client-pack"))?;
+    Ok(vec![prism, mr, cf, java])
+}
+
+/// Instancia de Prism/MultiMC. El launcher elige y descarga el Java que pide esa versión de Minecraft: una ruta fija no
+/// valdría en otro equipo. Tampoco se toca la RAM.
+fn prism_heads(name: &str, mc: &str, loader: Loader, ver: Option<&str>) -> [(&'static str, String); 2] {
+    let mut parts = vec![serde_json::json!({ "uid": "net.minecraft", "version": mc, "important": true })];
+    if let Some(v) = ver {
+        let uid = match loader {
+            Loader::NeoForge => "net.neoforged",
+            Loader::Forge => "net.minecraftforge",
+            Loader::Quilt => "org.quiltmc.quilt-loader",
+            _ => "net.fabricmc.fabric-loader",
+        };
+        if matches!(loader, Loader::Fabric | Loader::Quilt) {
+            parts.push(serde_json::json!({ "uid": "net.fabricmc.intermediary", "version": mc, "dependencyOnly": true }));
+        }
+        parts.push(serde_json::json!({ "uid": uid, "version": v }));
+    }
+    let one_line: String = name.chars().filter(|c| !c.is_control()).collect();
+    // en este formato, unas comillas o una barra sin escapar cortan el valor
+    let quoted = one_line.replace('\\', "\\\\").replace('"', "\\\"");
+    let cfg = format!("[General]\nConfigVersion=1.2\nInstanceType=OneSix\niconKey=default\nname=\"{quoted}\"\nOverrideJavaArgs=true\nJvmArgs=\"{CLIENT_JVM}\"\n");
+    let pack = serde_json::json!({ "formatVersion": 1, "components": parts });
+    [("instance.cfg", cfg), ("mmc-pack.json", serde_json::to_string_pretty(&pack).unwrap_or_default())]
 }
 
 /// Los mods del pack que Modrinth conoce, como los pide su índice, y sus nombres.
@@ -459,7 +499,7 @@ fn instance_heads(name: &str, mc: &str, loader: Loader, ver: Option<&str>, files
 }
 
 /// Versión del loader instalado en el servidor, sin la de Minecraft delante.
-fn loader_version(dir: &Path, loader: Loader, mc: &str) -> Option<String> {
+pub fn loader_version(dir: &Path, loader: Loader, mc: &str) -> Option<String> {
     let folders = |p: &str| {
         let mut v: Vec<String> = fs::read_dir(dir.join(p)).into_iter().flatten().flatten().filter(|e| e.path().is_dir()).map(|e| e.file_name().to_string_lossy().to_string()).collect();
         v.sort_by(|a, b| cmp_ver(b, a));
@@ -967,6 +1007,11 @@ mod tests {
         assert_eq!(v[1]["minecraft"]["modLoaders"][0]["id"], "neoforge-21.1.268");
         assert_eq!(v[1]["overrides"], "overrides");
         assert_eq!((v[0]["files"][0]["path"].as_str(), v[1]["files"].as_array().unwrap().len()), (Some("mods/a.jar"), 0));
+        let p = prism_heads("Mi \"server\"", "1.21.1", Loader::NeoForge, Some("21.1.268"));
+        assert!(p[0].1.contains("name=\"Mi \\\"server\\\"\"\n") && p[0].1.contains("OverrideJavaArgs=true\n"));
+        // la RAM y la ruta de Java son de cada jugador
+        assert!(!p[0].1.contains("Xmx") && !p[0].1.contains("MemAlloc") && !p[0].1.contains("JavaPath"));
+        assert!(p[1].1.contains("net.neoforged") && p[1].1.contains("21.1.268"));
         let h = instance_heads("x", "1.20.1", Loader::Fabric, Some("0.16.9"), Vec::new());
         assert!(h[0].1.contains("\"fabric-loader\": \"0.16.9\"") && h[1].1.contains("fabric-0.16.9"));
     }

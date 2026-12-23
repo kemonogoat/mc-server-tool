@@ -10,6 +10,7 @@ mod i18n;
 mod icons;
 mod mods;
 mod nbt;
+mod optimize;
 mod pack;
 mod pages;
 mod presets;
@@ -1283,6 +1284,7 @@ fn main() {
         Ok("world") => ui().invoke_world_new(),
         Ok("power") => power(),
         Ok("browse") => browse::open(),
+        Ok("optimize") => pages::files_optimize(),
         Ok("rtf") => rtf::open(),
         Ok("draft") => rtf::configure(&std::env::var("MCST_WORLD").unwrap_or_default()),
         Ok("generate") => worldgen::generate(std::env::var("MCST_WORLD").unwrap_or_default()),

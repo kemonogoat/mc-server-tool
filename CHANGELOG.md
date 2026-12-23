@@ -2,6 +2,22 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); las versiones siguen [SemVer](https://semver.org/lang/es/).
 
+## [4.15.0] — 2026-12-23
+
+### Añadido
+- **Optimizar servidor:** un botón en Mods que instala los mods de rendimiento solo de servidor que haya para tu versión y loader (Lithium, FerriteCore, ModernFix, C2ME, ServerCore…). Los enseña antes, comprueba que encajen con lo que ya tienes y los jugadores no instalan nada.
+- **Instancia para Prism** con los argumentos de Java puestos, válidos con cualquier RAM; la RAM la sigue eligiendo cada jugador. Para Modrinth y CurseForge, que no los admiten, van en un `.txt`.
+
+### Cambiado
+- Un servidor nuevo ya no enseña en Mundos un «world» que no existe. Se genera al encender, y «Nuevo mundo» propone ese nombre.
+- **Descargas:** solo el `.AppImage` para Linux y el `.exe` para Windows, ahora suelto y sin necesitar Visual C++. Ya no se publican el `.tar.gz` ni el `.zip`.
+
+### Arreglado
+- **Arrastrar archivos en Wayland** (KDE Plasma, GNOME, Hyprland…): no funcionaba nada, ni mods ni datapacks ni imágenes.
+- Al arrastrar, un archivo con un nombre raro o que ya no existe no impide soltar los demás.
+- En Windows, soltar una imagen sobre un servidor de la lista usa ese servidor aunque el ratón no se mueva después.
+- Las librerías que piden los mods de Fabric cuentan para decidir qué va en el pack para clientes.
+
 ## [4.14.1] — 2026-12-23
 
 ### Añadido

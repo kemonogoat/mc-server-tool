@@ -20,7 +20,7 @@ pub struct ModInfo {
     /// Si es un mod solo de servidor (el cliente no lo necesita), por qué lo sabemos.
     pub server: Option<String>,
     pub modid: String,
-    /// Lo que declara necesitar (NeoForge y Forge modernos).
+    /// Lo que declara necesitar. De Fabric, solo los ids: sus rangos se escriben de otra forma.
     pub needs: Vec<Need>,
     pub icon: Option<SharedPixelBuffer<Rgba8Pixel>>,
 }
@@ -221,6 +221,7 @@ fn jar(p: &Path) -> Option<ModInfo> {
         m.version = crate::util::json_str(&ver);
         m.desc = crate::util::json_str(&meta["description"]);
         modid = crate::util::json_str(&id);
+        m.needs = j["depends"].as_object().into_iter().flatten().map(|(id, _)| Need { modid: id.clone(), range: String::new(), clash: false }).collect();
         if env == "client" {
             m.client = Some(tr("el mod se declara solo de cliente (environment: client)").into());
         } else if env == "server" || env == "dedicated_server" {

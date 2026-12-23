@@ -142,6 +142,7 @@ La página se llama **Plugins** en Paper y Purpur, y **Mods** en el resto. Tambi
 |---|---|
 | **Añadir…** | Elige `.jar`, `.zip` con mods dentro, carpetas o modpacks (`.mrpack` de Modrinth o `.zip` de CurseForge). También se pueden arrastrar a la ventana. |
 | **Descargar…** | Abre el buscador de Modrinth y CurseForge. |
+| **Optimizar servidor** | Busca en Modrinth los mods de rendimiento que hay para tu versión y loader, los enseña y, si aceptas, los instala con sus librerías. Son solo de servidor: los jugadores no instalan nada y no van en el pack para clientes. Ver [abajo](#optimizar-el-servidor). |
 | **Activar / Desactivar** | Un mod desactivado se renombra a `.jar.disabled` y el servidor lo ignora. |
 | **Borrar** | Lo elimina del disco. |
 | **Buscar** | Filtra la lista por nombre. |
@@ -168,14 +169,25 @@ El buscador funciona como el de un launcher: buscas, marcas varios y confirmas a
 
 Si un autor de CurseForge no permite descargas desde otras aplicaciones, se abre su página de descarga y la aplicación detecta el archivo en tu carpeta de Descargas para añadirlo.
 
+### Optimizar el servidor
+
+La lista es fija y cubre la lógica del juego (Lithium), la memoria (FerriteCore, ModernFix), los chunks (C2ME o Noisium), la luz (ScalableLux o Starlight), la red (Krypton), la redstone (Alternate Current), las estructuras, los mobs, la experiencia (Clumps) y el servidor en general (ServerCore, VMP). De cada grupo se pone el que exista para tu versión; lo que ya tengas, activado o no, se respeta.
+
+Antes de tocar la carpeta `mods` se comprueba lo que declara cada jar: si uno pide otro Java, otro loader u otro Minecraft, o choca con un mod que ya tienes, no se pone y se dice por qué. C2ME y VMP solo se publican como alfa, aunque se usan mucho: si algo va raro al generar terreno, desactiva C2ME primero.
+
+Un servidor Vanilla se pasa antes a Fabric. Paper y Purpur no llevan el botón: usan plugins y ya vienen optimizados.
+
 ## Pack para clientes
 
 **Exportar pack para clientes** prepara lo que necesitan tus jugadores, sin los mods de solo servidor. Pregunta en qué formato y lo guarda en `client-pack/`:
 
 | Formato | Archivos | Para qué |
 |---|---|---|
-| **Instancia** | `<servidor>.mrpack` y `<servidor>-curseforge.zip` | Se importa entera: versión de Minecraft, loader y mods. El `.mrpack` es para Prism Launcher y Modrinth, y pesa poco porque el launcher descarga de Modrinth los mods que están allí; los demás van dentro. El `.zip` es para CurseForge y los lleva todos dentro. |
+| **Instancia** | `<servidor>-prism.zip`, `<servidor>.mrpack`, `<servidor>-curseforge.zip` y `<servidor>-java.txt` | Se importa entera: versión de Minecraft, loader y mods. El `-prism.zip` es para Prism Launcher y lleva además los argumentos de Java. El `.mrpack` es para Modrinth, y pesa poco porque el launcher descarga de Modrinth los mods que están allí; los demás van dentro. El `.zip` es para CurseForge y los lleva todos dentro. |
 | **Solo mods** | `<servidor>-clientes.zip` | Para descomprimir en una instancia que ya exista. |
+
+**Java en la instancia:** los argumentos sirven con cualquier cantidad de RAM y reducen los tirones del recolector de basura. La RAM no se toca: la elige cada jugador. La versión de Java la pone el launcher según la de Minecraft. Los formatos de Modrinth y CurseForge no admiten argumentos; para esos, copia los de `-java.txt` en los ajustes de Java de la instancia.
+
  Incluye [modSyncer](https://github.com/kemonogoat/modSyncer): un único jar para Forge, NeoForge, Fabric y Quilt (1.7.10 en adelante) que, al conectarse, descarga del servidor los mods y resourcepacks que faltan. Los cosméticos y los resourcepacks son opcionales para el jugador.
 
 ## Datapacks
@@ -187,6 +199,7 @@ Lista los datapacks del mundo activo (`<mundo>/datapacks`). Funciona como la pá
 | Control | Qué hace |
 |---|---|
 | **Nuevo mundo** | Nombre, semilla (vacía = al azar), tipo de mundo y estructuras. Los tipos incluyen los que añaden los mods instalados (`world_preset` en 1.19+, `generator.*` antes). |
+| Lista de mundos | Solo los que existen o has creado tú. En un servidor nuevo está vacía: el mundo se genera al encenderlo, o antes con **Nuevo mundo**. |
 | **Copia de seguridad** | Comprime el mundo en `backups/<mundo>@<mes>-<día>-<hora>.zip`. |
 | **Importar / Exportar** | Desde o hacia una carpeta o un `.zip`. |
 | Clic derecho en un mundo | Usarlo como mundo activo (cambia `level-name`), hacer copia de seguridad, exportarlo, abrir su carpeta o borrarlo. |

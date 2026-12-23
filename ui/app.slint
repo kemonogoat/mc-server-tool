@@ -378,6 +378,8 @@ export component AppWindow inherits Window {
     in-out property <string> files-query;
     callback files-search(string);
     callback files-add();
+    callback files-optimize();
+    in property <bool> files-can-optimize;
     callback files-enable(bool);
     callback files-delete();
     callback files-folder();
@@ -1167,18 +1169,23 @@ export component AppWindow inherits Window {
                         glyph: "download";
                         clicked => { root.files-browse(); }
                     }
+                    if root.files-can-optimize: Btn {
+                        text: @tr("Optimizar servidor");
+                        glyph: "bolt";
+                        clicked => { root.files-optimize(); }
+                    }
                     Btn {
-                        text: @tr("Activar");
+                        text: root.files-can-optimize && root.width < 1400px ? "" : @tr("Activar");
                         glyph: "check";
                         clicked => { root.files-enable(true); }
                     }
                     Btn {
-                        text: @tr("Desactivar");
+                        text: root.files-can-optimize && root.width < 1400px ? "" : @tr("Desactivar");
                         glyph: "minus";
                         clicked => { root.files-enable(false); }
                     }
                     Btn {
-                        text: @tr("Borrar");
+                        text: root.files-can-optimize && root.width < 1400px ? "" : @tr("Borrar");
                         glyph: "trash";
                         kind: 2;
                         clicked => { root.files-delete(); }

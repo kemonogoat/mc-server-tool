@@ -11,7 +11,7 @@ ui/
   app.slint         La ventana: lista de servidores, cabecera, páginas, diálogos y menús
 i18n/strings.tsv    Tabla de textos: es (original) + en, pt, de, ru, zh, ja
 tools/i18n_check.py Comprueba la tabla contra el código (textos que faltan, sobran o con huecos distintos)
-vendor/winit         winit 0.30.13 con un arreglo para soltar archivos en X11 (ver Cargo.toml)
+vendor/winit         winit 0.30.13 con los archivos soltados: Wayland (no lo traía) y arreglos en X11 y Windows (ver Cargo.toml)
 src/
   main.rs           Arranque, estado global, lista de servidores, cabecera, asistente, menús y temporizador
   pages.rs          Páginas del servidor elegido: consola, mods, datapacks, mundos, configs, miembros, ajustes, logs
@@ -19,6 +19,7 @@ src/
   core.rs           Versiones, descargas, instaladores, Java, flags, creación de servidores, mundos y copias
   browse.rs         Buscador de Modrinth y CurseForge: filtros, resultados, iconos y descarga con dependencias
   pack.rs           Lado de cada mod, importación de modpacks, pack para clientes y modSyncer
+  optimize.rs       «Optimizar servidor»: lista de mods de rendimiento, comprobación e instalación
   mods.rs           Lectura de metadatos de mods/plugins/datapacks, detector de mods de cliente, tipos de mundo
   fallen.rs         Fallen Cities: su jar (GitHub o Descargas), sus dependencias y la comprobación de versiones
   crash.rs          Análisis de crashes y lectura de logs

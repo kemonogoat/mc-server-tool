@@ -254,6 +254,7 @@ pub fn init(u: &AppWindow) {
     // archivos
     u.on_files_search(|_| load_files(false));
     u.on_files_add(files_add);
+    u.on_files_optimize(files_optimize);
     u.on_files_banner_clicked(|| {
         let Some(dir) = cur_dir() else { return };
         let mc = server::of(&dir).meta().get("mc").cloned().unwrap_or_default();
@@ -273,7 +274,7 @@ pub fn init(u: &AppWindow) {
         let (dir, name) = (sv.dir.clone(), sv.name());
         dialog(
             tr("Exportar pack para clientes"),
-            tr("Instancia: lista para importar, con su versión de Minecraft, su loader y los mods. Salen dos archivos: .mrpack para Prism y Modrinth (pesa poco: los mods se descargan de Modrinth) y .zip para CurseForge.\n\nSolo mods: un zip para descomprimir en una instancia que ya tengas."),
+            tr("Instancia: lista para importar, con su versión de Minecraft, su loader y los mods. Sale un archivo por launcher: -prism.zip (ya con los argumentos de Java puestos), .mrpack para Modrinth y -curseforge.zip. Esos dos no admiten argumentos: están en -java.txt para pegarlos. La RAM la elige cada jugador.\n\nSolo mods: un zip para descomprimir en una instancia que ya tengas."),
             &[tr("Instancia"), tr("Solo mods"), tr("Cancelar")],
             -1,
             None,
@@ -857,6 +858,7 @@ pub fn load_files(reset_sel: bool) {
     u.set_files_banner(s(banner));
     u.set_files_banner_btn(s(btn));
     u.set_files_pack_on(mods_page && loader.modded());
+    u.set_files_can_optimize(mods_page && (loader.modded() || loader == Loader::Vanilla));
     let q = u.get_files_query().to_lowercase();
     let files = list_files();
     let req = with(|st| {
@@ -1035,6 +1037,61 @@ fn files_add() {
     ]);
 }
 
+/// Mods de rendimiento solo de servidor: busca los que valen aquí, los enseña y, si se acepta, los instala.
+pub fn files_optimize() {
+    let Some(dir) = cur_dir() else { return };
+    let sv = server::of(&dir);
+    let mc = sv.meta().get("mc").cloned().unwrap_or_default();
+    let vanilla = sv.loader() == Loader::Vanilla;
+    let loader = if vanilla { Loader::Fabric } else { sv.loader() };
+    let found: std::sync::Arc<std::sync::Mutex<crate::optimize::Plan>> = Default::default();
+    let (f2, d2, mc2) = (found.clone(), dir.clone(), mc.clone());
+    task(
+        tr("Optimizar servidor"),
+        move || {
+            *f2.lock().unwrap() = crate::optimize::plan(&d2, &mc2, loader)?;
+            Ok(String::new())
+        },
+        move |ok| {
+            if !ok {
+                return;
+            }
+            let plan = found.lock().unwrap().clone();
+            if plan.mods.is_empty() {
+                info(tr("No falta ninguno: este servidor ya tiene los mods de optimización que hay para su versión."));
+                return;
+            }
+            let names = plan.mods.iter().map(|m| m.1.clone()).collect::<Vec<_>>().join(", ");
+            let mut text = trf!("Se instalarán {} mods de optimización solo de servidor: {}.\n\nLos jugadores no tienen que instalar nada.", plan.mods.len(), names);
+            if vanilla {
+                text.push_str("\n\n");
+                text.push_str(&trf!("Vanilla no carga mods: el servidor pasará a Fabric {}. El mundo no cambia.", mc));
+            }
+            dialog(tr("Optimizar servidor"), &text, &[tr("Instalar"), tr("Cancelar")], -1, None, move |r, _| {
+                if r != 0 {
+                    return;
+                }
+                task(
+                    tr("Optimizar servidor"),
+                    move || {
+                        if vanilla {
+                            core::to_fabric(&dir)?;
+                        }
+                        crate::optimize::install(&dir, &mc, &plan)
+                    },
+                    |ok| {
+                        crate::update_header();
+                        load_files(false);
+                        if ok {
+                            info(&crate::last_msg());
+                        }
+                    },
+                );
+            });
+        },
+    );
+}
+
 pub fn add_files(v: Vec<PathBuf>) {
     let Some(dir) = cur_dir() else { return };
     let datapacks = with(|st| st.page) == 2;
@@ -1153,14 +1210,20 @@ pub fn load_worlds() {
     let names = core::known_names(&dir);
     with(|st| {
         st.p.worlds_sel.reset(items.len());
-        st.p.worlds_sel.on[1] = true;
-        rows[1].selected = true;
+        if !worlds.is_empty() {
+            st.p.worlds_sel.on[1] = true;
+            rows[1].selected = true;
+        }
         st.p.world_items = items;
         st.p.worlds.set_vec(rows);
         st.p.names = names;
     });
-    load_tree(&active);
-    ui().set_worlds_info(s(tr("Clic derecho en un mundo, copia o archivo para más opciones.")));
+    load_tree(worlds.first().map_or("", |w| w));
+    ui().set_worlds_info(s(if worlds.is_empty() {
+        tr("Todavía no hay ningún mundo: se crea al encender el servidor, o antes con «Nuevo mundo».")
+    } else {
+        tr("Clic derecho en un mundo, copia o archivo para más opciones.")
+    }));
     // tamaños sin congelar la ventana
     let list: Vec<(usize, PathBuf)> = worlds.iter().enumerate().map(|(i, w)| (i + 1, dir.join(w))).collect();
     let d2 = dir.clone();
@@ -1183,6 +1246,14 @@ pub fn load_worlds() {
     );
 }
 
+/// El servidor terminó de arrancar: si se está viendo su lista de mundos vacía, ya hay uno.
+pub fn world_ready(dir: &Path) {
+    let empty = with(|st| st.page == 3 && !st.p.world_items.iter().any(|w| matches!(w, WItem::World(_))));
+    if empty && cur_dir().as_deref() == Some(dir) {
+        load_worlds();
+    }
+}
+
 /// Elige un mundo de la lista por su nombre.
 pub fn pick_world(name: &str) {
     let Some(i) = with(|st| st.p.world_items.iter().position(|w| matches!(w, WItem::World(n) if n == name))) else { return };
@@ -1192,7 +1263,7 @@ pub fn pick_world(name: &str) {
 /// Barra de «Crear mundo» y «Configurar» del mundo elegido, si está guardado sin generar.
 fn show_draft(dir: &Path, world: &str) {
     let u = ui();
-    if !crate::worldgen::is_draft(dir, world) {
+    if world.is_empty() || !crate::worldgen::is_draft(dir, world) {
         u.set_draft(0);
         return;
     }
@@ -1229,10 +1300,10 @@ fn load_tree(world: &str) {
     for p in core::world_parts(&dir, world) {
         nodes.push(Node { path: p, depth: 0, dir: true, open: false });
     }
-    if nodes.is_empty() {
+    if nodes.is_empty() && !world.is_empty() {
         nodes.push(Node { path: dir.join(world), depth: 0, dir: false, open: false });
     }
-    let open_first = nodes[0].dir;
+    let open_first = nodes.first().is_some_and(|n| n.dir);
     with(|st| {
         st.p.tree_world = world.to_string();
         st.p.tree_items = nodes;
@@ -1489,7 +1560,18 @@ fn use_world(w: &str) {
     }
 }
 
+/// Hay un mundo elegido; si no, lo dice.
+fn some_world(w: &str) -> bool {
+    if w.is_empty() {
+        info(tr("Este servidor todavía no tiene ningún mundo."));
+    }
+    !w.is_empty()
+}
+
 fn backup(w: String) {
+    if !some_world(&w) {
+        return;
+    }
     let Some(sv) = cur_server() else { return };
     let online = sv.state() == SState::Online;
     if online {
@@ -1587,6 +1669,9 @@ fn import_from(src: PathBuf) {
 }
 
 fn export(w: String) {
+    if !some_world(&w) {
+        return;
+    }
     let Some(sv) = cur_server() else { return };
     pick(&trf!("Exportar «{}» como .zip", w), Pick::Save(format!("{w}.zip")), move |v| {
         let mut target = v[0].clone();
@@ -1625,6 +1710,9 @@ fn delete_world(w: String) {
                 error(&trf!("No pude borrar: {}", e));
             }
         }
+        if core::planned_world(&dir).as_ref() == Some(&w) {
+            let _ = core::set_planned_world(&dir, None);
+        }
         load_worlds();
     });
 }
@@ -1632,9 +1720,9 @@ fn delete_world(w: String) {
 fn world_new() {
     let Some(dir) = cur_dir() else { return };
     let mc = core::load_meta(&dir).get("mc").cloned().unwrap_or_default();
-    let mut name = "world2".to_string();
-    let mut i = 3;
-    while dir.join(&name).exists() {
+    let mut name = "world".to_string();
+    let mut i = 2;
+    while dir.join(&name).exists() || core::planned_world(&dir).as_ref() == Some(&name) {
         name = format!("world{i}");
         i += 1;
     }
@@ -1730,6 +1818,7 @@ fn nw_create() {
             ("generate-structures", u.get_nw_structures().to_string()),
         ],
     );
+    let r = r.and_then(|_| core::set_planned_world(&sv.dir, Some(&name)));
     u.set_nw_open(false);
     if let Err(e) = r {
         error(&e);

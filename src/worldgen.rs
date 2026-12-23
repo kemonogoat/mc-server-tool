@@ -323,8 +323,9 @@ fn declares_loader(toml: &str) -> bool {
 }
 
 /// Versiones de un proyecto para ese loader y Minecraft, las estables primero.
-fn versions(project: &str, loader: Option<&str>, mc: &str) -> Res<Vec<Value>> {
-    let l = loader.map(|l| format!("&loaders={}", urlenc(&json!([l]).to_string()))).unwrap_or_default();
+pub fn versions(project: &str, loader: Option<&str>, mc: &str) -> Res<Vec<Value>> {
+    // Quilt carga también los de Fabric
+    let l = loader.map(|l| format!("&loaders={}", urlenc(&if l == "quilt" { json!([l, "fabric"]) } else { json!([l]) }.to_string()))).unwrap_or_default();
     let v = get_json(&format!("https://api.modrinth.com/v2/project/{project}/version?game_versions={}{l}", urlenc(&json!([mc]).to_string())))?;
     let (mut stable, rest): (Vec<Value>, Vec<Value>) = v.as_array().cloned().unwrap_or_default().into_iter().partition(|v| v["version_type"] == "release");
     stable.extend(rest);
