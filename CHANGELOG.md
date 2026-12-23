@@ -2,6 +2,14 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); las versiones siguen [SemVer](https://semver.org/lang/es/).
 
+## [4.14.1] — 2026-12-23
+
+### Añadido
+- **Fallen Cities puesto a mano:** si su `.jar` ya está en la carpeta `mods`, sale marcado en «Nuevo mundo», también cuando había un mundo a medias. La app usa ese archivo y descarga solo los mods que le falten. Si lo desactivaste, sigue desactivado.
+
+### Cambiado
+- Las líneas y paradas de Infinite Railways quedan un 50 % más separadas en los mundos nuevos.
+
 ## [4.14.0] — 2026-12-22
 
 ### Añadido

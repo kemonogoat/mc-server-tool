@@ -750,6 +750,9 @@ fn open_with(kind: Kind, from: Option<(String, String, bool)>, draft: Option<Dra
         spawn = h["spawn"][0].as_i64().zip(h["spawn"][1].as_i64()).map(|(x, z)| (x as i32, z as i32));
         (pregen, shape) = worldgen::read_pregen(h);
     }
+    if orig.is_none() {
+        worldgen::add_manual(&dir, &mut want);
+    }
     let seed = parse_seed(&seed_text).unwrap_or_else(random_seed);
     let seed_text = if seed_text.is_empty() { seed.to_string() } else { seed_text };
     let e = Ed {

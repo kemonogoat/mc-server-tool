@@ -409,6 +409,23 @@ mod tests {
     }
 
     #[test]
+    fn jar_put_by_hand_counts_as_chosen() {
+        let d = scratch("mano");
+        let mut want = std::collections::BTreeSet::new();
+        crate::worldgen::add_manual(&d, &mut want);
+        assert!(want.is_empty());
+        let j = jar(&d.join("mods/FallenCities-1.21.1-2.2.0 (1).jar"), PAT, "2.2.0", &[]);
+        crate::worldgen::add_manual(&d, &mut want);
+        assert!(want.contains(SLUG) && crate::worldgen::installed(&d).contains(SLUG));
+        // desactivado por el usuario: no se marca solo
+        fs::rename(&j, d.join("mods/FallenCities-1.21.1-2.2.0.jar.disabled")).unwrap();
+        want.clear();
+        crate::worldgen::add_manual(&d, &mut want);
+        assert!(want.is_empty());
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
     fn wakes_what_it_needs() {
         let d = scratch("wake");
         jar(&d.join("mods/create-6.0.9.jar.disabled"), "create", "6.0.9", &[]);

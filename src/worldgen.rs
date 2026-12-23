@@ -224,6 +224,13 @@ pub fn installed(dir: &Path) -> BTreeSet<String> {
     v
 }
 
+/// Fallen Cities puesto a mano en la carpeta mods: cuenta como marcado aunque el mundo a medias sea de antes.
+pub fn add_manual(dir: &Path, want: &mut BTreeSet<String>) {
+    if get(fallen::SLUG).is_some_and(|m| active(m, dir)) {
+        want.insert(fallen::SLUG.to_string());
+    }
+}
+
 /// De una sola consulta: los que tienen versión para este Minecraft y loader.
 pub fn available(mc: &str, loader: Loader) -> Res<HashSet<String>> {
     let ids: Vec<&str> = MODS.iter().filter(|m| m.slug != fallen::SLUG).map(|m| project(m.slug, loader)).collect();
@@ -595,9 +602,16 @@ const WATERS_FULL: [Tune; 3] = [("Generation", "normalRiverMode", "\"DYNAMIC\"")
 
 /// Vías pegadas al suelo: rodear o subir cuesta poco y cada bloque de puente o túnel cuesta mucho.
 /// Con el radio de fábrica (30 km) planificar la red sobre ReTerraForged lleva muchos minutos; con 10 km, menos de uno.
-const RAILWAYS: [Tune; 16] = [
+const RAILWAYS: [Tune; 22] = [
     ("Scanning", "precomputeRadius", "10000"),
     ("Scanning", "rescanDistance", "3000"),
+    // la mitad más de separación que de serie, para que haya campo entre líneas y paradas
+    ("Network", "villageMinSpacing", "600"),
+    ("MainLines", "hubSpacing", "3750"),
+    ("MainLines", "minStopSpacing", "1500"),
+    ("MainLines", "maxStopSpacing", "3000"),
+    ("BranchLines", "hubSpacing", "4500"),
+    ("BranchLines", "maxStopSpacing", "2250"),
     ("MainLines", "terrainFollowPenalty", "10.0"),
     ("MainLines", "distancePenalty", "0.6"),
     ("MainLines", "elevationWeight", "10.0"),
