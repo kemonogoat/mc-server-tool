@@ -1273,8 +1273,15 @@ fn main() {
     }
     install_shortcut();
     // el jar del puente de vista previa solo está mientras el editor de ReTerraForged está abierto
+    let mut retired = Vec::new();
     for d in with(|st| st.servers.clone()) {
         let _ = std::fs::remove_file(d.join("mods").join(rtf::BRIDGE_NAME));
+        if !worldgen::retire(&d).is_empty() {
+            retired.push(worldgen::retired_msg(&server::of(&d).name()));
+        }
+    }
+    if !retired.is_empty() {
+        info(&retired.join("\n\n"));
     }
     if let Some(p) = std::env::var("MCST_PAGE").ok().and_then(|p| p.parse().ok()) {
         pages::show(p, false);

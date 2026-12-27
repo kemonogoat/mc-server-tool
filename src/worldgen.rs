@@ -22,10 +22,12 @@ pub const PREGEN_FILE: &str = "mc-server-tool-pregen.txt";
 const SPACING_PACK: &str = "mc-server-tool-structures.zip";
 /// Proyecto de Modrinth de Sparkles, el resource pack de Stardust Labs.
 const SPARKLES: &str = "HfNmMQ9E";
-const RAILWAYS_UNTOLD: &str = "R7r9n6Wu";
-const INFINITE: &str = "create-infinite-railways";
-/// Se ofrece solo donde no hay Infinite Railways, que lo lleva por debajo (no arranca sin él).
 pub const UNTOLD: &str = "railways-untold";
+/// Infinite Railways ya no funciona: se retira de los servidores que lo tengan.
+const OLD_RAILWAYS: &str = "create-infinite-railways";
+const OLD_RAILWAYS_PAT: &str = "createinfiniterailways";
+/// Carpeta del servidor donde va lo que la app retira: no se borra nada.
+pub const RETIRED_DIR: &str = "mods-retirados";
 /// Radios de la lista de la 4.10, que se guardaban por su posición.
 const OLD_RADII: [u32; 6] = [0, 1000, 2000, 3000, 5000, 10000];
 
@@ -115,7 +117,7 @@ const fn c(name: &'static str, slug: &'static str, pat: &'static str, desc: fn()
 }
 
 /// Fuera a propósito: Continents, Tectonic y demás generadores de relieve, que chocan con el del mundo.
-pub static MODS: [Complement; 18] = [
+pub static MODS: [Complement; 17] = [
     Complement { preview: true, stardust: true, ..c("Terralith", "terralith", "terralith", || tr("Terralith: casi 100 biomas nuevos hechos con bloques de vanilla. La vista previa «Biomas» enseña los suyos.")) },
     Complement { preview: true, ..c("Biomes O' Plenty", "biomes-o-plenty", "biomesoplenty", || tr("Biomes O' Plenty: más de 50 biomas. Salen en el mundo, pero no en la vista previa «Biomas», igual que dentro del juego.")) },
     Complement { preview: true, ..c("Regions Unexplored", "regions-unexplored", "regionsunexplored", || tr("Regions Unexplored: unos 80 biomas. Salen en el mundo, pero no en la vista previa «Biomas».")) },
@@ -130,8 +132,7 @@ pub static MODS: [Complement; 18] = [
     c("Explorify", "explorify", "explorify", || tr("Estructuras pequeñas al estilo de vanilla.")),
     c("Fallen Cities", fallen::SLUG, fallen::PAT, || tr("Ciudades abandonadas enormes: afueras, rascacielos en ruinas, metro con trenes y carreteras. Instala también los mods que necesita: Create y sus añadidos (Create Deco, Aeronautics, Diesel Generators, Create Nuclear, Power Grid…), Another Furniture, Sable e Immersive Vehicles con sus paquetes de coches y aviones. Tus jugadores también los necesitan (modSyncer se los envía). Solo para 1.21.1 y mundos nuevos.")),
     c("Dynamic Waters: Flowing Rivers", "dynamic-waters-realistic-flowing-rivers", "dynamicwaters", || tr("Ríos con corriente de verdad. Con ReTerraForged usa los ríos del terreno y solo les pone corriente; con Epic Terrain añade también los suyos. Tus jugadores también lo necesitan (modSyncer se lo envía).")),
-    c("Create: Infinite Railways", "create-infinite-railways", "createinfiniterailways", || tr("Una red de trenes por todo el mundo, entre aldeas. Va ajustado para que las vías sigan el suelo y solo haya puentes altos o túneles cuando no quede otra. Instala también Create y Railways Untold, que tus jugadores necesitan. Úsalo solo en mundos nuevos.")),
-    c("Railways Untold (Create)", UNTOLD, "railwaysuntold", || tr("Vías de Create que se generan solas por el mundo y pasan por las aldeas. Es lo que hay para tu versión: Infinite Railways todavía no la tiene. Instala también Create; tus jugadores necesitan los dos.")),
+    c("Railways Untold (Create)", UNTOLD, "railwaysuntold", || tr("Vías de Create que se generan solas por el mundo y pasan por las aldeas. Instala también Create; tus jugadores necesitan los dos.")),
     c("C2ME", "c2me", "c2me", || tr("C2ME reparte la generación de chunks entre todos los núcleos del procesador.")),
     c("C2ME OpenCL (GPU)", "c2me-ocl", "accelopencl", || tr("Genera terreno con la tarjeta gráfica. Experimental. Con ReTerraForged acelera el Nether y el End; la superficie la sigue haciendo el procesador. Necesita C2ME, que se marca solo.")),
 ];
@@ -217,11 +218,60 @@ pub fn active(m: &Complement, dir: &Path) -> bool {
 
 /// Los del catálogo que el servidor ya tiene activos.
 pub fn installed(dir: &Path) -> BTreeSet<String> {
-    let mut v: BTreeSet<String> = MODS.iter().filter(|m| active(m, dir)).map(|m| m.slug.to_string()).collect();
-    if v.contains(INFINITE) {
-        v.remove(UNTOLD);
+    MODS.iter().filter(|m| active(m, dir)).map(|m| m.slug.to_string()).collect()
+}
+
+/// Mundos y ajustes guardados de antes: donde pedían Infinite Railways va Railways Untold.
+pub fn migrate(want: &mut BTreeSet<String>) {
+    if want.remove(OLD_RAILWAYS) {
+        want.insert(UNTOLD.into());
     }
-    v
+}
+
+/// Saca de mods/ el jar de Infinite Railways, activo o no, a `mods-retirados/`, y lo quita de lo que reparte modSyncer.
+/// Devuelve los archivos movidos.
+pub fn retire(dir: &Path) -> Vec<String> {
+    let mut moved = Vec::new();
+    let mut was_on = false;
+    for e in fs::read_dir(mods_dir(dir)).into_iter().flatten().flatten() {
+        let n = e.file_name().to_string_lossy().to_string();
+        let low = n.to_lowercase();
+        let on = low.ends_with(".jar");
+        if !(on || low.ends_with(".jar.disabled")) || !is_mod(&low, OLD_RAILWAYS_PAT) {
+            continue;
+        }
+        let to = dir.join(RETIRED_DIR);
+        if fs::create_dir_all(&to).is_err() {
+            continue;
+        }
+        // nunca se pisa uno que ya estuviera
+        let mut dest = to.join(&n);
+        let mut i = 2;
+        while dest.exists() {
+            dest = to.join(format!("{i}-{n}"));
+            i += 1;
+        }
+        // en Windows, con el servidor encendido no se deja: se reintenta la próxima vez
+        if fs::rename(e.path(), dest).is_ok() {
+            was_on |= on;
+            moved.push(n);
+        }
+    }
+    if was_on {
+        // era el que ponía las vías: queda el que llevaba por debajo
+        let _ = rename_mod(dir, "railwaysuntold", true);
+    }
+    let f = dir.join("modsyncer").join("manifest.txt");
+    if let Some(t) = (!moved.is_empty()).then(|| fs::read_to_string(&f).ok()).flatten() {
+        let keep: String = t.lines().filter(|l| !l.split('\t').nth(3).is_some_and(|n| moved.iter().any(|m| m == n))).map(|l| format!("{l}\n")).collect();
+        let _ = fs::write(f, keep);
+    }
+    moved
+}
+
+/// Aviso de que se retiró.
+pub fn retired_msg(server: &str) -> String {
+    trf!("Infinite Railways ya no funciona: lo he movido de «{}» a su carpeta mods-retirados, sin borrarlo. Para las vías queda Railways Untold.", server)
 }
 
 /// Fallen Cities puesto a mano en la carpeta mods: cuenta como marcado aunque el mundo a medias sea de antes.
@@ -245,7 +295,6 @@ pub fn available(mc: &str, loader: Loader) -> Res<HashSet<String>> {
         .collect();
     let has = |m: &Complement| match m.slug {
         fallen::SLUG => fallen::fits(mc, loader),
-        UNTOLD if ok.contains(INFINITE) => false,
         _ => ok.contains(project(m.slug, loader)),
     };
     Ok(MODS.iter().filter(|m| has(m)).map(|m| m.slug.to_string()).collect())
@@ -253,7 +302,7 @@ pub fn available(mc: &str, loader: Loader) -> Res<HashSet<String>> {
 
 /// Sin conexión con Modrinth: todos los que podrían servir. Al crear el mundo ya se dirá cuál falla.
 pub fn maybe_available(mc: &str, loader: Loader) -> HashSet<String> {
-    MODS.iter().filter(|m| m.slug != UNTOLD && (m.slug != fallen::SLUG || fallen::fits(mc, loader))).map(|m| m.slug.to_string()).collect()
+    MODS.iter().filter(|m| (m.slug != fallen::SLUG || fallen::fits(mc, loader))).map(|m| m.slug.to_string()).collect()
 }
 
 /// Por qué este equipo no puede usar el módulo de GPU de C2ME (None: puede).
@@ -430,9 +479,7 @@ fn fetch_into(dir: &Path, mc: &str, projects: &[&str], until: Option<&str>, file
             if d["dependency_type"] == "required" {
                 let id = json_str(&d["project_id"]);
                 if !id.is_empty() {
-                    // Infinite Railways modifica Railways Untold por dentro: una versión más nueva que él no arranca
-                    let until = if id == RAILWAYS_UNTOLD { Some(json_str(&v["date_published"])) } else { until.clone() };
-                    queue.push((id, until));
+                    queue.push((id, until.clone()));
                 }
             }
         }
@@ -463,15 +510,9 @@ pub fn apply(dir: &Path, want: &BTreeSet<String>, only: impl Fn(&Complement) -> 
     let mc = sv.meta().get("mc").cloned().unwrap_or_default();
     let mut bad = Vec::new();
     let list: Vec<&Complement> = MODS.iter().filter(|m| only(m)).collect();
-    // Infinite Railways necesita el suyo activo; si falta, se baja con él
-    let base = want.contains(INFINITE);
-    if base {
-        if let Err(e) = rename_mod(dir, "railwaysuntold", true) {
-            bad.push(format!("Railways Untold ({e})"));
-        }
-    }
+    retire(dir);
     // primero lo que sobra: así los incompatibles nunca coinciden
-    for m in list.iter().filter(|m| !want.contains(m.slug) && !(base && m.slug == UNTOLD)) {
+    for m in list.iter().filter(|m| !want.contains(m.slug)) {
         if let Err(e) = rename_mod(dir, m.pat, false) {
             bad.push(format!("{} ({e})", m.name));
         }
@@ -564,7 +605,11 @@ impl Draft {
             kind: if v["kind"] == "epic" { Kind::Epic } else { Kind::Rtf },
             seed: json_str(&v["seed"]),
             structures: v["structures"].as_bool().unwrap_or(true),
-            mods: v["mods"].as_array().into_iter().flatten().map(json_str).collect(),
+            mods: {
+                let mut m = v["mods"].as_array().into_iter().flatten().map(json_str).collect();
+                migrate(&mut m);
+                m
+            },
             spacing: v["spacing"].as_f64().unwrap_or(1.0).clamp(0.25, 4.0),
             pregen,
             shape,
@@ -600,34 +645,6 @@ type Tune = (&'static str, &'static str, &'static str);
 /// regiones enteras y el mundo no llega a generarse (más de 3 minutos sin pasar del 0 %).
 const WATERS_CURRENT: [Tune; 3] = [("Generation", "normalRiverMode", "\"VANILLA\""), ("Generation", "enableWatersheds", "false"), ("Generation", "enableMountainLakes", "false")];
 const WATERS_FULL: [Tune; 3] = [("Generation", "normalRiverMode", "\"DYNAMIC\""), ("Generation", "enableWatersheds", "true"), ("Generation", "enableMountainLakes", "true")];
-
-/// Vías pegadas al suelo: rodear o subir cuesta poco y cada bloque de puente o túnel cuesta mucho.
-/// Con el radio de fábrica (30 km) planificar la red sobre ReTerraForged lleva muchos minutos; con 10 km, menos de uno.
-const RAILWAYS: [Tune; 22] = [
-    ("Scanning", "precomputeRadius", "10000"),
-    ("Scanning", "rescanDistance", "3000"),
-    // la mitad más de separación que de serie, para que haya campo entre líneas y paradas
-    ("Network", "villageMinSpacing", "600"),
-    ("MainLines", "hubSpacing", "3750"),
-    ("MainLines", "minStopSpacing", "1500"),
-    ("MainLines", "maxStopSpacing", "3000"),
-    ("BranchLines", "hubSpacing", "4500"),
-    ("BranchLines", "maxStopSpacing", "2250"),
-    ("MainLines", "terrainFollowPenalty", "10.0"),
-    ("MainLines", "distancePenalty", "0.6"),
-    ("MainLines", "elevationWeight", "10.0"),
-    ("BranchLines", "terrainFollowPenalty", "12.0"),
-    ("BranchLines", "distancePenalty", "0.6"),
-    ("BranchLines", "elevationWeight", "25.0"),
-    ("Pathfinding", "terrainHugDiscount", "1.0"),
-    ("Pathfinding", "slopeThreshold", "4"),
-    ("Pathfinding", "gradeReversalPenalty", "40.0"),
-    ("Pathfinding", "gradeChangePenalty", "15.0"),
-    ("Pathfinding", "waterClearanceOcean", "10"),
-    ("Pathfinding", "waterClearanceRiver", "4"),
-    ("Pathfinding", "waterClearancePenaltyPerBlock", "0.5"),
-    ("Pathfinding", "waterCrossFraction", "2.0"),
-];
 
 /// Cambia esos valores en un .toml de NeoForge sin tocar lo demás. Lo que falte lo completa el mod al arrancar.
 fn tune(old: &str, set: &[Tune]) -> String {
@@ -745,8 +762,8 @@ pub fn generate(world: String) {
             if want.contains("dynamic-waters-realistic-flowing-rivers") {
                 tune_config(&dir2, "dynamicwaters-common.toml", if d.kind == Kind::Rtf { &WATERS_CURRENT } else { &WATERS_FULL })?;
             }
-            if want.contains(INFINITE) {
-                tune_config(&dir2, "infiniterailways-common.toml", &RAILWAYS)?;
+            if want.contains(fallen::SLUG) {
+                tune_caves(&dir2, d.caves)?;
             }
             let radius = d.pregen;
             if radius > 0 {
@@ -815,9 +832,6 @@ pub fn wake(dir: &Path, world: &str) -> Res<()> {
             rename_mod(dir, x.pat, false)?;
         }
         rename_mod(dir, m.pat, true)?;
-        if m.slug == INFINITE {
-            rename_mod(dir, "railwaysuntold", true)?;
-        }
         if m.slug == fallen::SLUG {
             fallen::wake(dir)?;
         }
@@ -894,6 +908,10 @@ pub fn before_start(dir: &Path) {
         let _ = write_pack(&out, &sets);
     }
 }
+    if !retire(dir).is_empty() {
+        let sv = crate::server::of(dir);
+        sv.emit(format!("[mc-server-tool] {}", retired_msg(&sv.name())));
+    }
 
 /// Jars que pueden traer conjuntos de estructuras: Minecraft y los mods activos.
 fn jars_with_data(dir: &Path) -> (Vec<PathBuf>, Vec<PathBuf>) {
@@ -1013,6 +1031,31 @@ mod tests {
     #[test]
     fn tuning() {
         let set: [Tune; 3] = [("A", "x", "1"), ("A", "y", "2"), ("B", "x", "3")];
+    #[test]
+    fn retires_infinite_railways() {
+        let d = std::env::temp_dir().join(format!("mcst-retire-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(d.join("mods")).unwrap();
+        fs::create_dir_all(d.join("modsyncer")).unwrap();
+        fs::create_dir_all(d.join(RETIRED_DIR)).unwrap();
+        fs::write(d.join(RETIRED_DIR).join("create-infinite-railways-0.3.1.jar"), "antes").unwrap();
+        fs::write(d.join("mods/create-infinite-railways-0.3.1.jar"), "ahora").unwrap();
+        fs::write(d.join("mods/railwaysuntold-1.2.2.jar.disabled"), "u").unwrap();
+        fs::write(d.join("modsyncer/manifest.txt"), "# x\nmod\ta\t1\tcreate-infinite-railways-0.3.1.jar\tcreateinfiniterailways\tmods/create-infinite-railways-0.3.1.jar\t\t1\nmod\tb\t1\trailwaysuntold-1.2.2.jar\tu\tmods/railwaysuntold-1.2.2.jar\t\t1\n").unwrap();
+        assert_eq!(retire(&d), ["create-infinite-railways-0.3.1.jar"]);
+        assert!(!d.join("mods/create-infinite-railways-0.3.1.jar").exists());
+        assert!(d.join("mods/railwaysuntold-1.2.2.jar").is_file());
+        assert_eq!(fs::read_to_string(d.join(RETIRED_DIR).join("create-infinite-railways-0.3.1.jar")).unwrap(), "antes");
+        assert_eq!(fs::read_to_string(d.join(RETIRED_DIR).join("2-create-infinite-railways-0.3.1.jar")).unwrap(), "ahora");
+        let t = fs::read_to_string(d.join("modsyncer/manifest.txt")).unwrap();
+        assert!(!t.contains("infinite") && t.contains("railwaysuntold-1.2.2.jar"), "{t}");
+        assert!(retire(&d).is_empty());
+        let mut w: BTreeSet<String> = [OLD_RAILWAYS.to_string()].into();
+        migrate(&mut w);
+        assert_eq!(w.into_iter().collect::<Vec<_>>(), [UNTOLD]);
+        let _ = fs::remove_dir_all(&d);
+    }
+
         assert_eq!(tune("", &set), "[A]\n\tx = 1\n\ty = 2\n[B]\n\tx = 3\n");
         assert_eq!(tune("[A]\n\t#x = 0\n\tx = 9\n\tz = 5\n[C]\n\tx = 7\n", &set), "[A]\n\t#x = 0\n\tx = 1\n\tz = 5\n\ty = 2\n[C]\n\tx = 7\n[B]\n\tx = 3\n");
     }

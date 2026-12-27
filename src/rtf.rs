@@ -755,6 +755,7 @@ fn open_with(kind: Kind, from: Option<(String, String, bool)>, draft: Option<Dra
     }
     let seed = parse_seed(&seed_text).unwrap_or_else(random_seed);
     let seed_text = if seed_text.is_empty() { seed.to_string() } else { seed_text };
+    worldgen::migrate(&mut want);
     let e = Ed {
         dir: dir.clone(),
         kind,
