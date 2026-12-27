@@ -24,7 +24,7 @@ const REPO: &str = "kemonogoat/FallenCities";
 const MC: &str = "1.21.1";
 
 /// (proyecto de Modrinth, id del mod). Sin estos no arranca.
-const NEEDED: [(&str, &str); 8] = [
+const NEEDED: [(&str, &str); 14] = [
     ("create", "create"),
     ("create-deco", "createdeco"),
     ("another-furniture", "another_furniture"),
@@ -33,6 +33,13 @@ const NEEDED: [(&str, &str); 8] = [
     ("copycats", "copycats"),
     ("create-connected", "create_connected"),
     ("create-diesel-generators", "createdieselgenerators"),
+    ("createnuclear", "createnuclear"),
+    ("power-grid", "powergrid"),
+    // la pide Power Grid
+    ("architectury-api", "architectury"),
+    ("immersive-vehicles", "mts"),
+    ("immersive-vehicles-official-content-pack", "mtsofficialpack"),
+    ("immersive-vehicles-official-automobile-pack", "oamp"),
 ];
 /// Los de sus trenes. Sin ellos usa unos más sencillos.
 const TRAINS: [(&str, &str); 1] = [("create-steam-n-rails-1.21.1", "railways")];
