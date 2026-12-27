@@ -2,7 +2,7 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); las versiones siguen [SemVer](https://semver.org/lang/es/).
 
-## [Sin publicar]
+## [4.16.0] — 2026-12-27
 
 ### Cambiado
 - **Fallen Cities 2.10.0:** se instalan como obligatorios Create Aeronautics, Sable, Copycats+, Create: Connected y Diesel Generators. Ya no se ponen Crafts & Additions, Drive By Wire, Big Cannons ni FramedBlocks, que el mod dejó de usar.
