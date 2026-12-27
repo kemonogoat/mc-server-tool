@@ -592,6 +592,8 @@ pub struct Draft {
     pub shape: Shape,
     pub spawn: Option<(i32, i32)>,
     pub preset_name: String,
+    /// Opciones de cuevas de Fallen Cities: [menos cuevas, cavernas de cristal].
+    pub caves: [bool; 2],
     /// Lo que necesita el editor para volver a abrirlo.
     pub editor: Value,
 }
@@ -615,6 +617,7 @@ impl Draft {
             shape,
             spawn: xz(0).zip(xz(1)),
             preset_name: json_str(&v["preset"]),
+            caves: read_caves(&v),
             editor: v["editor"].clone(),
         })
     }
@@ -623,12 +626,16 @@ impl Draft {
         let v = json!({
             "kind": if self.kind == Kind::Epic { "epic" } else { "rtf" },
             "seed": self.seed, "structures": self.structures, "mods": self.mods, "spacing": self.spacing, "pregen": self.pregen, "shape": self.shape.id(),
-            "spawn": self.spawn.map(|(x, z)| json!([x, z])), "preset": self.preset_name, "editor": self.editor,
+            "spawn": self.spawn.map(|(x, z)| json!([x, z])), "preset": self.preset_name, "caves": self.caves, "editor": self.editor,
         });
         let d = dir.join(world);
         fs::create_dir_all(&d).ctx(tr("no pude crear la carpeta"))?;
         fs::write(d.join(DRAFT_FILE), serde_json::to_string_pretty(&v).unwrap_or_default()).ctx(tr("no pude guardar el mundo"))
     }
+}
+
+pub fn read_caves(v: &Value) -> [bool; 2] {
+    [0, 1].map(|i| v["caves"][i].as_bool().unwrap_or(false))
 }
 
 /// Está preparado pero sin generar todavía.
@@ -685,6 +692,12 @@ fn tune_config(dir: &Path, file: &str, set: &[Tune]) -> Res<()> {
     let old = fs::read_to_string(&f).unwrap_or_default();
     fs::create_dir_all(dir.join("config")).ctx(tr("no pude crear la carpeta"))?;
     fs::write(&f, tune(&old, set)).ctx(tr("no pude guardar el mundo"))
+}
+
+/// Las lee Fallen Cities al generar. Van en la config del servidor: cada mundo vuelve a poner las suyas.
+fn tune_caves(dir: &Path, caves: [bool; 2]) -> Res<()> {
+    let b = |v: bool| if v { "true" } else { "false" };
+    tune_config(dir, "fallencities-common.toml", &[("cuevas", "pocas_cuevas", b(caves[0])), ("cuevas", "cavernas_de_cristal", b(caves[1]))])
 }
 
 // ───────────────────────────── crear el mundo ─────────────────────────────
@@ -834,6 +847,7 @@ pub fn wake(dir: &Path, world: &str) -> Res<()> {
         rename_mod(dir, m.pat, true)?;
         if m.slug == fallen::SLUG {
             fallen::wake(dir)?;
+            tune_caves(dir, d.caves)?;
         }
     }
     Ok(())
@@ -894,6 +908,10 @@ pub fn scale(spacing: i64, separation: i64, k: f64) -> (i64, i64) {
 /// Antes de encender: rehace el datapack que reparte las estructuras del mundo activo con los mods que haya ahora
 /// (así no nombra estructuras de un mod quitado, que impedirían cargar el mundo).
 pub fn before_start(dir: &Path) {
+    if !retire(dir).is_empty() {
+        let sv = crate::server::of(dir);
+        sv.emit(format!("[mc-server-tool] {}", retired_msg(&sv.name())));
+    }
     let world = crate::core::level_name(dir);
     let Some(d) = Draft::load(dir, &world) else { return };
     let packs = dir.join(&world).join("datapacks");
@@ -908,10 +926,6 @@ pub fn before_start(dir: &Path) {
         let _ = write_pack(&out, &sets);
     }
 }
-    if !retire(dir).is_empty() {
-        let sv = crate::server::of(dir);
-        sv.emit(format!("[mc-server-tool] {}", retired_msg(&sv.name())));
-    }
 
 /// Jars que pueden traer conjuntos de estructuras: Minecraft y los mods activos.
 fn jars_with_data(dir: &Path) -> (Vec<PathBuf>, Vec<PathBuf>) {
@@ -1018,20 +1032,6 @@ mod tests {
     }
 
     #[test]
-    fn flipping() {
-        let mut w = BTreeSet::new();
-        flip(&mut w, "amplified-nether");
-        flip(&mut w, "incendium");
-        flip(&mut w, "c2me-ocl");
-        assert_eq!(w.iter().map(|s| s.as_str()).collect::<Vec<_>>(), ["c2me", "c2me-ocl", "incendium"]);
-        flip(&mut w, "c2me");
-        assert_eq!(w.len(), 1);
-    }
-
-    #[test]
-    fn tuning() {
-        let set: [Tune; 3] = [("A", "x", "1"), ("A", "y", "2"), ("B", "x", "3")];
-    #[test]
     fn retires_infinite_railways() {
         let d = std::env::temp_dir().join(format!("mcst-retire-{}", std::process::id()));
         let _ = fs::remove_dir_all(&d);
@@ -1056,8 +1056,37 @@ mod tests {
         let _ = fs::remove_dir_all(&d);
     }
 
+    #[test]
+    fn flipping() {
+        let mut w = BTreeSet::new();
+        flip(&mut w, "amplified-nether");
+        flip(&mut w, "incendium");
+        flip(&mut w, "c2me-ocl");
+        assert_eq!(w.iter().map(|s| s.as_str()).collect::<Vec<_>>(), ["c2me", "c2me-ocl", "incendium"]);
+        flip(&mut w, "c2me");
+        assert_eq!(w.len(), 1);
+    }
+
+    #[test]
+    fn tuning() {
+        let set: [Tune; 3] = [("A", "x", "1"), ("A", "y", "2"), ("B", "x", "3")];
         assert_eq!(tune("", &set), "[A]\n\tx = 1\n\ty = 2\n[B]\n\tx = 3\n");
         assert_eq!(tune("[A]\n\t#x = 0\n\tx = 9\n\tz = 5\n[C]\n\tx = 7\n", &set), "[A]\n\t#x = 0\n\tx = 1\n\tz = 5\n\ty = 2\n[C]\n\tx = 7\n[B]\n\tx = 3\n");
+    }
+
+    #[test]
+    fn cave_options() {
+        let d = std::env::temp_dir().join(format!("mcst-caves-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(d.join("config")).unwrap();
+        let f = d.join("config/fallencities-common.toml");
+        fs::write(&f, "[general]\n\tx = 1\n[cuevas]\n\tpocas_cuevas = false\n").unwrap();
+        tune_caves(&d, [true, false]).unwrap();
+        assert_eq!(fs::read_to_string(&f).unwrap(), "[general]\n\tx = 1\n[cuevas]\n\tpocas_cuevas = true\n\tcavernas_de_cristal = false\n");
+        assert_eq!(read_caves(&json!({"caves": [false, true]})), [false, true]);
+        // los mundos guardados de antes no las traen
+        assert_eq!(read_caves(&json!({})), [false, false]);
+        let _ = fs::remove_dir_all(&d);
     }
 
     #[test]

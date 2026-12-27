@@ -414,6 +414,7 @@ enum Ref {
     Pregen,
     Shape,
     Spacing,
+    Cave(usize),
     None,
 }
 
@@ -477,6 +478,8 @@ struct Ed {
     gen_structures: bool,
     pregen: u32,
     shape: Shape,
+    /// Opciones de cuevas de Fallen Cities: [menos cuevas, cavernas de cristal].
+    caves: [bool; 2],
     /// Punto de aparición que propone el mapa si no se elige otro.
     auto_spawn: Option<(i32, i32)>,
     seed_text: String,
@@ -735,6 +738,7 @@ fn open_with(kind: Kind, from: Option<(String, String, bool)>, draft: Option<Dra
     let mut spacing = draft.as_ref().map(|d| d.spacing).unwrap_or(1.0);
     let mut spawn = draft.as_ref().and_then(|d| d.spawn);
     let (mut pregen, mut shape) = draft.as_ref().map(|d| (d.pregen, d.shape)).unwrap_or((0, Shape::Square));
+    let mut caves = draft.as_ref().map(|d| d.caves).unwrap_or_default();
     if let Some(h) = half.as_ref().filter(|h| h["name"].is_string()) {
         // lo que se acabe de escribir en «Nuevo mundo» manda sobre lo que quedó a medias
         let old = json_str(&h["name"]);
@@ -749,13 +753,14 @@ fn open_with(kind: Kind, from: Option<(String, String, bool)>, draft: Option<Dra
         spacing = h["spacing"].as_f64().unwrap_or(spacing).clamp(0.25, 4.0);
         spawn = h["spawn"][0].as_i64().zip(h["spawn"][1].as_i64()).map(|(x, z)| (x as i32, z as i32));
         (pregen, shape) = worldgen::read_pregen(h);
+        caves = worldgen::read_caves(h);
     }
+    worldgen::migrate(&mut want);
     if orig.is_none() {
         worldgen::add_manual(&dir, &mut want);
     }
     let seed = parse_seed(&seed_text).unwrap_or_else(random_seed);
     let seed_text = if seed_text.is_empty() { seed.to_string() } else { seed_text };
-    worldgen::migrate(&mut want);
     let e = Ed {
         dir: dir.clone(),
         kind,
@@ -790,6 +795,7 @@ fn open_with(kind: Kind, from: Option<(String, String, bool)>, draft: Option<Dra
         gen_structures,
         pregen,
         shape,
+        caves,
         auto_spawn: None,
         seed_text: seed_text.clone(),
         seeds: Vec::new(),
@@ -909,7 +915,7 @@ fn save_state(e: &mut Ed) {
     let mut v = editor_state(e);
     let more = json!({
         "name": e.name, "seed": e.seed_text, "structures": e.gen_structures, "mods": e.want, "spacing": e.spacing,
-        "spawn": e.spawn.map(|(x, z)| json!([x, z])), "pregen": e.pregen, "shape": e.shape.id(),
+        "spawn": e.spawn.map(|(x, z)| json!([x, z])), "pregen": e.pregen, "shape": e.shape.id(), "caves": e.caves,
     });
     if let (Some(v), Value::Object(more)) = (v.as_object_mut(), more) {
         v.extend(more);
@@ -1596,6 +1602,12 @@ fn general_rows(e: &Ed, rows: &mut Vec<RtfRow>, refs: &mut Vec<Ref>) {
         ),
         Ref::None,
     );
+    if !e.preview && e.want.contains(crate::fallen::SLUG) {
+        push(row(0, tr("Cuevas").into()), Ref::None);
+        for i in 0..2 {
+            push(cave_row(e, i), Ref::Cave(i));
+        }
+    }
     push(row(0, tr("Pregenerar el terreno").into()), Ref::None);
     let mut r = row(7, tr("Radio").into());
     r.text = s(if e.pregen > 0 { e.pregen.to_string() } else { String::new() });
@@ -1620,6 +1632,24 @@ fn general_rows(e: &Ed, rows: &mut Vec<RtfRow>, refs: &mut Vec<Ref>) {
         push(row(6, l), Ref::None);
     }
 }
+
+/// Los dos interruptores de Fallen Cities: menos cuevas y cavernas de cristal.
+fn cave_row(e: &Ed, i: usize) -> RtfRow {
+    let (label, desc) = [
+        (tr("Menos cuevas"), tr("Fallen Cities: el subsuelo queda casi macizo, con muy pocas entradas y unas pocas cuevas largas y profundas, pero estrechas. Las menas siguen saliendo. Se puede combinar con las cavernas de cristal.")),
+        (tr("Cavernas de cristal gigantes"), tr("Fallen Cities: cavernas enormes bajo tierra, con lagos de lava, cristales gigantes de amatista y cuarzo y vetas de menas. Se puede combinar con «Menos cuevas».")),
+    ][i];
+    let on = e.caves[i];
+    let mut r = row(2, label.into());
+    r.value = if on { 1.0 } else { 0.0 };
+    r.text = s(if on { tr("Sí") } else { tr("No") });
+    r.changed = on;
+    r.desc = s(desc);
+    r
+}
+
+/// La página «Cuevas» de ReTerraForged.
+const CAVES_PAGE: &str = "reterraforged.gui.tab.caves";
 
 fn build_rows() {
     let marks = ed(|e| {
@@ -1649,17 +1679,36 @@ fn build_rows() {
                     }
                 }
             }
+            if e.want.contains(crate::fallen::SLUG) {
+                for i in 0..2 {
+                    let r = cave_row(e, i);
+                    if r.label.to_lowercase().contains(&q) || tr("Cuevas").to_lowercase().contains(&q) {
+                        rows.insert(i.min(rows.len()), r);
+                        refs.insert(i.min(refs.len()), Ref::Cave(i));
+                    }
+                }
+            }
             if rows.is_empty() {
                 rows.push(row(6, tr("Ningún ajuste coincide.").into()));
                 refs.push(Ref::None);
             }
         } else if e.tab == 0 {
             general_rows(e, &mut rows, &mut refs);
-        } else if !e.ready {
-            rows.push(row(6, tr("Cargando los ajustes del preset…").into()));
-            refs.push(Ref::None);
         } else if let Some(p) = sc.pages.get(e.tab - 1) {
-            for (ii, it) in p.items.iter().enumerate() {
+            // las de Fallen Cities, las primeras
+            if p.key == CAVES_PAGE && e.want.contains(crate::fallen::SLUG) {
+                rows.push(row(0, "Fallen Cities".into()));
+                refs.push(Ref::None);
+                for i in 0..2 {
+                    rows.push(cave_row(e, i));
+                    refs.push(Ref::Cave(i));
+                }
+            }
+            if !e.ready {
+                rows.push(row(6, tr("Cargando los ajustes del preset…").into()));
+                refs.push(Ref::None);
+            }
+            for (ii, it) in p.items.iter().enumerate().filter(|_| e.ready) {
                 match it.t.as_str() {
                     "label" => {
                         rows.push(row(0, text(&it.key)));
@@ -1689,7 +1738,7 @@ fn tab_marks(e: &Ed) -> Vec<bool> {
             "structures" => !same(e.values.get("structures"), e.base_values.get("structures")) && e.values.get("structures").map(|s| s.as_object().map(|o| !o.is_empty()).unwrap_or(false)).unwrap_or(false),
             _ => !it.path.is_empty() && !same(e.values.get(&it.path), e.base_values.get(&it.path)),
         });
-        v.push(changed);
+        v.push(changed || (p.key == CAVES_PAGE && e.caves != [false; 2] && e.want.contains(crate::fallen::SLUG)));
     }
     v
 }
@@ -1704,6 +1753,7 @@ fn refresh_row(i: usize) {
         let Some(f) = e.refs.get(i).cloned() else { return None };
         let old = e.rows.row_data(i)?;
         let new = match f {
+            Ref::Cave(k) => cave_row(e, k),
             Ref::Item(pi, ii) => {
                 let it = &schema().pages[pi].items[ii];
                 let mut r = item_row(e, it, String::new());
@@ -1853,6 +1903,10 @@ fn toggle(i: i32) {
             ed(|e| e.gen_structures = !e.gen_structures);
             refresh_row(i);
         }
+        Ref::Cave(k) => {
+            ed(|e| e.caves[k] = !e.caves[k]);
+            refresh_row(i);
+        }
         Ref::Mod(m) => {
             if ed(|e| e.installing).unwrap_or(true) {
                 g().set_status(s(tr("Espera: todavía se están instalando los mods.")));
@@ -1897,6 +1951,10 @@ fn reset(i: i32) {
             }
             Ref::Spacing => {
                 e.spacing = 1.0;
+                Some(false)
+            }
+            Ref::Cave(k) => {
+                e.caves[k] = false;
                 Some(false)
             }
             Ref::Struct(id, _) => {
@@ -1968,6 +2026,16 @@ fn apply_preview() {
 /// Pone al día la página «Mundo nuevo» sin mover el scroll.
 fn refresh_general() {
     if ed(|e| e.tab == 0 && e.query.is_empty()).unwrap_or(false) {
+        // con Epic Terrain, la sección de cuevas aparece y desaparece con Fallen Cities
+        let grew = ed(|e| {
+            let (mut rows, mut refs) = (Vec::new(), Vec::new());
+            general_rows(e, &mut rows, &mut refs);
+            rows.len() != e.refs.len()
+        });
+        if grew.unwrap_or(false) {
+            build_rows();
+            return;
+        }
         for i in 0..ed(|e| e.refs.len()).unwrap_or(0) {
             refresh_row(i);
         }
@@ -2299,6 +2367,7 @@ fn saved(name: &str) {
             shape: e.shape,
             spawn: spawn_of(e),
             preset_name: preset_name(e),
+            caves: e.caves,
             editor: editor_state(e),
         };
         d.save(&e.dir, name)?;
