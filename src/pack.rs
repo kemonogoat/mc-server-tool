@@ -93,12 +93,36 @@ pub fn mark_server(mods: &Path, names: &[String]) {
 
 // ───────────────────────────── sha1 y Modrinth ─────────────────────────────
 
-static SHA: Mutex<Option<HashMap<String, String>>> = Mutex::new(None);
+/// «ruta|fecha|tamaño» → SHA-1. Se guarda entre sesiones: un servidor con muchos mods no se vuelve a leer entero
+/// cada vez que se abre la app. `true`: hay alguno sin guardar.
+static SHA: Mutex<Option<(HashMap<String, String>, bool)>> = Mutex::new(None);
+
+fn sha_file() -> PathBuf {
+    app_dir().join("sha1.tsv")
+}
+
+fn read_shas(t: &str) -> HashMap<String, String> {
+    t.lines().filter_map(|l| l.split_once('\t')).filter(|(h, _)| h.len() == 40).map(|(h, k)| (k.to_string(), h.to_string())).collect()
+}
+
+/// Los de archivos que siguen ahí: los demás no se guardan.
+fn write_shas(m: &HashMap<String, String>) -> String {
+    m.iter().filter(|(k, _)| k.rsplitn(3, '|').nth(2).is_some_and(|p| Path::new(p).exists())).map(|(k, h)| format!("{h}\t{k}\n")).collect()
+}
+
+fn save_shas() {
+    let mut g = SHA.lock().unwrap();
+    if let Some((m, dirty)) = g.as_mut().filter(|g| g.1) {
+        let _ = fs::create_dir_all(app_dir());
+        *dirty = fs::write(sha_file(), write_shas(m)).is_err();
+    }
+}
 
 pub fn sha1_of(p: &Path) -> String {
     let md = fs::metadata(p).ok();
     let key = format!("{}|{}|{}", p.display(), mtime(p), md.map(|m| m.len()).unwrap_or(0));
-    if let Some(h) = SHA.lock().unwrap().as_ref().and_then(|m| m.get(&key)) {
+    let load = || (read_shas(&fs::read_to_string(sha_file()).unwrap_or_default()), false);
+    if let Some(h) = SHA.lock().unwrap().get_or_insert_with(load).0.get(&key) {
         return h.clone();
     }
     use sha1::Digest;
@@ -113,8 +137,28 @@ pub fn sha1_of(p: &Path) -> String {
         }
     }
     let hex: String = h.finalize().iter().map(|b| format!("{b:02x}")).collect();
-    SHA.lock().unwrap().get_or_insert_with(HashMap::new).insert(key, hex.clone());
+    if let Some(g) = SHA.lock().unwrap().as_mut() {
+        g.0.insert(key, hex.clone());
+        g.1 = true;
+    }
     hex
+}
+
+/// Calcula el SHA-1 y lee los datos de esos mods en varios hilos a la vez: quedan en las cachés.
+fn warm(files: &[PathBuf]) {
+    let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).min(8).min(files.len());
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    std::thread::scope(|s| {
+        for _ in 0..threads {
+            s.spawn(|| {
+                while let Some(p) = files.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+                    sha1_of(p);
+                    mods::read(p);
+                }
+            });
+        }
+    });
+    save_shas();
 }
 
 /// Lo que Modrinth sabe de un archivo (todo vacío si no lo conoce).
@@ -214,6 +258,7 @@ fn urlencode(s: &str) -> String {
 /// Lado de cada jar y por qué. Orden: decisión guardada > Modrinth > metadatos del mod > listas conocidas.
 pub fn classify(mods_dir: &Path, files: &[PathBuf]) -> Vec<(Side, String)> {
     let saved = read_sides(mods_dir);
+    warm(files);
     let hashes: Vec<String> = files.iter().map(|p| sha1_of(p)).collect();
     let mr = modrinth(&hashes);
     let mut out: Vec<(Side, String)> = files
@@ -996,6 +1041,20 @@ pub fn import_datapacks(dest: &Path, inputs: Vec<PathBuf>) -> Res<Report> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn sha1_cache_survives() {
+        let d = std::env::temp_dir().join(format!("mcst-sha-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let f = d.join("a.jar");
+        std::fs::write(&f, "x").unwrap();
+        let here = format!("{}|1|1", f.display());
+        let m: std::collections::HashMap<String, String> = [(here.clone(), "a".repeat(40)), (format!("{}|1|1", d.join("no.jar").display()), "b".repeat(40))].into();
+        let t = super::write_shas(&m);
+        assert_eq!(super::read_shas(&t), [(here, "a".repeat(40))].into());
+        assert!(super::read_shas("basura\nxx\tyy\n").is_empty());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
     use super::*;
 
     #[test]
