@@ -24,22 +24,18 @@ const REPO: &str = "kemonogoat/FallenCities";
 const MC: &str = "1.21.1";
 
 /// (proyecto de Modrinth, id del mod). Sin estos no arranca.
-const NEEDED: [(&str, &str); 3] = [("create", "create"), ("create-deco", "createdeco"), ("another-furniture", "another_furniture")];
-/// Los de sus vehículos. Sin ellos funciona, pero no salen coches.
-const CARS: [(&str, &str); 9] = [
+const NEEDED: [(&str, &str); 8] = [
+    ("create", "create"),
+    ("create-deco", "createdeco"),
+    ("another-furniture", "another_furniture"),
     ("sable", "sable"),
     ("create-aeronautics", "aeronautics_bundled"),
     ("copycats", "copycats"),
     ("create-connected", "create_connected"),
     ("create-diesel-generators", "createdieselgenerators"),
-    ("createaddition", "createaddition"),
-    ("drive-by-wire-sable", "drivebywire"),
-    // la pide Create Big Cannons
-    ("rpl", "ritchiesprojectilelib"),
-    ("create-big-cannons", "createbigcannons"),
 ];
-/// Los de sus trenes y su estación. Sin ellos usa unos más sencillos.
-const TRAINS: [(&str, &str); 3] = [("copycats", "copycats"), ("create-steam-n-rails-1.21.1", "railways"), ("framedblocks", "framedblocks")];
+/// Los de sus trenes. Sin ellos usa unos más sencillos.
+const TRAINS: [(&str, &str); 1] = [("create-steam-n-rails-1.21.1", "railways")];
 
 pub fn fits(mc: &str, loader: Loader) -> bool {
     mc == MC && loader == Loader::NeoForge
@@ -170,6 +166,13 @@ fn neoforge_in(args: &str) -> Option<String> {
     v.starts_with(|c: char| c.is_ascii_digit()).then_some(v)
 }
 
+/// Añade los que van dentro de esos jars: `aeronautics` llega en el paquete de Create Aeronautics.
+fn unpack<'a>(present: &mut BTreeMap<String, String>, jars: impl Iterator<Item = &'a PathBuf>) {
+    for (id, v) in jars.flat_map(|j| mods::inside(j)) {
+        present.entry(id).or_insert(v);
+    }
+}
+
 /// Lo que esos jars piden se cumple con los mods que habrá (id → versión) y el NeoForge del servidor.
 fn check(new: &[PathBuf], present: &BTreeMap<String, String>, neoforge: Option<&str>) -> Res<()> {
     for j in new {
@@ -222,6 +225,7 @@ impl Plan {
         let new: Vec<PathBuf> = p.enable.iter().chain(p.files.iter().map(|f| &f.0)).chain(with).cloned().collect();
         let mut present: BTreeMap<String, String> = have.iter().filter(|j| j.on).map(|j| (j.id.clone(), j.version.clone())).collect();
         present.extend(new.iter().map(|f| mods::read(f)).map(|i| (i.modid, i.version)));
+        unpack(&mut present, have.iter().filter(|j| j.on).map(|j| &j.path).chain(&new));
         let meta = crate::core::load_meta(dir);
         let neoforge = ["unixArgs", "winArgs"].iter().find_map(|k| neoforge_in(meta.get(*k)?));
         if let Err(e) = check(&new, &present, neoforge.as_deref()) {
@@ -301,9 +305,6 @@ fn put(dir: &Path, tmp: &Path) -> Res<Option<String>> {
             Err(e) => bad.push(trf!("Edificios y vehículos de Fallen Cities ({})", e)),
         }
     }
-    if let Err(e) = Plan::make(dir, &CARS, &[], &until).and_then(|p| p.apply(dir)) {
-        bad.push(trf!("Mods de los coches de Fallen Cities ({})", e));
-    }
     if let Err(e) = Plan::make(dir, &TRAINS, &[], &until).and_then(|p| p.apply(dir)) {
         bad.push(trf!("Mods de los trenes de Fallen Cities ({})", e));
     }
@@ -317,7 +318,7 @@ pub fn wake(dir: &Path) -> Res<()> {
         return Ok(());
     }
     let have = jars(dir);
-    for (_, id) in NEEDED.iter().chain(&CARS).chain(&TRAINS) {
+    for (_, id) in NEEDED.iter().chain(&TRAINS) {
         if let Some(j) = have.iter().find(|j| j.id == *id).filter(|j| !j.on) {
             enable(&j.path)?;
         }
@@ -405,6 +406,19 @@ mod tests {
         // a Fallen Cities no puede faltarle nada
         let fc = [jar(&d.join("f.jar"), PAT, "3.0.0", &[("create", "required", "[6.0.7,6.1.0)"), ("nuevo", "required", "")])];
         assert!(check(&fc, &ok, None).unwrap_err().contains("nuevo"));
+        // Aeronautics va dentro de su paquete
+        let fc = [jar(&d.join("g.jar"), PAT, "3.0.0", &[("aeronautics", "required", "[1.3.3,)")])];
+        let mut with = have(&[("aeronautics_bundled", "1.3.3")]);
+        assert!(check(&fc, &with, None).is_err());
+        let inner = fs::read(jar(&d.join("in.jar"), "aeronautics", "1.3.3", &[])).unwrap();
+        let outer = d.join("bundled.jar");
+        let mut z = zip::ZipWriter::new(fs::File::create(&outer).unwrap());
+        z.start_file("META-INF/jarjar/aeronautics.jar", zip::write::SimpleFileOptions::default()).unwrap();
+        z.write_all(&inner).unwrap();
+        z.finish().unwrap();
+        assert_eq!(mods::inside(&outer), [("aeronautics".to_string(), "1.3.3".to_string())]);
+        unpack(&mut with, std::iter::once(&outer));
+        assert!(check(&fc, &with, None).is_ok());
         let _ = fs::remove_dir_all(&d);
     }
 

@@ -78,6 +78,25 @@ fn text(z: &mut zip::ZipArchive<fs::File>, name: &str) -> Option<String> {
     entry(z, name).map(|b| String::from_utf8_lossy(&b).into_owned())
 }
 
+/// Los mods que lleva dentro (jar-in-jar de NeoForge): (id, versión). El cargador los da por puestos.
+pub fn inside(p: &Path) -> Vec<(String, String)> {
+    let Some(mut z) = fs::File::open(p).ok().and_then(|f| zip::ZipArchive::new(f).ok()) else { return Vec::new() };
+    let names: Vec<String> = z.file_names().filter_map(Result::ok).filter(|n| n.starts_with("META-INF/jarjar/") && n.ends_with(".jar")).map(|n| n.into_owned()).collect();
+    names
+        .iter()
+        .filter_map(|n| {
+            // Create Aeronautics lleva uno de 25 MB: aquí no sirve el tope de `entry`
+            let mut b = Vec::new();
+            z.by_name(n).ok()?.take(128 << 20).read_to_end(&mut b).ok()?;
+            let mut inner = zip::ZipArchive::new(std::io::Cursor::new(b)).ok()?;
+            let mut t = String::new();
+            inner.by_name("META-INF/neoforge.mods.toml").ok()?.take(1 << 20).read_to_string(&mut t).ok()?;
+            let kv = toml_kv(&t[t.find("[[mods]]")?..]);
+            Some((kv.get("modId")?.clone(), kv.get("version").cloned().unwrap_or_default()))
+        })
+        .collect()
+}
+
 fn toml_kv(t: &str) -> HashMap<String, String> {
     static Q: OnceLock<Regex> = OnceLock::new();
     let q = Q.get_or_init(|| Regex::new(r#"(?m)^\s*(\w+)\s*=\s*(?:"((?:[^"\\]|\\.)*)"|'''([\s\S]*?)'''|'([^']*)'|(true|false))"#).unwrap());

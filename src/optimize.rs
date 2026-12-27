@@ -77,7 +77,9 @@ fn projects(ids: &[String]) -> Res<HashMap<String, Value>> {
 pub fn plan(dir: &Path, mc: &str, loader: Loader) -> Res<Plan> {
     let dest = worldgen::mods_dir(dir);
     let jars = jars(&dest, true);
-    let have_ids: HashSet<String> = jars.iter().map(|p| mods::read(p).modid.to_lowercase()).collect();
+    let mut have_ids: HashSet<String> = jars.iter().map(|p| mods::read(p).modid.to_lowercase()).collect();
+    // lo que ya viene dentro de otro mod activo (Fallen Cities trae Structure Layout Optimizer) no se pone dos veces
+    have_ids.extend(jars.iter().filter(|p| p.extension().is_some_and(|e| e == "jar")).flat_map(|p| mods::inside(p)).map(|m| m.0.to_lowercase()));
     let have = pack::installed_projects(&dest);
     let slugs: Vec<String> = GROUPS.iter().flat_map(|g| g.0).map(|s| s.to_string()).collect();
     let info = projects(&slugs)?;
