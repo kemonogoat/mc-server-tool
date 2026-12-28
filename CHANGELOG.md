@@ -2,6 +2,11 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); las versiones siguen [SemVer](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+### Arreglado
+- La instancia exportada lleva todos los mods, también los de terreno, estructuras y rendimiento que antes se quedaban fuera por ser de servidor.
+
 ## [4.16.0] — 2026-12-27
 
 ### Cambiado

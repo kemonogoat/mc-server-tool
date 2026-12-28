@@ -376,6 +376,37 @@ pub fn client_pack(dir: &Path) -> ClientPack {
     ClientPack { mods, client_only_active }
 }
 
+/// Archivo en el servidor, nombre en el cliente, modid, obligatorio.
+type PackMod = (PathBuf, String, String, bool);
+
+/// Trozo del nombre de los jars que dependen de la gráfica y de su driver: en el equipo de otro pueden impedir que el
+/// juego arranque. (El id de C2ME OpenCL va en un jar interior que no se lee.)
+const GPU_JAR: &str = "accel-opencl";
+
+/// Los mods de la instancia completa: los del pack y también los activos que un cliente no necesita para entrar pero
+/// puede cargar (terreno, estructuras, rendimiento), para que la instancia sirva además para jugar solo.
+pub fn instance_mods(dir: &Path) -> Vec<PackMod> {
+    let md = dir.join("mods");
+    let mut mods = client_pack(dir).mods;
+    let rest: Vec<PathBuf> = jars_in(&md).into_iter().filter(|(p, on)| *on && !mods.iter().any(|m| m.0 == *p)).map(|j| j.0).collect();
+    let hashes: Vec<String> = rest.iter().map(|p| sha1_of(p)).collect();
+    let mr = modrinth(&hashes);
+    let saved = read_sides(&md);
+    for (p, h) in rest.into_iter().zip(hashes) {
+        let i = mods::read(&p);
+        let name = plain_name(&p);
+        // lo marcado como solo de servidor se respeta
+        let dedicated = match mr.get(&h).filter(|m| !m.client.is_empty()) {
+            Some(m) => m.client == "unsupported",
+            None => i.server.is_some(),
+        };
+        if !dedicated && saved.get(&name) != Some(&Side::Server) && !name.to_lowercase().contains(GPU_JAR) {
+            mods.push((p, name, i.modid, false));
+        }
+    }
+    mods
+}
+
 /// modSyncer es universal: va en cualquier servidor con mods (Forge, NeoForge, Fabric, Quilt) y en su pack para clientes.
 pub fn modsyncer_fits(dir: &Path) -> bool {
     crate::server::of(dir).loader().modded()
@@ -434,7 +465,7 @@ pub fn write_manifest(dir: &Path, pack: &ClientPack) {
 /// Zip para clientes: mods/ (+ resourcepacks y lo que el modpack trae solo para clientes).
 pub fn export_client_pack(dir: &Path, name: &str) -> Res<PathBuf> {
     let out = pack_dir(dir)?.join(format!("{}-clientes.zip", safe_name(name)));
-    write_pack(dir, &out, "", &[], &HashSet::new())?;
+    write_pack(dir, &client_pack(dir).mods, &out, "", &[], &HashSet::new())?;
     Ok(out)
 }
 
@@ -451,16 +482,17 @@ pub fn export_instance(dir: &Path, name: &str) -> Res<Vec<PathBuf>> {
     let mc = meta.get("mc").cloned().ok_or(tr("no sé la versión de Minecraft de este servidor"))?;
     let loader = Loader::from_id(meta.get("loader").map(String::as_str).unwrap_or("VANILLA"));
     let ver = if loader.modded() { Some(loader_version(dir, loader, &mc).ok_or(tr("no encuentro la versión del loader de este servidor"))?) } else { None };
-    let (files, linked) = modrinth_files(dir);
+    let mods = instance_mods(dir);
+    let (files, linked) = modrinth_files(&mods);
     let [mr_head, cf_head] = instance_heads(name, &mc, loader, ver.as_deref(), files);
     let base = pack_dir(dir)?;
     let mr = base.join(format!("{}.mrpack", safe_name(name)));
     let cf = base.join(format!("{}-curseforge.zip", safe_name(name)));
     let prism = base.join(format!("{}-prism.zip", safe_name(name)));
     let java = base.join(format!("{}-java.txt", safe_name(name)));
-    write_pack(dir, &prism, "minecraft/", &prism_heads(name, &mc, loader, ver.as_deref()), &HashSet::new())?;
-    write_pack(dir, &mr, "overrides/", &[mr_head], &linked)?;
-    write_pack(dir, &cf, "overrides/", &[cf_head], &HashSet::new())?;
+    write_pack(dir, &mods, &prism, "minecraft/", &prism_heads(name, &mc, loader, ver.as_deref()), &HashSet::new())?;
+    write_pack(dir, &mods, &mr, "overrides/", &[mr_head], &linked)?;
+    write_pack(dir, &mods, &cf, "overrides/", &[cf_head], &HashSet::new())?;
     fs::write(&java, format!("Java {}\n\n{CLIENT_JVM}\n", crate::core::required_java(&mc))).ctx(tr("no pude crear client-pack"))?;
     Ok(vec![prism, mr, cf, java])
 }
@@ -490,8 +522,7 @@ fn prism_heads(name: &str, mc: &str, loader: Loader, ver: Option<&str>) -> [(&'s
 }
 
 /// Los mods del pack que Modrinth conoce, como los pide su índice, y sus nombres.
-fn modrinth_files(dir: &Path) -> (Vec<serde_json::Value>, HashSet<String>) {
-    let mods = client_pack(dir).mods;
+fn modrinth_files(mods: &[PackMod]) -> (Vec<serde_json::Value>, HashSet<String>) {
     let hashes: Vec<String> = mods.iter().map(|m| sha1_of(&m.0)).collect();
     let known = modrinth(&hashes);
     let (mut files, mut names) = (Vec::new(), HashSet::new());
@@ -587,8 +618,7 @@ fn pack_dir(dir: &Path) -> Res<PathBuf> {
 }
 
 /// Escribe el pack: `heads` en la raíz y lo demás bajo `prefix`, sin los mods de `linked` (se descargan aparte).
-fn write_pack(dir: &Path, out: &Path, prefix: &str, heads: &[(&str, String)], linked: &HashSet<String>) -> Res<()> {
-    let pack = client_pack(dir);
+fn write_pack(dir: &Path, mods: &[PackMod], out: &Path, prefix: &str, heads: &[(&str, String)], linked: &HashSet<String>) -> Res<()> {
     let tmp = out.with_extension("part");
     let f = fs::File::create(&tmp).ctx(tr("no pude crear el zip"))?;
     let mut z = zip::ZipWriter::new(io::BufWriter::new(f));
@@ -599,8 +629,8 @@ fn write_pack(dir: &Path, out: &Path, prefix: &str, heads: &[(&str, String)], li
         z.write_all(text.as_bytes()).ctx("zip")?;
     }
     let mut names = HashSet::new();
-    let total = pack.mods.len() as i64;
-    for (i, (p, n, _, _)) in pack.mods.iter().enumerate() {
+    let total = mods.len() as i64;
+    for (i, (p, n, _, _)) in mods.iter().enumerate() {
         progress(tr("Empaquetando mods"), i as u64, total);
         if !names.insert(n.clone()) || linked.contains(n) {
             continue;

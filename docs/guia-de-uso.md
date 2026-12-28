@@ -179,12 +179,12 @@ Un servidor Vanilla se pasa antes a Fabric. Paper y Purpur no llevan el botón: 
 
 ## Pack para clientes
 
-**Exportar pack para clientes** prepara lo que necesitan tus jugadores, sin los mods de solo servidor. Pregunta en qué formato y lo guarda en `client-pack/`:
+**Exportar pack para clientes** prepara lo que necesitan tus jugadores. Pregunta en qué formato y lo guarda en `client-pack/`:
 
 | Formato | Archivos | Para qué |
 |---|---|---|
-| **Instancia** | `<servidor>-prism.zip`, `<servidor>.mrpack`, `<servidor>-curseforge.zip` y `<servidor>-java.txt` | Se importa entera: versión de Minecraft, loader y mods. El `-prism.zip` es para Prism Launcher y lleva además los argumentos de Java. El `.mrpack` es para Modrinth, y pesa poco porque el launcher descarga de Modrinth los mods que están allí; los demás van dentro. El `.zip` es para CurseForge y los lleva todos dentro. |
-| **Solo mods** | `<servidor>-clientes.zip` | Para descomprimir en una instancia que ya exista. |
+| **Instancia** | `<servidor>-prism.zip`, `<servidor>.mrpack`, `<servidor>-curseforge.zip` y `<servidor>-java.txt` | Se importa entera: versión de Minecraft, loader y todos los mods, también los que un jugador no necesita para entrar (así sirve para jugar solo). Quedan fuera los que solo funcionan en un servidor dedicado, los que marcaste como de servidor y C2ME OpenCL, que depende de la gráfica. El `-prism.zip` es para Prism Launcher y lleva además los argumentos de Java. El `.mrpack` es para Modrinth, y pesa poco porque el launcher descarga de Modrinth los mods que están allí; los demás van dentro. El `.zip` es para CurseForge y los lleva todos dentro. |
+| **Solo mods** | `<servidor>-clientes.zip` | Para descomprimir en una instancia que ya exista. Sin los mods de solo servidor. |
 
 **Java en la instancia:** los argumentos sirven con cualquier cantidad de RAM y reducen los tirones del recolector de basura. La RAM no se toca: la elige cada jugador. La versión de Java la pone el launcher según la de Minecraft. Los formatos de Modrinth y CurseForge no admiten argumentos; para esos, copia los de `-java.txt` en los ajustes de Java de la instancia.
 
