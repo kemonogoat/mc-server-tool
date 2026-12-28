@@ -26,6 +26,10 @@ pub const UNTOLD: &str = "railways-untold";
 /// Infinite Railways ya no funciona: se retira de los servidores que lo tengan.
 const OLD_RAILWAYS: &str = "create-infinite-railways";
 const OLD_RAILWAYS_PAT: &str = "createinfiniterailways";
+/// Dynamic Waters: Flowing Rivers. Con ReTerraForged solo da corriente donde el bioma es de río (el final, junto al mar)
+/// y deja el mundo sin barrancos; con sus propios ríos el mundo no llega a generarse.
+const OLD_WATERS: &str = "dynamic-waters-realistic-flowing-rivers";
+const OLD_WATERS_PAT: &str = "dynamicwaters";
 /// Carpeta del servidor donde va lo que la app retira: no se borra nada.
 pub const RETIRED_DIR: &str = "mods-retirados";
 /// Radios de la lista de la 4.10, que se guardaban por su posición.
@@ -117,7 +121,7 @@ const fn c(name: &'static str, slug: &'static str, pat: &'static str, desc: fn()
 }
 
 /// Fuera a propósito: Continents, Tectonic y demás generadores de relieve, que chocan con el del mundo.
-pub static MODS: [Complement; 17] = [
+pub static MODS: [Complement; 16] = [
     Complement { preview: true, stardust: true, ..c("Terralith", "terralith", "terralith", || tr("Terralith: casi 100 biomas nuevos hechos con bloques de vanilla. La vista previa «Biomas» enseña los suyos.")) },
     Complement { preview: true, ..c("Biomes O' Plenty", "biomes-o-plenty", "biomesoplenty", || tr("Biomes O' Plenty: más de 50 biomas. Salen en el mundo, pero no en la vista previa «Biomas», igual que dentro del juego.")) },
     Complement { preview: true, ..c("Regions Unexplored", "regions-unexplored", "regionsunexplored", || tr("Regions Unexplored: unos 80 biomas. Salen en el mundo, pero no en la vista previa «Biomas».")) },
@@ -131,7 +135,6 @@ pub static MODS: [Complement; 17] = [
     c("Towns and Towers", "towns-and-towers", "tandt", || tr("Aldeas y puestos de saqueadores nuevos para cada bioma, y barcos.")),
     c("Explorify", "explorify", "explorify", || tr("Estructuras pequeñas al estilo de vanilla.")),
     c("Fallen Cities", fallen::SLUG, fallen::PAT, || tr("Ciudades abandonadas enormes: afueras, rascacielos en ruinas, metro con trenes y carreteras. Instala también los mods que necesita: Create y sus añadidos (Create Deco, Aeronautics, Diesel Generators, Create Nuclear, Power Grid…), Another Furniture, Sable e Immersive Vehicles con sus paquetes de coches y aviones. Tus jugadores también los necesitan (modSyncer se los envía). Solo para 1.21.1 y mundos nuevos.")),
-    c("Dynamic Waters: Flowing Rivers", "dynamic-waters-realistic-flowing-rivers", "dynamicwaters", || tr("Ríos con corriente de verdad. Con ReTerraForged usa los ríos del terreno y solo les pone corriente; con Epic Terrain añade también los suyos. Tus jugadores también lo necesitan (modSyncer se lo envía).")),
     c("Railways Untold (Create)", UNTOLD, "railwaysuntold", || tr("Vías de Create que se generan solas por el mundo y pasan por las aldeas. Instala también Create; tus jugadores necesitan los dos.")),
     c("C2ME", "c2me", "c2me", || tr("C2ME reparte la generación de chunks entre todos los núcleos del procesador.")),
     c("C2ME OpenCL (GPU)", "c2me-ocl", "accelopencl", || tr("Genera terreno con la tarjeta gráfica. Experimental. Con ReTerraForged acelera el Nether y el End; la superficie la sigue haciendo el procesador. Necesita C2ME, que se marca solo.")),
@@ -221,23 +224,42 @@ pub fn installed(dir: &Path) -> BTreeSet<String> {
     MODS.iter().filter(|m| active(m, dir)).map(|m| m.slug.to_string()).collect()
 }
 
-/// Mundos y ajustes guardados de antes: donde pedían Infinite Railways va Railways Untold.
+/// Mundos y ajustes guardados de antes: donde pedían Infinite Railways va Railways Untold; Flowing Rivers se quita.
 pub fn migrate(want: &mut BTreeSet<String>) {
     if want.remove(OLD_RAILWAYS) {
         want.insert(UNTOLD.into());
     }
+    want.remove(OLD_WATERS);
 }
 
-/// Saca de mods/ el jar de Infinite Railways, activo o no, a `mods-retirados/`, y lo quita de lo que reparte modSyncer.
-/// Devuelve los archivos movidos.
+/// Si el servidor puede tener ríos hechos por Dynamic Waters: están llenos de su propia agua y sin el mod se vaciarían.
+fn has_waters_rivers(dir: &Path) -> bool {
+    let own = fs::read_to_string(dir.join("config/dynamicwaters-common.toml")).is_ok_and(|t| {
+        // sin la clave, el mod usa los suyos
+        !t.lines().any(|l| l.split_once('=').is_some_and(|(k, v)| k.trim() == "normalRiverMode" && v.trim() == "\"VANILLA\""))
+    });
+    own || fs::read_dir(dir).into_iter().flatten().flatten().any(|w| {
+        fs::read_to_string(w.path().join(DRAFT_FILE)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).is_some_and(|v| {
+            v["kind"] == "epic" && v["mods"].as_array().is_some_and(|m| m.iter().any(|x| x == OLD_WATERS))
+        })
+    })
+}
+
+/// Saca de mods/ los jars de los mods que ya no se ofrecen, activos o no, a `mods-retirados/`, y los quita de lo que
+/// reparte modSyncer. Devuelve los archivos movidos.
 pub fn retire(dir: &Path) -> Vec<String> {
     let mut moved = Vec::new();
-    let mut was_on = false;
-    for e in fs::read_dir(mods_dir(dir)).into_iter().flatten().flatten() {
-        let n = e.file_name().to_string_lossy().to_string();
+    let mut railways_on = false;
+    let jars: Vec<PathBuf> = fs::read_dir(mods_dir(dir)).into_iter().flatten().flatten().map(|e| e.path()).collect();
+    for p in jars {
+        let n = p.file_name().unwrap_or_default().to_string_lossy().to_string();
         let low = n.to_lowercase();
         let on = low.ends_with(".jar");
-        if !(on || low.ends_with(".jar.disabled")) || !is_mod(&low, OLD_RAILWAYS_PAT) {
+        if !(on || low.ends_with(".jar.disabled")) {
+            continue;
+        }
+        let railways = is_mod(&low, OLD_RAILWAYS_PAT);
+        if !railways && (!is_mod(&low, OLD_WATERS_PAT) || has_waters_rivers(dir)) {
             continue;
         }
         let to = dir.join(RETIRED_DIR);
@@ -252,12 +274,12 @@ pub fn retire(dir: &Path) -> Vec<String> {
             i += 1;
         }
         // en Windows, con el servidor encendido no se deja: se reintenta la próxima vez
-        if fs::rename(e.path(), dest).is_ok() {
-            was_on |= on;
+        if fs::rename(&p, dest).is_ok() {
+            railways_on |= on && railways;
             moved.push(n);
         }
     }
-    if was_on {
+    if railways_on {
         // era el que ponía las vías: queda el que llevaba por debajo
         let _ = rename_mod(dir, "railwaysuntold", true);
     }
@@ -269,9 +291,17 @@ pub fn retire(dir: &Path) -> Vec<String> {
     moved
 }
 
-/// Aviso de que se retiró.
-pub fn retired_msg(server: &str) -> String {
-    trf!("Infinite Railways ya no funciona: lo he movido de «{}» a su carpeta mods-retirados, sin borrarlo. Para las vías queda Railways Untold.", server)
+/// Aviso de lo que `retire` ha movido.
+pub fn retired_msg(server: &str, moved: &[String]) -> String {
+    let has = |pat: &str| moved.iter().any(|n| is_mod(n, pat));
+    let mut out = Vec::new();
+    if has(OLD_RAILWAYS_PAT) {
+        out.push(trf!("Infinite Railways ya no funciona: lo he movido de «{}» a su carpeta mods-retirados, sin borrarlo. Para las vías queda Railways Untold.", server));
+    }
+    if has(OLD_WATERS_PAT) {
+        out.push(trf!("Flowing Rivers solo funciona en una pequeña parte de los ríos de ReTerraForged y quita los barrancos: lo he movido de «{}» a su carpeta mods-retirados, sin borrarlo.", server));
+    }
+    out.join("\n\n")
 }
 
 /// Fallen Cities puesto a mano en la carpeta mods: cuenta como marcado aunque el mundo a medias sea de antes.
@@ -648,11 +678,6 @@ pub fn is_draft(dir: &Path, world: &str) -> bool {
 
 type Tune = (&'static str, &'static str, &'static str);
 
-/// Los ríos los pone ReTerraForged; Dynamic Waters solo les da corriente. Con los suyos activados le pide al terreno
-/// regiones enteras y el mundo no llega a generarse (más de 3 minutos sin pasar del 0 %).
-const WATERS_CURRENT: [Tune; 3] = [("Generation", "normalRiverMode", "\"VANILLA\""), ("Generation", "enableWatersheds", "false"), ("Generation", "enableMountainLakes", "false")];
-const WATERS_FULL: [Tune; 3] = [("Generation", "normalRiverMode", "\"DYNAMIC\""), ("Generation", "enableWatersheds", "true"), ("Generation", "enableMountainLakes", "true")];
-
 /// Cambia esos valores en un .toml de NeoForge sin tocar lo demás. Lo que falte lo completa el mod al arrancar.
 fn tune(old: &str, set: &[Tune]) -> String {
     let mut out = Vec::new();
@@ -771,9 +796,6 @@ pub fn generate(world: String) {
             }
             if sv.loader() == Loader::Fabric {
                 install_modrinth(&dir2, &mc, &["fabric-api"])?;
-            }
-            if want.contains("dynamic-waters-realistic-flowing-rivers") {
-                tune_config(&dir2, "dynamicwaters-common.toml", if d.kind == Kind::Rtf { &WATERS_CURRENT } else { &WATERS_FULL })?;
             }
             if want.contains(fallen::SLUG) {
                 tune_caves(&dir2, d.caves)?;
@@ -908,9 +930,10 @@ pub fn scale(spacing: i64, separation: i64, k: f64) -> (i64, i64) {
 /// Antes de encender: rehace el datapack que reparte las estructuras del mundo activo con los mods que haya ahora
 /// (así no nombra estructuras de un mod quitado, que impedirían cargar el mundo).
 pub fn before_start(dir: &Path) {
-    if !retire(dir).is_empty() {
+    let moved = retire(dir);
+    if !moved.is_empty() {
         let sv = crate::server::of(dir);
-        sv.emit(format!("[mc-server-tool] {}", retired_msg(&sv.name())));
+        sv.emit(format!("[mc-server-tool] {}", retired_msg(&sv.name(), &moved)));
     }
     let world = crate::core::level_name(dir);
     let Some(d) = Draft::load(dir, &world) else { return };
@@ -1028,7 +1051,7 @@ mod tests {
         assert_eq!(hit("c2me-neoforge-mc1.21.1-0.4.0-alpha.0.124.jar"), ["c2me"]);
         assert_eq!(hit("c2me-neoforge-opts-accel-opencl-mc1.21.1-0.4.0-alpha.0.124.jar"), ["c2me-ocl"]);
         assert_eq!(hit("t_and_t-fabric-neoforge-1.13.11.jar"), ["towns-and-towers"]);
-        assert_eq!(hit("dynamicwaters-15.0.1-neoforge+1.21.1.jar"), ["dynamic-waters-realistic-flowing-rivers"]);
+        assert_eq!(hit("dynamicwaters-15.0.1-neoforge+1.21.1.jar"), [""; 0]);
     }
 
     #[test]
@@ -1053,6 +1076,36 @@ mod tests {
         let mut w: BTreeSet<String> = [OLD_RAILWAYS.to_string()].into();
         migrate(&mut w);
         assert_eq!(w.into_iter().collect::<Vec<_>>(), [UNTOLD]);
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn retires_flowing_rivers() {
+        let d = std::env::temp_dir().join(format!("mcst-waters-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        for x in ["mods", "config", "world"] {
+            fs::create_dir_all(d.join(x)).unwrap();
+        }
+        let jar = "dynamicwaters-15.0.1-neoforge+1.21.1.jar";
+        let cfg = d.join("config/dynamicwaters-common.toml");
+        fs::write(d.join("mods").join(jar), "x").unwrap();
+        fs::write(d.join("mods/railwaysuntold-1.2.2.jar.disabled"), "u").unwrap();
+        // con ríos del propio mod se queda donde está
+        fs::write(&cfg, "[Generation]\n\t#(normalRiverMode = VANILLA)\n\tnormalRiverMode = \"DYNAMIC\"\n").unwrap();
+        assert!(retire(&d).is_empty());
+        fs::write(&cfg, "[Generation]\n\tnormalRiverMode = \"VANILLA\"\n").unwrap();
+        fs::write(d.join("world").join(DRAFT_FILE), json!({"kind": "epic", "mods": [OLD_WATERS]}).to_string()).unwrap();
+        assert!(retire(&d).is_empty());
+        fs::write(d.join("world").join(DRAFT_FILE), json!({"kind": "rtf", "mods": [OLD_WATERS]}).to_string()).unwrap();
+        let moved = retire(&d);
+        assert_eq!(moved, [jar]);
+        assert!(d.join(RETIRED_DIR).join(jar).is_file() && !d.join("mods").join(jar).exists());
+        // las vías no tienen nada que ver
+        assert!(d.join("mods/railwaysuntold-1.2.2.jar.disabled").is_file());
+        assert!(!retired_msg("x", &moved).contains("Infinite"));
+        let mut w: BTreeSet<String> = [OLD_WATERS.to_string()].into();
+        migrate(&mut w);
+        assert!(w.is_empty());
         let _ = fs::remove_dir_all(&d);
     }
 

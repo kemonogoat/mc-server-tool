@@ -4,6 +4,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); l
 
 ## [Sin publicar]
 
+### Añadido
+- **Cuevas de Fallen Cities:** dos interruptores para el mundo nuevo, «Menos cuevas» y «Cavernas de cristal gigantes», que se pueden combinar. Están en la página «Cuevas» de ReTerraForged (sin vista previa, en «Mundo nuevo») y solo salen con Fallen Cities marcado.
+
+### Cambiado
+- **Fallen Cities 2.11.0:** se instalan también Create Nuclear, Power Grid (con Architectury) e Immersive Vehicles con sus paquetes de coches y aviones.
+- La página de Mods abre antes: los `.jar` se leen en varios hilos y sus huellas se guardan entre sesiones.
+- Exportar la instancia tarda menos: las huellas para Modrinth se calculan en varios hilos.
+
+### Quitado
+- **Infinite Railways:** queda Railways Untold para las vías. El `.jar` que ya esté en un servidor pasa a `mods-retirados/`, sin borrarse, y la app lo avisa.
+- **Dynamic Waters: Flowing Rivers:** con ReTerraForged solo da corriente al último tramo de los ríos, junto al mar, y deja el mundo sin barrancos; con sus propios ríos el mundo no llega a generarse. Su `.jar` también pasa a `mods-retirados/`, salvo si el servidor puede tener ríos hechos por el mod, que sin él se vaciarían.
+
 ### Arreglado
 - La instancia exportada lleva todos los mods, también los de terreno, estructuras y rendimiento que antes se quedaban fuera por ser de servidor.
 

@@ -14,6 +14,7 @@ MC Server Tool guarda poco y en texto plano: todo se puede leer y editar a mano,
 |---|---|
 | `settings.properties` | Ajustes de la aplicación (ver abajo). |
 | `runtimes/` | Las Java descargadas (GraalVM, Temurin, Zulu), compartidas por todos los servidores. Son archivos comprimidos descomprimidos aquí: no se instala nada en el sistema ni se añaden entradas al menú de aplicaciones. |
+| `sha1.tsv` | Caché de las huellas SHA-1 de los mods, para no volver a leerlos enteros. |
 | `modrinth-sides.json` | Caché de qué lado (cliente o servidor) es cada mod según Modrinth. |
 | `rtf-presets.json` | Presets propios del editor de ReTerraForged. |
 | `fallencities/` | Opcional, lo pones tú: edificios (`packs/`) y vehículos (`vehicles/`) para Fallen Cities. Se copian a `config/fallencities/` de cada servidor donde se instala. |
@@ -46,6 +47,7 @@ Además de los archivos normales de Minecraft (`server.properties`, `eula.txt`, 
 | `mc-server-tool-rtf.json` | Lo que quedó a medias en el editor de mundos. |
 | `<mundo>/mc-server-tool-world.json` | Mundo preparado en el editor: semilla, mods, preset, pregeneración… |
 | `mc-server-tool-pregen.txt` | Punto de aparición y pregeneración pendientes para el primer arranque. |
+| `mods-retirados/` | Mods que la app ha dejado de ofrecer porque no funcionan bien (Infinite Railways y Flowing Rivers). Se apartan aquí sin borrarse. |
 | `<mundo>/datapacks-disabled/` | Datapacks desactivados. |
 | `backups/<mundo>@<mes>-<día>-<hora>.<minuto>.zip` | Copias de seguridad de mundos. |
 | `logs/mcst-crash-<fecha>.txt` | Informe completo de cada crash: resumen, crash report y final de la consola. |

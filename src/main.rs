@@ -1276,8 +1276,9 @@ fn main() {
     let mut retired = Vec::new();
     for d in with(|st| st.servers.clone()) {
         let _ = std::fs::remove_file(d.join("mods").join(rtf::BRIDGE_NAME));
-        if !worldgen::retire(&d).is_empty() {
-            retired.push(worldgen::retired_msg(&server::of(&d).name()));
+        let moved = worldgen::retire(&d);
+        if !moved.is_empty() {
+            retired.push(worldgen::retired_msg(&server::of(&d).name(), &moved));
         }
     }
     if !retired.is_empty() {
