@@ -2,7 +2,7 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); las versiones siguen [SemVer](https://semver.org/lang/es/).
 
-## [Sin publicar]
+## [4.17.0] — 2026-12-28
 
 ### Añadido
 - **Cuevas de Fallen Cities:** dos interruptores para el mundo nuevo, «Menos cuevas» y «Cavernas de cristal gigantes», que se pueden combinar. Están en la página «Cuevas» de ReTerraForged (sin vista previa, en «Mundo nuevo») y solo salen con Fallen Cities marcado.
