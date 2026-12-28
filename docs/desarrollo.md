@@ -39,6 +39,8 @@ MCST_LIVE=/ruta/vacía cargo test create_start_stop -- --ignored --nocapture
 | `server::live::create_start_stop` | Crea un servidor Vanilla real, lo enciende y lo apaga (ignorado por defecto; descarga ~50 MB). |
 | `host::tests::e4mc_installs_mod` | Descarga e4mc de Modrinth en un servidor Fabric temporal y recoge su dirección (ignorado por defecto; necesita red). |
 | `fallen::tests::*` | Cuándo sale Fallen Cities, qué archivo de la release se elige, versiones de sus dependencias y que no se pisan los archivos del usuario. |
+| `rtf::tests::cave_switches_only_with_fallen_cities`, `worldgen::tests::cave_options` | Los interruptores de cuevas: solo salen con Fallen Cities y escriben su sección de la config, exista o no. |
+| `pack::tests::export_speed` | Mide la página de Mods y la exportación con la copia de servidor de `MCST_TEST_DIR` (ignorado por defecto; con `--release`). |
 | `fallen::tests::installs` | Instala Fallen Cities con todos sus mods en el servidor NeoForge 1.21.1 de `MCST_TEST_DIR` (ignorado por defecto; necesita red y acceso al repositorio, o el jar en Descargas). |
 
 ### Variables de entorno

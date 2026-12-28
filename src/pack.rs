@@ -144,19 +144,31 @@ pub fn sha1_of(p: &Path) -> String {
     hex
 }
 
-/// Calcula el SHA-1 y lee los datos de esos mods en varios hilos a la vez: quedan en las cachés.
-fn warm(files: &[PathBuf]) {
+/// `f` de cada archivo, en varios hilos a la vez y en el mismo orden.
+fn parallel<R: Send>(files: &[PathBuf], f: impl Fn(&Path) -> R + Sync) -> Vec<R> {
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).min(8).min(files.len());
     let next = std::sync::atomic::AtomicUsize::new(0);
+    let done = Mutex::new(Vec::with_capacity(files.len()));
     std::thread::scope(|s| {
         for _ in 0..threads {
-            s.spawn(|| {
-                while let Some(p) = files.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
-                    sha1_of(p);
-                    mods::read(p);
-                }
+            s.spawn(|| loop {
+                let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                let Some(p) = files.get(i) else { break };
+                let r = f(p);
+                done.lock().unwrap().push((i, r));
             });
         }
+    });
+    let mut v = done.into_inner().unwrap();
+    v.sort_by_key(|r| r.0);
+    v.into_iter().map(|r| r.1).collect()
+}
+
+/// Calcula el SHA-1 y lee los datos de esos mods: quedan en las cachés.
+fn warm(files: &[PathBuf]) {
+    parallel(files, |p| {
+        sha1_of(p);
+        mods::read(p);
     });
     save_shas();
 }
@@ -526,9 +538,14 @@ fn modrinth_files(mods: &[PackMod]) -> (Vec<serde_json::Value>, HashSet<String>)
     let hashes: Vec<String> = mods.iter().map(|m| sha1_of(&m.0)).collect();
     let known = modrinth(&hashes);
     let (mut files, mut names) = (Vec::new(), HashSet::new());
-    for ((p, n, _, _), h) in mods.iter().zip(&hashes) {
-        let Some(url) = known.get(h).map(|m| &m.url).filter(|u| u.starts_with("https://cdn.modrinth.com/")) else { continue };
-        let (Some(sha512), Ok(md)) = (sha512_of(p), fs::metadata(p)) else { continue };
+    let there: Vec<_> = mods
+        .iter()
+        .zip(&hashes)
+        .filter_map(|(m, h)| Some((m, h, known.get(h).map(|k| &k.url).filter(|u| u.starts_with("https://cdn.modrinth.com/"))?)))
+        .collect();
+    let sha512 = parallel(&there.iter().map(|t| t.0 .0.clone()).collect::<Vec<_>>(), sha512_of);
+    for (((p, n, _, _), h, url), sha512) in there.into_iter().zip(sha512) {
+        let (Some(sha512), Ok(md)) = (sha512, fs::metadata(p)) else { continue };
         if names.insert(n.clone()) {
             files.push(serde_json::json!({ "path": format!("mods/{n}"), "hashes": { "sha1": h, "sha512": sha512 }, "downloads": [url], "fileSize": md.len() }));
         }
@@ -1088,6 +1105,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn parallel_keeps_the_order() {
+        let files: Vec<PathBuf> = (0..100).map(|i| PathBuf::from(i.to_string())).collect();
+        assert_eq!(parallel(&files, |p| p.to_path_buf()), files);
+        assert!(parallel(&[], |p| p.to_path_buf()).is_empty());
+    }
+
+    #[test]
     fn indices_de_la_instancia() {
         let h = instance_heads("Mi server", "1.21.1", Loader::NeoForge, Some("21.1.268"), vec![serde_json::json!({"path": "mods/a.jar"})]);
         let v: Vec<serde_json::Value> = h.iter().map(|(_, t)| serde_json::from_str(t).unwrap()).collect();
@@ -1103,6 +1127,29 @@ mod tests {
         assert!(p[1].1.contains("net.neoforged") && p[1].1.contains("21.1.268"));
         let h = instance_heads("x", "1.20.1", Loader::Fabric, Some("0.16.9"), Vec::new());
         assert!(h[0].1.contains("\"fabric-loader\": \"0.16.9\"") && h[1].1.contains("fabric-0.16.9"));
+    }
+
+    /// Mide las partes de la página «Mods» y de la exportación:
+    /// `MCST_TEST_DIR=<copia de un servidor con mods> cargo test --release export_speed -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn export_speed() {
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let d = PathBuf::from(std::env::var("MCST_TEST_DIR").expect("MCST_TEST_DIR"));
+        let step = |what: &str, f: &mut dyn FnMut()| {
+            let t = std::time::Instant::now();
+            f();
+            println!("{what}: {:.0} ms", t.elapsed().as_secs_f64() * 1000.0);
+        };
+        let files: Vec<PathBuf> = jars_in(&d.join("mods")).into_iter().map(|j| j.0).collect();
+        step("lados de los mods, primera vez", &mut || drop(classify(&d.join("mods"), &files)));
+        step("lados de los mods, otra vez", &mut || drop(classify(&d.join("mods"), &files)));
+        let mods = instance_mods(&d);
+        step("índice de Modrinth", &mut || println!("{} en Modrinth", modrinth_files(&mods).1.len()));
+        for i in 1..=2 {
+            step(&format!("instancia entera, {i}"), &mut || drop(export_instance(&d, "prueba").unwrap()));
+        }
+        step("solo mods", &mut || drop(export_client_pack(&d, "prueba").unwrap()));
     }
 
     #[test]

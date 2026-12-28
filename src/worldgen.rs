@@ -302,7 +302,7 @@ pub fn available(mc: &str, loader: Loader) -> Res<HashSet<String>> {
 
 /// Sin conexión con Modrinth: todos los que podrían servir. Al crear el mundo ya se dirá cuál falla.
 pub fn maybe_available(mc: &str, loader: Loader) -> HashSet<String> {
-    MODS.iter().filter(|m| (m.slug != fallen::SLUG || fallen::fits(mc, loader))).map(|m| m.slug.to_string()).collect()
+    MODS.iter().filter(|m| m.slug != fallen::SLUG || fallen::fits(mc, loader)).map(|m| m.slug.to_string()).collect()
 }
 
 /// Por qué este equipo no puede usar el módulo de GPU de C2ME (None: puede).
