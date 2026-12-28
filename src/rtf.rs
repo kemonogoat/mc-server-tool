@@ -1651,77 +1651,83 @@ fn cave_row(e: &Ed, i: usize) -> RtfRow {
 /// La página «Cuevas» de ReTerraForged.
 const CAVES_PAGE: &str = "reterraforged.gui.tab.caves";
 
-fn build_rows() {
-    let marks = ed(|e| {
-        let mut rows = Vec::new();
-        let mut refs = Vec::new();
-        let sc = schema();
-        let q = e.query.to_lowercase();
-        if !q.is_empty() {
-            for (pi, p) in sc.pages.iter().enumerate() {
-                let page = text(&p.key);
-                let mut section = String::new();
-                for (ii, it) in p.items.iter().enumerate() {
-                    if it.t == "label" {
-                        section = text(&it.key);
-                        continue;
-                    }
-                    if it.path.is_empty() {
-                        continue;
-                    }
-                    let name = text(&it.key);
-                    if name.to_lowercase().contains(&q) || section.to_lowercase().contains(&q) {
-                        let label = if section.is_empty() { format!("{page} » {name}") } else { format!("{page} » {section} » {name}") };
-                        if e.ready {
-                            rows.push(item_row(e, it, label));
-                            refs.push(Ref::Item(pi, ii));
-                        }
-                    }
+/// Las filas de la página abierta (o de lo buscado) y a qué corresponde cada una.
+fn page_rows(e: &Ed) -> (Vec<RtfRow>, Vec<Ref>) {
+    let mut rows = Vec::new();
+    let mut refs = Vec::new();
+    let sc = schema();
+    let q = e.query.to_lowercase();
+    if !q.is_empty() {
+        for (pi, p) in sc.pages.iter().enumerate() {
+            let page = text(&p.key);
+            let mut section = String::new();
+            for (ii, it) in p.items.iter().enumerate() {
+                if it.t == "label" {
+                    section = text(&it.key);
+                    continue;
                 }
-            }
-            if e.want.contains(crate::fallen::SLUG) {
-                for i in 0..2 {
-                    let r = cave_row(e, i);
-                    if r.label.to_lowercase().contains(&q) || tr("Cuevas").to_lowercase().contains(&q) {
-                        rows.insert(i.min(rows.len()), r);
-                        refs.insert(i.min(refs.len()), Ref::Cave(i));
-                    }
+                if it.path.is_empty() {
+                    continue;
                 }
-            }
-            if rows.is_empty() {
-                rows.push(row(6, tr("Ningún ajuste coincide.").into()));
-                refs.push(Ref::None);
-            }
-        } else if e.tab == 0 {
-            general_rows(e, &mut rows, &mut refs);
-        } else if let Some(p) = sc.pages.get(e.tab - 1) {
-            // las de Fallen Cities, las primeras
-            if p.key == CAVES_PAGE && e.want.contains(crate::fallen::SLUG) {
-                rows.push(row(0, "Fallen Cities".into()));
-                refs.push(Ref::None);
-                for i in 0..2 {
-                    rows.push(cave_row(e, i));
-                    refs.push(Ref::Cave(i));
-                }
-            }
-            if !e.ready {
-                rows.push(row(6, tr("Cargando los ajustes del preset…").into()));
-                refs.push(Ref::None);
-            }
-            for (ii, it) in p.items.iter().enumerate().filter(|_| e.ready) {
-                match it.t.as_str() {
-                    "label" => {
-                        rows.push(row(0, text(&it.key)));
-                        refs.push(Ref::None);
-                    }
-                    "structures" => structure_rows(e, &mut rows, &mut refs),
-                    _ => {
-                        rows.push(item_row(e, it, text(&it.key)));
-                        refs.push(Ref::Item(e.tab - 1, ii));
+                let name = text(&it.key);
+                if name.to_lowercase().contains(&q) || section.to_lowercase().contains(&q) {
+                    let label = if section.is_empty() { format!("{page} » {name}") } else { format!("{page} » {section} » {name}") };
+                    if e.ready {
+                        rows.push(item_row(e, it, label));
+                        refs.push(Ref::Item(pi, ii));
                     }
                 }
             }
         }
+        if e.want.contains(crate::fallen::SLUG) {
+            for i in 0..2 {
+                let r = cave_row(e, i);
+                if r.label.to_lowercase().contains(&q) || tr("Cuevas").to_lowercase().contains(&q) {
+                    rows.insert(i.min(rows.len()), r);
+                    refs.insert(i.min(refs.len()), Ref::Cave(i));
+                }
+            }
+        }
+        if rows.is_empty() {
+            rows.push(row(6, tr("Ningún ajuste coincide.").into()));
+            refs.push(Ref::None);
+        }
+    } else if e.tab == 0 {
+        general_rows(e, &mut rows, &mut refs);
+    } else if let Some(p) = sc.pages.get(e.tab - 1) {
+        // las de Fallen Cities, las primeras
+        if p.key == CAVES_PAGE && e.want.contains(crate::fallen::SLUG) {
+            rows.push(row(0, "Fallen Cities".into()));
+            refs.push(Ref::None);
+            for i in 0..2 {
+                rows.push(cave_row(e, i));
+                refs.push(Ref::Cave(i));
+            }
+        }
+        if !e.ready {
+            rows.push(row(6, tr("Cargando los ajustes del preset…").into()));
+            refs.push(Ref::None);
+        }
+        for (ii, it) in p.items.iter().enumerate().filter(|_| e.ready) {
+            match it.t.as_str() {
+                "label" => {
+                    rows.push(row(0, text(&it.key)));
+                    refs.push(Ref::None);
+                }
+                "structures" => structure_rows(e, &mut rows, &mut refs),
+                _ => {
+                    rows.push(item_row(e, it, text(&it.key)));
+                    refs.push(Ref::Item(e.tab - 1, ii));
+                }
+            }
+        }
+    }
+    (rows, refs)
+}
+
+fn build_rows() {
+    let marks = ed(|e| {
+        let (rows, refs) = page_rows(e);
         e.rows.set_vec(rows);
         e.refs = refs;
         tab_marks(e)
@@ -2386,6 +2392,74 @@ fn saved(name: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn editor(preview: bool, want: &[&str]) -> Ed {
+        Ed {
+            dir: std::env::temp_dir(),
+            kind: Kind::Rtf,
+            preview,
+            orig: None,
+            release: None,
+            want: want.iter().map(|w| w.to_string()).collect(),
+            avail: Some(want.iter().map(|w| w.to_string()).collect()),
+            gpu_block: None,
+            gpu_java: None,
+            spacing: 1.0,
+            spawn: None,
+            gen: 0,
+            tx: mpsc::channel().0,
+            ready: false,
+            presets: Vec::new(),
+            base: String::new(),
+            values: Map::new(),
+            base_values: Map::new(),
+            enums: HashMap::new(),
+            structures: Vec::new(),
+            tab: 0,
+            rows: Rc::new(VecModel::default()),
+            refs: Vec::new(),
+            query: String::new(),
+            mode: 0,
+            zoom: 1,
+            cx: 0,
+            cz: 0,
+            seed: 0,
+            name: String::new(),
+            gen_structures: true,
+            pregen: 0,
+            shape: Shape::Square,
+            caves: [true, false],
+            auto_spawn: None,
+            seed_text: String::new(),
+            seeds: Vec::new(),
+            typing_seed: false,
+            kept: String::new(),
+            done: false,
+            installing: false,
+            map: None,
+            rendering: false,
+            pending: false,
+            calls: HashMap::new(),
+            next_call: 1,
+        }
+    }
+
+    #[test]
+    fn cave_switches_only_with_fallen_cities() {
+        let caves = |e: &Ed| page_rows(e).1.iter().filter(|r| matches!(r, Ref::Cave(_))).count();
+        let page = 1 + schema().pages.iter().position(|p| p.key == CAVES_PAGE).expect("ReTerraForged ya no tiene página de cuevas");
+        for (want, n) in [(&["terralith"][..], 0), (&["terralith", crate::fallen::SLUG][..], 2)] {
+            // sin mapa, en «Mundo nuevo»; con mapa, en la página de cuevas de ReTerraForged
+            assert_eq!(caves(&editor(false, want)), n);
+            let mut e = editor(true, want);
+            assert_eq!(caves(&e), 0);
+            assert_eq!(tab_marks(&e)[page], n > 0);
+            e.tab = page;
+            assert_eq!(caves(&e), n);
+            e.query = "cristal".into();
+            assert_eq!(caves(&e), n.min(1));
+        }
+    }
 
     /// Consulta GitHub: `cargo test release_list -- --ignored --nocapture`.
     #[test]

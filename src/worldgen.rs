@@ -1083,6 +1083,17 @@ mod tests {
         fs::write(&f, "[general]\n\tx = 1\n[cuevas]\n\tpocas_cuevas = false\n").unwrap();
         tune_caves(&d, [true, false]).unwrap();
         assert_eq!(fs::read_to_string(&f).unwrap(), "[general]\n\tx = 1\n[cuevas]\n\tpocas_cuevas = true\n\tcavernas_de_cristal = false\n");
+        // con la sección ya puesta: solo cambian sus dos valores
+        tune_caves(&d, [false, true]).unwrap();
+        assert_eq!(fs::read_to_string(&f).unwrap(), "[general]\n\tx = 1\n[cuevas]\n\tpocas_cuevas = false\n\tcavernas_de_cristal = true\n");
+        // la de una versión anterior, sin la sección
+        fs::write(&f, "#Ciudades\n[ciudades]\n\t#De 0 a 1\n\tprobabilidad = 0.5\n").unwrap();
+        tune_caves(&d, [false, true]).unwrap();
+        assert_eq!(fs::read_to_string(&f).unwrap(), "#Ciudades\n[ciudades]\n\t#De 0 a 1\n\tprobabilidad = 0.5\n[cuevas]\n\tpocas_cuevas = false\n\tcavernas_de_cristal = true\n");
+        // servidor sin estrenar: ni archivo ni carpeta
+        fs::remove_dir_all(d.join("config")).unwrap();
+        tune_caves(&d, [true, true]).unwrap();
+        assert_eq!(fs::read_to_string(&f).unwrap(), "[cuevas]\n\tpocas_cuevas = true\n\tcavernas_de_cristal = true\n");
         assert_eq!(read_caves(&json!({"caves": [false, true]})), [false, true]);
         // los mundos guardados de antes no las traen
         assert_eq!(read_caves(&json!({})), [false, false]);
